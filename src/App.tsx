@@ -50,7 +50,6 @@ export default function App() {
       </a>
       <header className="masthead">
         <span className="masthead__name">{identity.name}</span>
-        <span className="masthead__studio">{identity.studio}</span>
       </header>
 
       <main id="panel" tabIndex={-1} className="page">
@@ -72,7 +71,7 @@ export default function App() {
                   {identity.name}.
                 </h1>
                 <p className="profile__role">
-                  {identity.role} di {identity.studio}
+                  {identity.role}
                 </p>
                 <p className="profile__intro">{identity.intro}</p>
                 <button type="button" className="cta profile__cta" onClick={() => openWork()}>

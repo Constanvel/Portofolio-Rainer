@@ -9,7 +9,6 @@ export const identity = {
   name: 'Rainer',
   fullName: 'Constantine Rainer Simanjuntak',
   role: 'Web Developer',
-  studio: 'Flexbox Studio',
   /** Perkenalan di Profil, maksimal dua kalimat. */
   intro:
     'Saya Constantine Rainer Simanjuntak, siswa PPLG di SMK Telkom Purwokerto. Saya membangun aplikasi web dan perkakas AI dari awal sampai rilis, dengan perhatian pada tata letak dan interaksi.',
