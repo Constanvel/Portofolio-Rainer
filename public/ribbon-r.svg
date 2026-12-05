@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 540" fill="none">
+  <!-- Pita logam perak berbentuk "r" dengan pantulan celadon. Bentuk = satu jalur; kilau = goresan bertumpuk yang dikaburkan, dipotong ke bentuk pita. -->
+  <defs>
+    <path id="r" d="M150 476 V 236 C 150 150 206 104 278 104 C 318 104 348 120 372 150" stroke-linecap="round" stroke-linejoin="round"/>
+    <linearGradient id="body" x1="80" y1="80" x2="400" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d9dadc"/>
+      <stop offset="0.28" stop-color="#7d7b83"/>
+      <stop offset="0.5" stop-color="#c9cacd"/>
+      <stop offset="0.72" stop-color="#55525b"/>
+      <stop offset="1" stop-color="#a7a8ad"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="120" y1="100" x2="380" y2="460" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.45" stop-color="#e9ebe8"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.6"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+    <filter id="softer" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+    <mask id="inside" maskUnits="userSpaceOnUse" x="0" y="0" width="450" height="540">
+      <use href="#r" stroke="#fff" stroke-width="80"/>
+    </mask>
+  </defs>
+
+  <!-- Bayangan lembut di panel -->
+  <use href="#r" stroke="#06040a" stroke-opacity="0.55" stroke-width="84" transform="translate(14 22)" filter="url(#shadow)"/>
+
+  <!-- Tepi gelap pita -->
+  <use href="#r" stroke="#26232b" stroke-width="80"/>
+
+  <g mask="url(#inside)">
+    <!-- Badan logam -->
+    <use href="#r" stroke="url(#body)" stroke-width="66" filter="url(#soft)"/>
+    <!-- Pantulan celadon di sisi kanan/bawah -->
+    <use href="#r" stroke="#b6d8c1" stroke-opacity="0.85" stroke-width="16" transform="translate(20 12)" filter="url(#soft)"/>
+    <use href="#r" stroke="#e3f1e7" stroke-opacity="0.7" stroke-width="5" transform="translate(24 14)" filter="url(#softer)"/>
+    <!-- Kilau perak utama di sisi kiri/atas -->
+    <use href="#r" stroke="url(#sheen)" stroke-opacity="0.9" stroke-width="14" transform="translate(-14 -10)" filter="url(#soft)"/>
+    <use href="#r" stroke="#ffffff" stroke-width="4" transform="translate(-15 -11)" filter="url(#softer)"/>
+    <!-- Lekuk gelap di tengah agar terbaca sebagai pita melengkung -->
+    <use href="#r" stroke="#2c2932" stroke-opacity="0.55" stroke-width="10" transform="translate(4 2)" filter="url(#soft)"/>
+  </g>
+</svg>

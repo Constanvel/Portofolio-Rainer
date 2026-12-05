@@ -10,7 +10,7 @@ export const identity = {
   role: 'Web Developer',
   studio: 'Flexbox Studio',
   /** Satu kalimat perkenalan di hero. */
-  intro: 'Saya membangun website yang rapi, cepat, dan nyaman dipakai, bersama tim Flexbox Studio.',
+  intro: 'Saya fokus pada detail antarmuka: tata letak yang presisi, interaksi yang halus, dan halaman yang tetap cepat di layar apa pun.',
   quote: 'Jangan lelah untuk memperbaiki diri',
   /** Paragraf pendek di bagian Tentang. Sesuaikan dengan pekerjaan Anda. */
   about:
@@ -19,6 +19,8 @@ export const identity = {
 
 export interface Project {
   title: string;
+  /** Label ringkas untuk indeks proyek. Kosong = memakai title. */
+  shortTitle?: string;
   /** Path screenshot di /public, mis. '/karya/hytrack.webp'. Kosong = sampul tipografis. */
   image: string;
   /** Crop screenshot (CSS object-position), mis. 'center top' atau '30% 0%'. */
@@ -38,6 +40,7 @@ export interface Project {
 export const projects: Project[] = [
   {
     title: 'Website SMK Telkom Purwokerto',
+    shortTitle: 'SMK Telkom Purwokerto',
     image: '',
     contribution: '',
     description: '',

@@ -57,6 +57,8 @@ export interface CircularCarouselProps {
   ariaLabel?: string;
   /** portfolio: >1 lets the ring overflow the container width so the front card is larger (side cards get cropped) */
   bleed?: number;
+  /** portfolio: card that starts in front (no spin-up from card 0) */
+  initialIndex?: number;
   ref?: React.Ref<CircularCarouselHandle>;
 }
 
@@ -362,6 +364,7 @@ const CircularCarousel = ({
   style,
   ariaLabel = 'Carousel',
   bleed = 1,
+  initialIndex = 0,
   ref
 }: CircularCarouselProps) => {
   const incoming = items && items.length ? items : DEFAULT_ITEMS;
@@ -416,15 +419,15 @@ const CircularCarousel = ({
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const wakeRef = useRef<() => void>(() => {});
   const measureRef = useRef<() => void>(() => {});
-  const activeRef = useRef(0);
-  const [active, setActive] = useState(0);
+  const activeRef = useRef(initialIndex);
+  const [active, setActive] = useState(initialIndex);
   const [ready, setReady] = useState(false);
   const [dragging, setDragging] = useState(false);
   const readyRef = useRef(false);
   readyRef.current = ready;
 
   const stateRef = useRef<CarouselState>({
-    angle: 0,
+    angle: -initialIndex * step,
     velocity: 0,
     target: null,
     dir: 0,
