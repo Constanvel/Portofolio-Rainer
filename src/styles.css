@@ -1130,11 +1130,24 @@ button {
 
 .contact__list li {
   display: grid;
-  grid-template-columns: 8rem minmax(0, 1fr);
+  grid-template-columns: 9rem minmax(0, 1fr);
   gap: 4px 24px;
-  align-items: baseline;
+  align-items: center;
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
+}
+
+.contact__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 0;
+}
+
+.contact__icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
 }
 
 .contact__value {
@@ -1154,6 +1167,10 @@ button {
 @media (max-width: 767px) {
   .contact__list li {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .contact__label {
+    margin-bottom: 4px;
   }
 
   .contact__actions .cta {

@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import Stepper, { Step } from './components/Stepper/Stepper';
 import Work from './components/Work';
 import Closing from './components/Closing';
+import ContactIcon from './components/ContactIcon';
 import Monogram from './components/Monogram';
 import { preloadCarousel } from './components/CircularCarousel/CircularCarousel';
 import { WaveField, useFitName } from './components/Waves';
@@ -223,7 +224,10 @@ export default function App() {
                   <ul className="contact__list">
                     {links.map(c => (
                       <li key={c.label}>
-                        <span className="label">{c.label}</span>
+                        <span className="label contact__label">
+                          <ContactIcon label={c.label} />
+                          <span>{c.label}</span>
+                        </span>
                         <a className="contact__value" href={c.href} {...external(c.href)}>
                           {c.value}
                           {c.href.startsWith('http') && <span className="sr-only"> (tab baru)</span>}
