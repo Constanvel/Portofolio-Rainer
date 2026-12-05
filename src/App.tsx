@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import Stepper, { Step } from './components/Stepper/Stepper';
-import Work, { pad } from './components/Work';
+import Work from './components/Work';
 import Closing from './components/Closing';
 import Monogram from './components/Monogram';
 import { preloadCarousel } from './components/CircularCarousel/CircularCarousel';
@@ -238,29 +238,6 @@ export default function App() {
             </div>
           </Step>
         </Stepper>
-
-        <nav className="shortcuts" aria-label="Pintasan karya">
-          <ul>
-            {projects.map((p, i) => (
-              <li key={p.title}>
-                <a
-                  href={projectPath(p)}
-                  aria-current={tab === KARYA && active === i ? 'true' : undefined}
-                  onClick={e => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                    e.preventDefault();
-                    openWork(i);
-                  }}
-                >
-                  <span className="shortcuts__num" aria-hidden="true">
-                    {pad(i + 1)}
-                  </span>
-                  {p.shortTitle || p.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
       </main>
     </>
   );
