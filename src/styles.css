@@ -415,79 +415,29 @@ button {
   background: rgba(255, 255, 255, 0.06);
 }
 
-/* ───────── Eksperimen Rainer ───────── */
-.exp {
+/* ───────── Arsip karya ───────── */
+.archive {
   margin-top: clamp(40px, 6vw, 72px);
   padding-top: 24px;
   border-top: 1px solid var(--line);
 }
 
-.exp__grid {
+.archive__list {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  gap: clamp(20px, 3vw, 48px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(20px, 3vw, 48px);
+}
+
+.archive__list li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
   align-items: start;
-}
-
-.exp__list li {
-  border-bottom: 1px solid var(--line);
-}
-
-.exp__list li:first-child {
+  padding: 20px 0;
   border-top: 1px solid var(--line);
 }
 
-.exp__row {
-  display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 12px;
-  width: 100%;
-  padding: 18px 4px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  text-align: left;
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-
-.exp__row:hover,
-.exp__row[aria-expanded='true'] {
-  color: var(--text);
-}
-
-.exp__row:focus-visible {
-  outline-offset: -2px;
-}
-
-.exp__num {
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.exp__title {
-  font-size: clamp(1.2rem, 2vw, 1.6rem);
-  font-weight: 540;
-  letter-spacing: -0.02em;
-}
-
-.exp__row[aria-expanded='true'] .exp__title {
-  color: var(--accent);
-}
-
-.exp__meta {
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
-.exp__preview {
-  display: grid;
-  gap: 12px;
-  animation: fade-in 0.35s ease;
-}
-
-.exp__preview img {
+.archive__list img {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
@@ -495,20 +445,35 @@ button {
   border: 1px solid var(--line);
 }
 
-.exp__summary {
-  font-weight: 520;
+.archive__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 540;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
-.exp__points {
-  display: grid;
-  gap: 4px;
+.archive__meta {
+  margin-top: 4px;
+  font-size: 0.8rem;
   color: var(--muted);
+}
+
+.archive__summary {
+  margin: 8px 0 12px;
   font-size: 0.95rem;
 }
 
-.exp__points li::before {
-  content: '— ';
-  color: var(--accent);
+@media (max-width: 1023px) {
+  .archive__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .archive__list li {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ───────── Pintasan proyek ───────── */
@@ -590,14 +555,10 @@ button {
     justify-content: center;
   }
 
-  .work__caption,
-  .exp__grid {
+  .work__caption {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .exp__preview {
-    padding: 4px 0 20px;
-  }
 }
 
 @media (max-width: 640px) {
@@ -754,12 +715,33 @@ button {
 .detail__img {
   width: 100%;
   aspect-ratio: 1.6;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 6px;
 }
 
 .detail__img--mobile {
   aspect-ratio: 560 / 1212;
+}
+
+.detail__points {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.detail__points li::before {
+  content: '— ';
+  color: var(--accent);
+}
+
+.detail__extra {
+  margin: 0;
+}
+
+.detail__extra figcaption {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
 .detail__title {
@@ -892,21 +874,14 @@ button {
 /* ───────── Tentang ───────── */
 .about {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.about__intro {
+  display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  grid-template-areas:
-    'eyebrow eyebrow'
-    'quote trail'
-    'bio trail';
-  grid-template-rows: auto auto 1fr;
-  column-gap: clamp(32px, 5vw, 80px);
-}
-
-.about > .eyebrow {
-  grid-area: eyebrow;
-}
-
-.about__quote {
-  grid-area: quote;
+  gap: 20px clamp(32px, 5vw, 80px);
+  align-items: end;
 }
 
 .about__quote p {
@@ -922,14 +897,52 @@ button {
 }
 
 .about__text {
-  grid-area: bio;
   max-width: 34rem;
-  margin-top: 20px;
   color: var(--muted);
 }
 
-.trail {
-  grid-area: trail;
+.skills,
+.about__trails {
+  margin-top: 40px;
+}
+
+.skills__list,
+.services__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  column-gap: 32px;
+  margin: 0;
+}
+
+.skills__list > div,
+.services__list > div {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.skills__list dt,
+.services__list dt {
+  font-weight: 560;
+  color: var(--accent);
+}
+
+.skills__list dd,
+.services__list dd {
+  margin: 2px 0 0;
+  font-size: 0.95rem;
+}
+
+.skills__list .skills__example {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.about__trails {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px clamp(32px, 5vw, 80px);
+  align-items: start;
 }
 
 .trail__list {
@@ -978,17 +991,33 @@ button {
 }
 
 @media (max-width: 899px) {
-  .about {
+  .about__intro,
+  .about__trails {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'eyebrow' 'quote' 'bio' 'trail';
-  }
-
-  .trail {
-    margin-top: 36px;
   }
 }
 
 /* ───────── Kontak ───────── */
+.services {
+  margin-bottom: clamp(32px, 5vw, 56px);
+}
+
+.services__title {
+  margin: 0 0 12px;
+  font-size: clamp(1.1rem, 1.6vw, 1.35rem);
+  font-weight: 540;
+}
+
+@media (max-width: 767px) {
+  .services__list > div {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 12px;
+    padding: 8px 0;
+    line-height: 1.45;
+  }
+}
+
 .contact__lead {
   max-width: 34rem;
   font-size: clamp(1.1rem, 1.6vw, 1.35rem);
@@ -1018,6 +1047,11 @@ button {
 
 .contact__value {
   overflow-wrap: anywhere;
+  text-underline-offset: 4px;
+}
+
+.contact__value:hover {
+  color: var(--accent);
 }
 
 .contact__empty {

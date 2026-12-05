@@ -1,7 +1,7 @@
 /**
  * SATU-SATUNYA FILE KONTEN.
- * Sumber: portofolio lama (portofolio-rainer.vercel.app, js/data.js & index.html), demo publik,
- * dan riwayat git repo publik. Nilai kosong ('') sengaja dibiarkan: tautan kosong/tidak valid
+ * Sumber: portofolio lama (portofolio-rainer.vercel.app, js/data.js, js/i18n.js & sertifikat),
+ * demo publik, dan riwayat git repo publik (diperiksa 5 Des 2026). Nilai kosong ('') sengaja dibiarkan: tautan kosong/tidak valid
  * tidak ditampilkan, proyek tanpa `image` mendapat sampul tipografis khusus proyek.
  */
 
@@ -10,12 +10,13 @@ export const identity = {
   fullName: 'Constantine Rainer Simanjuntak',
   role: 'Web Developer',
   studio: 'Flexbox Studio',
-  /** Satu kalimat perkenalan di Profil. */
-  intro: 'Saya fokus pada detail antarmuka: tata letak yang presisi, interaksi yang halus, dan halaman yang tetap cepat di layar apa pun.',
+  /** Perkenalan di Profil, maksimal dua kalimat. */
+  intro:
+    'Saya Constantine Rainer Simanjuntak, siswa PPLG di SMK Telkom Purwokerto. Saya membangun aplikasi web dan perkakas AI dari awal sampai rilis, dengan perhatian pada tata letak dan interaksi.',
   quote: 'Jangan lelah untuk memperbaiki diri',
-  /** Bio di Tentang — dari portofolio lama. */
+  /** Bio di Tentang. */
   about:
-    'Siswa PPLG di SMK Telkom Purwokerto dan bagian dari tim Flexbox. Saya membangun untuk web dengan React, Tailwind, dan Node, serta perkakas AI di atas model bahasa. Finalis lomba UI/UX Design Sevent 9.0, Telkom University Purwokerto.',
+    'Saya membangun untuk web dengan React, Tailwind, dan Node: platform baca dan esai, komunitas seni, situs sekolah saya, juga perkakas AI di atas model bahasa. Di luar itu saya membuat video desktop aesthetic untuk TikTok, biasanya dengan lagu shoegaze.',
 };
 
 export interface Shot {
@@ -36,7 +37,7 @@ export interface CaseStudy {
   mobile: Shot;
   markers: Marker[];
   need: string;
-  /** Bagian yang dikerjakan Rainer, terverifikasi dari sumber. */
+  /** Bagian yang saya kerjakan, terverifikasi dari sumber. */
   mine: string[];
   /** Hasil tim / bagian yang bukan pekerjaan pribadi. */
   team: string;
@@ -57,10 +58,18 @@ export interface Project {
   alt?: string;
   /** Satu kalimat: apa produknya. */
   summary: string;
-  /** Kontribusi Rainer yang terverifikasi. Kosong = tidak ditampilkan. */
+  /** Tujuan proyek, bila belum cukup dijelaskan summary. */
+  purpose?: string;
+  /** Rentang commit pertama sampai terakhir, atau tanggal dari portofolio lama. */
+  period: string;
+  /** Fitur yang terlihat di produk. */
+  points?: string[];
+  /** Screenshot tambahan untuk panel detail. */
+  extra?: Shot & { caption: string };
+  /** Kontribusi saya yang terverifikasi. Kosong = tidak ditampilkan. */
   contribution: string;
   /** Susunan tim menurut sumber. */
-  team?: string;
+  team: string;
   demoUrl: string;
   repoUrl: string;
   caseStudy?: CaseStudy;
@@ -72,9 +81,21 @@ export const projects: Project[] = [
     shortTitle: 'SMK Telkom Purwokerto',
     image: '/works/smk-school-tour.webp',
     alt: 'School Tour SMK Telkom Purwokerto: peta kampus isometrik dengan label gedung, tombol arah, dan slider geser.',
-    summary: 'Situs resmi sekolah: SPMB, jurusan, bursa kerja, fasilitas, dan asisten AI.',
-    contribution: 'Membangun School Tour, peta kampus interaktif di halaman Fasilitas, dari desain Figma tim.',
-    team: 'Tim Flexbox, 4 kontributor; Rainer menulis 820 dari 1.043 commit.',
+    summary: 'Situs resmi sekolah untuk SPMB, jurusan, bursa kerja, pengumuman, dan fasilitas, dengan dua asisten AI.',
+    period: 'Jul–Des 2026',
+    points: [
+      'SPMB (sebelumnya PPDB) dan informasi jurusan',
+      'BKK: lowongan, magang, dan karier',
+      'Berita dan pengumuman, dengan login admin di belakangnya',
+      'STELA menjawab pertanyaan soal sekolah; NextTel membantu memilih jurusan',
+    ],
+    extra: {
+      src: '/works/smk-beranda.webp',
+      alt: 'Beranda SMK Telkom Purwokerto: judul “Bangun Masa Depanmu Bersama Teknologi” dan pintasan PPDB, Jurusan, BKK, STELA AI, NextTel AI.',
+      caption: 'Beranda, versi saat pendaftaran masih bernama PPDB',
+    },
+    contribution: 'Saya membangun School Tour, peta kampus interaktif di halaman Fasilitas, dari desain Figma tim.',
+    team: 'Dikerjakan bersama tim Flexbox (4 kontributor); saya menulis 820 dari 1.043 commit.',
     demoUrl: 'https://smk-telkom-purwokerto.vercel.app/fasilitas',
     repoUrl: 'https://github.com/flexbox-studiocode/smk-telkom-purwokerto',
     caseStudy: {
@@ -113,7 +134,8 @@ export const projects: Project[] = [
     mobileImage: '/works/hytrack-antrean-mobile.webp',
     alt: 'Tiket kunjungan HyTrack (mode prototipe, data contoh): nomor antrean B-014, poliklinik, dokter, dan batas berangkat serta check-in.',
     summary: 'Aplikasi antrean rawat jalan: pasien memilih poliklinik dan dokter, lalu memantau tiket sampai check-in.',
-    contribution: 'Kontributor utama repo HyTrack (Laravel, Inertia, React): 117 dari 138 commit.',
+    period: 'Nov–Des 2026',
+    contribution: 'Saya kontributor utama repo HyTrack (Laravel, Inertia, React): 117 dari 138 commit.',
     team: 'Dikerjakan berdua.',
     demoUrl: 'https://hytrack-laravel.vercel.app',
     repoUrl: 'https://github.com/Constanvel/backoffice--Hytrack',
@@ -125,76 +147,122 @@ export const projects: Project[] = [
     mobileImage: '/works/sagara-mobile.webp',
     alt: 'Beranda SAGARA: judul “Langkah berani si jagoan, dimulai di sini.”, tombol Daftar Khitan dan Lihat Paket, serta galeri foto.',
     summary: 'Website layanan khitan di Banteran, Sumbang, yang menenangkan keluarga dan mengarahkan mereka berkonsultasi lewat WhatsApp.',
-    contribution: 'Membangun website ini hampir seorang diri: 67 dari 69 commit di repo Sagara.',
+    period: 'Okt–Nov 2026',
+    contribution: 'Saya membangun website ini hampir seorang diri: 67 dari 69 commit di repo Sagara.',
     team: 'Proyek klien tim Flexbox.',
     demoUrl: 'https://sagara-vert.vercel.app/',
     repoUrl: 'https://github.com/Constanvel/Sagara',
   },
 ];
 
-export interface Experiment {
-  title: string;
-  image: string;
-  alt: string;
-  summary: string;
-  points: string[];
-  meta: string;
-  href: string;
-}
-
-/** Proyek pribadi dari portofolio lama (js/data.js). */
-export const experiments: Experiment[] = [
+/** Arsip karya di bawah carousel, dari portofolio lama (js/data.js). */
+export const archive: Project[] = [
   {
     title: 'Lensa',
     image: '/experiments/lensa.webp',
     alt: 'Lensa: state error yang ditulis — “Something failed on our end”, dengan navigasi Read, Write, Account.',
-    summary: 'Tempat membaca dan menulis tentang karakter dan karya — esai, dibaca lewat enam lensa.',
-    points: ['Pencarian karakter, karya, dan esai sekaligus', 'State kosong dan error yang ditulis, sampai halaman daftar state komponen'],
-    meta: 'Agu 2026 · sendiri',
-    href: 'https://github.com/Constanvel/Lensa',
+    summary: 'Tempat membaca dan menulis tentang karakter dan karya, dibaca lewat enam lensa.',
+    purpose: 'Setiap esai diarsipkan pada karakter dan karya yang dibahasnya, jadi tulisan punya tempat tinggal dan jalan untuk ditemukan.',
+    period: 'Agu–Okt 2026',
+    team: 'Dikerjakan sendiri',
+    contribution: 'Saya mengerjakan proyek ini sendiri, dengan Next.js, Tailwind, dan Supabase.',
+    points: [
+      'Pencarian karakter, karya, dan esai sekaligus',
+      'Feed, dan enam lensa untuk membaca satu karya',
+      'Akun, simpanan, dan pengaturan',
+      'State kosong dan error yang ditulis, sampai halaman daftar state komponen',
+    ],
+    demoUrl: '',
+    repoUrl: 'https://github.com/Constanvel/Lensa',
   },
   {
     title: 'Artvault',
     image: '/experiments/artvault.webp',
     alt: 'Artvault: halaman Discovery dengan karya pilihan, kategori, dan karya terbaru.',
-    summary: 'Komunitas seni: unggahan, penemuan, peringkat, komisi, dan lomba.',
-    points: ['Kategori lukisan, ilustrasi, fotografi, seni digital', 'Favorit, koleksi, dan notifikasi'],
-    meta: 'Agu 2026 · sendiri',
-    href: '',
+    summary: 'Komunitas seni dengan unggahan, penemuan, peringkat, komisi, dan lomba.',
+    purpose: 'Tempat perupa menerbitkan karya dan ditemukan: karya masuk ke feed, diberi peringkat, lalu bisa dikomisikan atau diikutkan lomba.',
+    period: 'Agu 2026',
+    team: 'Dikerjakan sendiri',
+    contribution: 'Saya mengerjakan proyek ini sendiri.',
+    points: [
+      'Unggah, penemuan, peringkat, dan lomba',
+      'Komisi karya',
+      'Kategori lukisan, ilustrasi, fotografi, dan seni digital',
+      'Favorit, koleksi, dan notifikasi',
+    ],
+    demoUrl: '',
+    repoUrl: '',
+  },
+  {
+    title: 'Uang Jajan Tracker',
+    image: '/experiments/uang-jajan-tracker.webp',
+    alt: 'Uang Jajan Tracker di ponsel: lembar Tambah Transaksi dengan pilihan pengeluaran atau pemasukan, nominal, kategori, dan keterangan.',
+    summary: 'Pelacak uang jajan di ponsel untuk mencatat uang masuk dan keluar per kategori.',
+    purpose: 'Menambah transaksi cukup lewat satu lembar: masuk atau keluar, nominal, kategori, dan catatan bila perlu.',
+    period: 'Mei–Jun 2026',
+    team: 'Tim berempat',
+    contribution: 'Saya salah satu dari empat anggota; commit saya membenahi ikon layar masuk, kode layar beranda, profil, dan statistik, serta README.',
+    points: [
+      'Uang masuk dan keluar dalam satu sakelar',
+      'Kategori makan, transport, hiburan, dan lainnya',
+      'Catatan opsional, tanggal terisi otomatis',
+    ],
+    demoUrl: '',
+    repoUrl: 'https://github.com/Constanvel/UangJajanTracker',
   },
   {
     title: 'AI Text Summarizer',
     image: '/experiments/ai-text-summarizer.webp',
     alt: 'AI Text Summarizer: kolom teks asli, pilihan panjang ringkasan Singkat, Sedang, Panjang, dan tombol Ringkas.',
-    summary: 'Teks panjang masuk, ringkasan pendek keluar, dalam tiga panjang. Jalan di atas Groq.',
-    points: ['Hitungan kata langsung saat mengetik', 'Ctrl+Enter untuk meringkas'],
-    meta: 'Agu 2026 · sendiri',
-    href: 'https://github.com/Constanvel/AI-Text-Summarizer',
+    summary: 'Teks panjang masuk, ringkasan keluar dalam tiga pilihan panjang.',
+    purpose: 'Membantu mendapatkan versi pendek dari teks panjang cukup dengan menempelkannya.',
+    period: 'Agu 2026',
+    team: 'Dikerjakan sendiri',
+    contribution: 'Saya mengerjakan proyek ini sendiri; ringkasannya berjalan di atas Groq.',
+    points: ['Ringkasan singkat, sedang, atau panjang', 'Hitungan kata langsung saat mengetik', 'Ctrl+Enter untuk meringkas'],
+    demoUrl: '',
+    repoUrl: 'https://github.com/Constanvel/AI-Text-Summarizer',
   },
+];
+
+export interface Skill {
+  area: string;
+  tools: string;
+  /** Contoh yang hubungannya terdokumentasi (repo atau sertifikat). Kosong = tidak ditampilkan. */
+  example: string;
+}
+
+export const skills: Skill[] = [
+  { area: 'Frontend', tools: 'React 19, Next.js 16, Vite, React Router, Tailwind CSS', example: 'Situs SMK Telkom (React, Vite, React Router), Lensa dan SAGARA (Next.js, Tailwind)' },
+  { area: 'Bahasa', tools: 'TypeScript, JavaScript, HTML, CSS, SQL', example: 'TypeScript di HyTrack, Lensa, dan SAGARA' },
+  { area: 'Backend', tools: 'Supabase, PostgreSQL, migrasi skema, autentikasi, penyimpanan, Edge Functions; Laravel', example: 'Supabase di situs SMK Telkom dan Lensa; Laravel di HyTrack' },
+  { area: 'AI', tools: 'API model bahasa, cadangan penyedia, dan pembatas biaya sebagai edge function', example: 'Asisten STELA di situs SMK Telkom; AI Text Summarizer (Groq)' },
+  { area: 'Desain', tools: 'Figma, UI/UX, design system, state komponen, motion, penyuntingan video', example: 'School Tour dibangun dari Figma tim; finalis UI/UX Sevent 9.0' },
+  { area: 'Perkakas', tools: 'Git, Node.js, Vite, ESLint', example: 'Plugin dev-server Vite untuk STELA di situs SMK Telkom' },
 ];
 
 export interface Learning {
   date: string;
   title: string;
   org: string;
-  /** Satu hal konkret yang dipelajari atau diterapkan. */
+  /** Satu hal konkret yang dipelajari, diterapkan, atau dicapai. */
   concrete: string;
   cert?: { href: string; label: string };
 }
 
-/** Pengalaman terverifikasi dari bagian experience portofolio lama. */
+/** Pengalaman dari bagian experience portofolio lama. */
 export const learning: Learning[] = [
   {
     date: '2026',
     title: 'Klub AI sekolah',
     org: 'SMK Telkom Purwokerto',
-    concrete: 'Membawa proyek model bahasa dari purwarupa sampai demo.',
+    concrete: 'Saya mendalami model bahasa, dari purwarupa sampai demo.',
   },
   {
     date: 'Feb 2026',
     title: 'Seminar Nasional UI/UX Design',
     org: 'HIMASI Universitas Widyatama · WISE InnoVera 2026',
-    concrete: 'Tema “Smart Design for the New Era”; pada ajang yang sama Rainer ikut Lomba Desain UI/UX Nasional.',
+    concrete: 'Saya mengikuti seminar bertema “Smart Design for the New Era”.',
     cert: { href: '/certs/seminar-nasional-uiux.webp', label: 'Sertifikat seminar' },
   },
   {
@@ -204,6 +272,67 @@ export const learning: Learning[] = [
     concrete: '30 JP dalam sembilan modul, termasuk prompt engineering, large language models, dan AI yang bertanggung jawab.',
     cert: { href: '/certs/ai-ignition-training.webp', label: 'Sertifikat pelatihan' },
   },
+  {
+    date: 'Berjalan',
+    title: 'Proyek pribadi',
+    org: 'React, Tailwind, dan Node',
+    concrete: 'Saya mengerjakannya dari awal sampai rilis.',
+  },
+];
+
+/** Pencapaian dari portofolio lama; peran dan tanggal dicocokkan dengan isi sertifikat. */
+export const achievements: Learning[] = [
+  {
+    date: '2025',
+    title: 'Finalis lomba UI/UX Design, Sevent 9.0',
+    org: 'Telkom University Purwokerto',
+    concrete: 'Lomba berlangsung 15 Oktober–11 Desember 2025.',
+    cert: { href: '/certs/sevent-9-uiux-finalis.pdf', label: 'Sertifikat finalis' },
+  },
+  {
+    date: 'Jan–Mar 2026',
+    title: 'TOEIC Excellence Program',
+    org: 'English Discoveries · Edusoft, anak perusahaan ETS',
+    concrete: 'Saya menyelesaikan program English Discoveries.',
+    cert: { href: '/certs/toeic-excellence-program.pdf', label: 'Sertifikat TOEIC' },
+  },
+  {
+    date: 'Feb 2026',
+    title: 'National UI/UX Design Competition, WISE InnoVera',
+    org: 'Universitas Widyatama',
+    concrete: 'Saya ikut sebagai peserta lomba tingkat nasional.',
+    cert: { href: '/certs/wise-innovera-uiux.webp', label: 'Sertifikat peserta' },
+  },
+  {
+    date: 'Mar 2026',
+    title: 'AI Ready ASEAN',
+    org: 'ASEAN Foundation, dengan dukungan Google.org',
+    concrete: 'Saya menuntaskan seluruh modul AI (12 jam).',
+    cert: { href: '/certs/ai-ready-asean.pdf', label: 'Sertifikat AI Ready ASEAN' },
+  },
+  {
+    date: 'Jun 2026',
+    title: 'English Fun (E-Fun), TED-like Presentation',
+    org: 'Cabang Dinas Pendidikan Wilayah X, Jawa Tengah',
+    concrete: 'Saya ikut sebagai peserta presentasi ala TED.',
+    cert: { href: '/certs/efun-ted-like-presentation.pdf', label: 'Sertifikat E-Fun' },
+  },
+  {
+    date: 'Agu 2026',
+    title: 'AI Google untuk Pendidik Sekolah Dasar dan Menengah',
+    org: 'Google',
+    concrete: 'Saya menyelesaikan kursus ini dengan skor 100.',
+    cert: { href: '/certs/google-ai-educators.webp', label: 'Kredensial Google' },
+  },
+];
+
+/** Layanan dari portofolio lama, pengantar di tab Kontak. */
+export const services: { name: string; text: string }[] = [
+  { name: 'Web', text: 'React, Next.js, dan Tailwind di atas Supabase, dari repo kosong sampai tayang.' },
+  { name: 'UI/UX', text: 'Tata letak, tipografi, dan alur, dari Figma sampai kode.' },
+  { name: 'Platform', text: 'Akun, unggahan, feed, dan halaman di antaranya.' },
+  { name: 'Integrasi AI', text: 'Asisten dan peringkas di atas API model bahasa.' },
+  { name: 'Video', text: 'Edit video pendek dan motion untuk web.' },
 ];
 
 export interface Contact {
@@ -216,6 +345,7 @@ export interface Contact {
 export const contacts: Contact[] = [
   { label: 'Email', value: 'rainersimanjuntak59@gmail.com', href: 'mailto:rainersimanjuntak59@gmail.com' },
   { label: 'GitHub', value: 'github.com/Constanvel', href: 'https://github.com/Constanvel' },
+  { label: 'Instagram', value: '@constanvel', href: 'https://instagram.com/constanvel' },
 ];
 
 /** Hanya http(s), mailto, dan tel dengan tujuan yang benar-benar terisi. */

@@ -3,7 +3,8 @@ import Stepper, { Step } from './components/Stepper/Stepper';
 import Work, { pad } from './components/Work';
 import Closing from './components/Closing';
 import { WaveField, useFitName } from './components/Waves';
-import { contacts, identity, isValidLink, learning, projects } from './content';
+import Trail from './components/Trail';
+import { achievements, contacts, identity, isValidLink, learning, projects, services, skills } from './content';
 import { useCovers } from './covers';
 import { useAnchorLinks, useMediaQuery, useReducedMotion, useSmoothScroll } from './motion';
 
@@ -92,49 +93,59 @@ export default function App() {
           <Step title={TABS[2]}>
             <div className="about">
               <h2 className="eyebrow">Tentang</h2>
-              <blockquote className="about__quote">
-                <p>
-                  <span aria-hidden="true" className="about__mark">
-                    “
-                  </span>
-                  {identity.quote}
-                  <span aria-hidden="true" className="about__mark">
-                    ”
-                  </span>
-                </p>
-              </blockquote>
-              <p className="about__text">{identity.about}</p>
-              <section className="trail" aria-labelledby="trail-title">
-                <h3 id="trail-title" className="eyebrow">
-                  Jejak belajar
+              <div className="about__intro">
+                <blockquote className="about__quote">
+                  <p>
+                    <span aria-hidden="true" className="about__mark">
+                      “
+                    </span>
+                    {identity.quote}
+                    <span aria-hidden="true" className="about__mark">
+                      ”
+                    </span>
+                  </p>
+                </blockquote>
+                <p className="about__text">{identity.about}</p>
+              </div>
+              <section className="skills" aria-labelledby="skills-title">
+                <h3 id="skills-title" className="eyebrow">
+                  Keahlian
                 </h3>
-                <ol className="trail__list">
-                  {learning.map(l => (
-                    <li key={l.title}>
-                      <p className="trail__date">{l.date}</p>
-                      <div>
-                        <p className="trail__title">{l.title}</p>
-                        <p className="trail__org">{l.org}</p>
-                        <p className="trail__concrete">{l.concrete}</p>
-                        {l.cert && (
-                          <a className="trail__cert" href={l.cert.href} target="_blank" rel="noopener noreferrer">
-                            {l.cert.label} <span aria-hidden="true">↗</span>
-                            <span className="sr-only"> (tab baru)</span>
-                          </a>
-                        )}
-                      </div>
-                    </li>
+                <dl className="skills__list">
+                  {skills.map(k => (
+                    <div key={k.area}>
+                      <dt>{k.area}</dt>
+                      <dd>{k.tools}</dd>
+                      {k.example && <dd className="skills__example">Contoh: {k.example}</dd>}
+                    </div>
                   ))}
-                </ol>
+                </dl>
               </section>
+              <div className="about__trails">
+                <Trail id="trail-title" title="Jejak belajar" items={learning} />
+                <Trail id="achievements-title" title="Pencapaian" items={achievements} />
+              </div>
             </div>
           </Step>
 
           <Step title={TABS[3]}>
             <div className="contact">
               <p className="eyebrow">Kontak</p>
+              <section className="services" aria-labelledby="services-title">
+                <h2 id="services-title" className="services__title">
+                  Yang bisa saya bantu kerjakan
+                </h2>
+                <dl className="services__list">
+                  {services.map(v => (
+                    <div key={v.name}>
+                      <dt>{v.name}</dt>
+                      <dd>{v.text}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
               <Closing />
-              <p className="contact__lead">Terbuka untuk kolaborasi, lomba, dan proyek web yang perlu dibangun.</p>
+              <p className="contact__lead">Saya terbuka untuk kolaborasi, lomba, dan apa pun yang perlu dibangun.</p>
               {email || github ? (
                 <>
                   <div className="contact__actions">
@@ -154,7 +165,10 @@ export default function App() {
                     {links.map(c => (
                       <li key={c.label}>
                         <span className="label">{c.label}</span>
-                        <span className="contact__value">{c.value}</span>
+                        <a className="contact__value" href={c.href} {...external(c.href)}>
+                          {c.value}
+                          {c.href.startsWith('http') && <span className="sr-only"> (tab baru)</span>}
+                        </a>
                       </li>
                     ))}
                   </ul>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import CircularCarousel, { type CircularCarouselHandle } from './CircularCarousel/CircularCarousel';
-import Experiments from './Experiments';
+import Archive from './Archive';
 import { isValidLink, projects, type CaseStudy, type Project } from '../content';
 import { lenis, useMediaQuery } from '../motion';
 
@@ -60,7 +60,7 @@ function Case({ study }: { study: CaseStudy }) {
           <dd>{study.need}</dd>
         </div>
         <div>
-          <dt>Dikerjakan Rainer</dt>
+          <dt>Yang saya kerjakan</dt>
           <dd>
             <ul>
               {study.mine.map(m => (
@@ -122,6 +122,14 @@ function DetailDialog({ project, src, onClose }: { project: Project | null; src?
             {project.title}
           </h3>
           {project.summary && <p>{project.summary}</p>}
+          {project.purpose && (
+            <p>
+              <strong>Tujuan:</strong> {project.purpose}
+            </p>
+          )}
+          <p>
+            <strong>Periode:</strong> {project.period}
+          </p>
           {project.caseStudy ? (
             <Case study={project.caseStudy} />
           ) : (
@@ -132,15 +140,25 @@ function DetailDialog({ project, src, onClose }: { project: Project | null; src?
                   <img className="detail__img detail__img--mobile" src={project.mobileImage} alt={`${project.title} di ponsel`} />
                 )}
               </div>
-              {project.contribution && (
-                <p>
-                  <strong>Kontribusi Rainer:</strong> {project.contribution}
-                </p>
-              )}
-              {!project.contribution && <p className="muted">Kontribusi dan tautan proyek ini sedang dilengkapi.</p>}
+              <p>
+                <strong>Kontribusi saya:</strong> {project.contribution}
+              </p>
             </>
           )}
-          {project.team && <p className="muted">{project.team}</p>}
+          {project.points && (
+            <ul className="detail__points">
+              {project.points.map(p => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          )}
+          {project.extra && (
+            <figure className="detail__extra">
+              <img className="detail__img" src={project.extra.src} alt={project.extra.alt} loading="lazy" />
+              <figcaption>{project.extra.caption}</figcaption>
+            </figure>
+          )}
+          <p className="muted">{project.team}</p>
           <ProjectLinks project={project} />
         </div>
       )}
@@ -149,7 +167,7 @@ function DetailDialog({ project, src, onClose }: { project: Project | null; src?
 }
 
 /**
- * Tab Karya: carousel + keterangan sebagai satu komposisi, lalu Eksperimen Rainer.
+ * Tab Karya: carousel + keterangan sebagai satu komposisi, lalu arsip karya.
  * `active` dimiliki App, jadi pintasan di bawah panel, kartu, panah, dan keterangan membaca indeks yang sama.
  */
 export default function Work({
@@ -165,7 +183,7 @@ export default function Work({
 }) {
   const carousel = useRef<CircularCarouselHandle>(null);
   const shown = useRef(active); // indeks yang sedang di depan carousel
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<Project | null>(null);
   const phone = useMediaQuery('(max-width: 640px)');
   const staticStage = phone || reduced;
   const project = projects[active];
@@ -212,7 +230,7 @@ export default function Work({
                 shown.current = i;
                 onActive(i);
               }}
-              onItemClick={(_, i) => i === active && setOpen(i)}
+              onItemClick={(_, i) => i === active && setOpen(projects[i])}
             />
           ))}
       </div>
@@ -229,16 +247,12 @@ export default function Work({
           {project.summary && <p className="work__summary">{project.summary}</p>}
         </div>
         <div className="work__body">
-          {project.contribution ? (
-            <p className="work__contribution">
-              <span className="label">Kontribusi Rainer</span>
-              {project.contribution}
-            </p>
-          ) : (
-            <p className="work__contribution muted">Kontribusi sedang dilengkapi.</p>
-          )}
+          <p className="work__contribution">
+            <span className="label">Kontribusi saya</span>
+            {project.contribution}
+          </p>
           <div className="work__actions">
-            <button type="button" className="cta cta--small" onClick={() => setOpen(active)}>
+            <button type="button" className="cta cta--small" onClick={() => setOpen(project)}>
               Buka detail <span aria-hidden="true">→</span>
               <span className="sr-only"> {project.title}</span>
             </button>
@@ -254,9 +268,9 @@ export default function Work({
         </div>
       </div>
 
-      <Experiments />
+      <Archive onOpen={setOpen} />
 
-      <DetailDialog project={open === null ? null : projects[open]} src={open === null ? undefined : srcs?.[open]} onClose={() => setOpen(null)} />
+      <DetailDialog project={open} src={open ? open.image || srcs?.[projects.indexOf(open)] : undefined} onClose={() => setOpen(null)} />
     </div>
   );
 }
