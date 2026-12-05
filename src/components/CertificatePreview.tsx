@@ -32,7 +32,7 @@ export default function CertificatePreview({ item, onBack }: CertificatePreviewP
   return (
     <article className="cert-preview" aria-labelledby="cert-title">
       <div className="cert-preview__top">
-        <button ref={backRef} type="button" className="cta cta--ghost cta--small cert-preview__back" onClick={onBack}>
+        <button ref={backRef} type="button" className="cta cta--ghost cta--small cta--back cert-preview__back" onClick={onBack}>
           <span aria-hidden="true">←</span> Kembali ke Tentang
         </button>
       </div>

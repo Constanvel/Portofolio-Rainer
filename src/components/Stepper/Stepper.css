@@ -64,7 +64,9 @@
     var(--stepper-tile-shadow);
   opacity: 0;
   pointer-events: none;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .stepper__segment {
@@ -84,7 +86,10 @@
   color: var(--stepper-muted);
   font-family: inherit;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 90ms ease;
 }
 
 .stepper__segment:disabled {
@@ -420,6 +425,10 @@
   }
 }
 
+.stepper__segment:not(:disabled):active {
+  transform: scale(0.98);
+}
+
 .stepper__button:not(:disabled):active {
   filter: var(--stepper-press);
   transform: scale(0.96);
@@ -427,9 +436,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .stepper__glider,
+  .stepper__segment,
+  .stepper__pane,
   .stepper__bar-fill,
   .stepper__dot-mark,
   .stepper__footer-wrap {
-    transition-duration: 0.01ms;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .stepper__segment:not(:disabled):active {
+    transform: none !important;
   }
 }

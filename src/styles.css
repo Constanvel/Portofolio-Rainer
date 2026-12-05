@@ -238,7 +238,7 @@ button {
   cursor: pointer;
   position: relative;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 90ms var(--ease-out), background-color 140ms var(--ease-out);
+  transition: transform 80ms var(--ease-out), background-color 150ms var(--ease-out);
 }
 
 /* Area klik tidak ikut menyusut saat tombol ditekan. */
@@ -249,7 +249,8 @@ button {
   border-radius: inherit;
 }
 
-.cta--arrow > span[aria-hidden] {
+.cta--arrow > span[aria-hidden],
+.cta--back > span[aria-hidden] {
   transition: transform 140ms var(--ease-out);
 }
 
@@ -257,9 +258,17 @@ button {
   transform: translateX(3px);
 }
 
+.cta--back:focus-visible > span[aria-hidden] {
+  transform: translateX(-3px);
+}
+
 @media (hover: hover) {
   .cta--arrow:hover > span[aria-hidden] {
     transform: translateX(3px);
+  }
+
+  .cta--back:hover > span[aria-hidden] {
+    transform: translateX(-3px);
   }
 }
 
@@ -269,6 +278,8 @@ button {
 
 .cta:active,
 .round-button:active,
+.detail__close:active,
+.trail__cert:active,
 .shortcuts a:active,
 .shortcuts button:active {
   transform: scale(0.98);
@@ -531,6 +542,13 @@ button {
   object-fit: cover;
   border-radius: 8px;
   border: 1px solid var(--line);
+  transition: border-color 180ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .archive__list li:hover img {
+    border-color: var(--line-strong);
+  }
 }
 
 .archive__title {
@@ -706,13 +724,38 @@ button {
   font-size: 1.1rem;
   cursor: pointer;
   transition:
-    border-color 0.2s ease,
-    color 0.2s ease;
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    transform 80ms var(--ease-out);
+}
+
+.round-button > span[aria-hidden] {
+  transition: transform 140ms var(--ease-out);
 }
 
 .round-button:hover {
   border-color: var(--accent);
   color: var(--accent);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.work__controls .round-button:first-child:focus-visible > span[aria-hidden] {
+  transform: translateX(-2px);
+}
+
+.work__controls .round-button:last-child:focus-visible > span[aria-hidden] {
+  transform: translateX(2px);
+}
+
+@media (hover: hover) {
+  .work__controls .round-button:first-child:hover > span[aria-hidden] {
+    transform: translateX(-2px);
+  }
+
+  .work__controls .round-button:last-child:hover > span[aria-hidden] {
+    transform: translateX(2px);
+  }
 }
 
 .links a {
@@ -739,6 +782,17 @@ button {
 
 .links a span[aria-hidden] {
   color: var(--accent);
+  transition: transform 140ms var(--ease-out);
+}
+
+.links a:focus-visible span[aria-hidden] {
+  transform: translate(2px, -2px);
+}
+
+@media (hover: hover) {
+  .links a:hover span[aria-hidden] {
+    transform: translate(2px, -2px);
+  }
 }
 
 .links {
@@ -753,9 +807,9 @@ button {
   width: min(1040px, calc(100vw - 24px));
   max-height: calc(100svh - 24px);
   padding: 0;
-  border: 1px solid var(--line-strong);
+  border: 0;
   border-radius: 12px;
-  background: var(--surface);
+  background: transparent;
   color: var(--text);
   overflow: auto;
   overscroll-behavior: contain;
@@ -763,12 +817,36 @@ button {
 
 .detail::backdrop {
   background: rgba(8, 5, 10, 0.78);
+  transition: opacity 220ms var(--ease-out);
+}
+
+@starting-style {
+  .detail[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.detail[data-closing]::backdrop {
+  opacity: 0;
+}
+
+.detail__fly {
+  position: fixed;
+  display: none;
+  margin: 0;
+  pointer-events: none;
+  z-index: 5;
+  transform-origin: top left;
+  will-change: transform;
 }
 
 .detail__inner {
   display: grid;
   gap: 16px;
   padding: clamp(20px, 4vw, 36px);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
 }
 
 .detail__inner > p {
@@ -786,11 +864,17 @@ button {
   background: transparent;
   font-weight: 550;
   cursor: pointer;
+  transition:
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    transform 80ms var(--ease-out);
 }
 
 .detail__close:hover {
   border-color: var(--accent);
   color: var(--accent);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .detail__shots {
@@ -1076,6 +1160,21 @@ button {
   font-size: 0.9rem;
   font-weight: 550;
   text-underline-offset: 4px;
+  transition: color 160ms var(--ease-out), transform 80ms var(--ease-out);
+}
+
+.trail__cert > span[aria-hidden] {
+  transition: transform 140ms var(--ease-out);
+}
+
+.trail__cert:focus-visible > span[aria-hidden] {
+  transform: translateX(3px);
+}
+
+@media (hover: hover) {
+  .trail__cert:hover > span[aria-hidden] {
+    transform: translateX(3px);
+  }
 }
 
 .trail__cert:hover {
@@ -1153,6 +1252,7 @@ button {
 .contact__value {
   overflow-wrap: anywhere;
   text-underline-offset: 4px;
+  transition: color 160ms var(--ease-out);
 }
 
 .contact__value:hover {
@@ -1193,6 +1293,14 @@ button {
   border-radius: 12px;
   background: var(--surface);
   border: 1px solid var(--line);
+  animation: cert-enter 200ms var(--ease-out);
+}
+
+@keyframes cert-enter {
+  from {
+    opacity: 0.25;
+    transform: translateY(6px);
+  }
 }
 
 .cert-preview__top {
@@ -1241,6 +1349,7 @@ button {
   border: 1px solid var(--line-strong);
   background: var(--bg);
   padding: clamp(8px, 1.5vw, 16px);
+  transition: border-color 160ms var(--ease-out);
 }
 
 .cert-preview__img {
@@ -1307,8 +1416,14 @@ button {
   }
 
   .cta--arrow > span[aria-hidden],
+  .cta--back > span[aria-hidden],
+  .round-button > span[aria-hidden],
+  .links a span[aria-hidden],
+  .trail__cert > span[aria-hidden],
   .cta:active,
   .round-button:active,
+  .detail__close:active,
+  .trail__cert:active,
   .shortcuts a:active,
   .shortcuts button:active {
     transform: none !important;

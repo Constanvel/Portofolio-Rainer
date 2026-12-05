@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import Stepper, { Step } from './components/Stepper/Stepper';
 import Work from './components/Work';
 import Closing from './components/Closing';
@@ -55,7 +55,7 @@ export default function App() {
   }, [route.detail]);
 
   // Kembali dari preview sertifikat (tombol halaman atau Back browser) selalu memulihkan tab Tentang.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (wasCertActive.current && !certRoute.active) {
       document.body.style.minHeight = '';
       restoreCertReturnRef.current = true;
@@ -64,14 +64,14 @@ export default function App() {
     wasCertActive.current = certRoute.active;
   }, [certRoute.active]);
 
-  // Pulihkan posisi scroll dan fokus tautan sertifikat setelah tab Tentang selesai dirender.
-  useEffect(() => {
+  // Pulihkan posisi scroll dan fokus tautan sertifikat sebelum frame pertama dirender agar tidak melompat.
+  useLayoutEffect(() => {
     if (certRoute.active || tab !== TENTANG || !restoreCertReturnRef.current) return;
     restoreCertReturnRef.current = false;
     const saved = certReturnRef.current;
     certReturnRef.current = null;
     if (!saved) return;
-    requestAnimationFrame(() => {
+    const restore = () => {
       if (lenis) {
         lenis.resize();
         lenis.scrollTo(saved.scrollY, { immediate: true });
@@ -80,7 +80,9 @@ export default function App() {
       }
       const link = document.querySelector<HTMLElement>(`a.trail__cert[data-cert="${saved.slug}"]`);
       link?.focus({ preventScroll: true });
-    });
+    };
+    restore();
+    requestAnimationFrame(restore);
   }, [certRoute.active, tab]);
 
   // Sinkronkan title, meta description, dan canonical saat membuka/menutup detail proyek atau preview sertifikat.
@@ -145,9 +147,9 @@ export default function App() {
   const openCert = (href: string) => {
     document.body.style.minHeight = '';
     certReturnRef.current = { scrollY: window.scrollY, slug: certSlug(href) };
+    certRoute.open(href);
     if (lenis) lenis.scrollTo(0, { immediate: true });
     else window.scrollTo(0, 0);
-    certRoute.open(href);
   };
 
   return (
@@ -267,12 +269,12 @@ export default function App() {
                 <>
                   <div className="contact__actions">
                     {email && (
-                      <a className="cta" href={email.href}>
+                      <a className="cta cta--arrow" href={email.href}>
                         Kirim email <span aria-hidden="true">→</span>
                       </a>
                     )}
                     {github && (
-                      <a className="cta cta--ghost" href={github.href} {...external(github.href)}>
+                      <a className="cta cta--ghost cta--arrow" href={github.href} {...external(github.href)}>
                         Lihat GitHub <span aria-hidden="true">↗</span>
                         <span className="sr-only"> (tab baru)</span>
                       </a>

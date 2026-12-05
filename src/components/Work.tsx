@@ -1,11 +1,37 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import CircularCarousel, { type CircularCarouselHandle } from './CircularCarousel/CircularCarousel';
 import Archive from './Archive';
-import { isValidLink, projects, type CaseStudy, type Project } from '../content';
+import { isValidLink, projects, slug, type CaseStudy, type Project } from '../content';
 import { lenis, useMediaQuery } from '../motion';
 import { projectPath } from '../seo';
 
 export const pad = (n: number) => String(n).padStart(2, '0');
+
+interface OriginSnapshot {
+  slug: string;
+  trigger: HTMLElement | null;
+  thumbRect: DOMRect | null;
+  thumbSrc: string | null;
+  thumbRadius: string;
+  thumbReady: boolean;
+}
+
+const EASE_OUT_CUBIC = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+const isRectVisible = (r: DOMRect) =>
+  r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+
+const sameAsset = (a?: string | null, b?: string | null) => {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  try {
+    return new URL(a, location.origin).pathname === new URL(b, location.origin).pathname;
+  } catch {
+    return false;
+  }
+};
+
+const findThumb = (id: string) => document.querySelector<HTMLImageElement>(`img[data-project-thumb="${id}"]`);
 
 function ProjectLinks({ project }: { project: Project }) {
   const links = [
@@ -92,90 +118,327 @@ function Case({ study }: { study: CaseStudy }) {
   );
 }
 
-function DetailDialog({ project, src, onClose }: { project: Project | null; src?: string; onClose: () => void }) {
+function DetailDialog({
+  project,
+  src,
+  reduced,
+  originRef,
+  onClose,
+}: {
+  project: Project | null;
+  src?: string;
+  reduced: boolean;
+  originRef: MutableRefObject<OriginSnapshot | null>;
+  onClose: () => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const flyRef = useRef<HTMLImageElement>(null);
+  const [rendered, setRendered] = useState<Project | null>(project);
+  const [closing, setClosing] = useState(false);
+  const animsRef = useRef<Animation[]>([]);
+  const hiddenHeroRef = useRef<HTMLImageElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const cancelTransitions = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    for (const anim of animsRef.current) anim.cancel();
+    animsRef.current = [];
+    if (hiddenHeroRef.current) {
+      hiddenHeroRef.current.style.opacity = '';
+      hiddenHeroRef.current = null;
+    }
+    const fly = flyRef.current;
+    if (fly) {
+      fly.style.display = 'none';
+      fly.removeAttribute('src');
+    }
+  };
+
+  const restoreFocus = (closedProject: Project) => {
+    const id = slug(closedProject);
+    const trigger = originRef.current?.slug === id ? originRef.current.trigger : null;
+    const target = trigger?.isConnected ? trigger : document.querySelector<HTMLElement>(`[data-project-cta="${id}"]`);
+    target?.focus({ preventScroll: true });
+  };
+
   useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog || !project) return;
-    const focused = document.activeElement as HTMLElement | null;
-    opener.current = focused?.closest('.work') && !dialog.contains(focused) ? focused : null;
-    dialog.showModal();
-    dialog.scrollTop = 0;
-    dialog.querySelector<HTMLElement>('.detail__close')?.focus();
-    lenis?.stop();
     return () => {
+      cancelTransitions();
       lenis?.start();
-      if (dialog.open) dialog.close();
-      // Dibuka lewat URL: belum ada tombol pembuka, jadi pakai "Buka detail" milik karya itu.
-      const back = opener.current?.isConnected
-        ? opener.current
-        : [...document.querySelectorAll<HTMLElement>('.work .cta')].find(el => el.textContent?.endsWith(project.title));
-      back?.focus({ preventScroll: true });
     };
-  }, [project]);
+  }, []);
+
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+
+    if (project) {
+      if (rendered !== project) {
+        cancelTransitions();
+        setClosing(false);
+        setRendered(project);
+        return;
+      }
+
+      cancelTransitions();
+      setClosing(false);
+      if (!dialog.open) dialog.showModal();
+      dialog.scrollTop = 0;
+      lenis?.stop();
+      dialog.querySelector<HTMLElement>('.detail__close')?.focus({ preventScroll: true });
+
+      if (reduced) return;
+
+      const inner = innerRef.current;
+      const fly = flyRef.current;
+      const heroImg = dialog.querySelector<HTMLImageElement>('.detail__img, .case__desktop img');
+      const origin = originRef.current;
+      const id = slug(project);
+
+      const canFlip = Boolean(
+        origin &&
+          origin.slug === id &&
+          origin.thumbRect &&
+          origin.thumbReady &&
+          heroImg &&
+          fly &&
+          sameAsset(origin.thumbSrc, heroImg.getAttribute('src')) &&
+          heroImg.complete &&
+          heroImg.naturalWidth > 0
+      );
+
+      if (canFlip && origin?.thumbRect && heroImg && fly) {
+        const destRect = heroImg.getBoundingClientRect();
+        if (destRect.width > 0 && destRect.height > 0) {
+          const dx = origin.thumbRect.left - destRect.left;
+          const dy = origin.thumbRect.top - destRect.top;
+          const sx = origin.thumbRect.width / destRect.width;
+          const sy = origin.thumbRect.height / destRect.height;
+
+          heroImg.style.opacity = '0';
+          hiddenHeroRef.current = heroImg;
+
+          fly.src = heroImg.currentSrc || heroImg.src;
+          fly.style.display = 'block';
+          fly.style.left = `${destRect.left}px`;
+          fly.style.top = `${destRect.top}px`;
+          fly.style.width = `${destRect.width}px`;
+          fly.style.height = `${destRect.height}px`;
+          fly.style.objectFit = getComputedStyle(heroImg).objectFit || 'contain';
+          fly.style.objectPosition = getComputedStyle(heroImg).objectPosition || '50% 50%';
+
+          const flyAnim = fly.animate(
+            [
+              { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`, borderRadius: origin.thumbRadius },
+              { transform: 'translate3d(0, 0, 0) scale(1, 1)', borderRadius: '6px' },
+            ],
+            { duration: 290, easing: EASE_OUT_CUBIC }
+          );
+          flyAnim.onfinish = () => {
+            if (hiddenHeroRef.current === heroImg) {
+              heroImg.style.opacity = '';
+              hiddenHeroRef.current = null;
+            }
+            fly.style.display = 'none';
+            fly.removeAttribute('src');
+          };
+          animsRef.current.push(flyAnim);
+        }
+      }
+
+      if (inner) {
+        animsRef.current.push(
+          inner.animate(
+            [
+              { opacity: 0, transform: 'translate3d(0, 8px, 0)' },
+              { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+            ],
+            { duration: 270, easing: EASE_OUT_CUBIC }
+          )
+        );
+      }
+
+      dialog.querySelectorAll<HTMLElement>('.detail__title, .detail__lead').forEach(el => {
+        animsRef.current.push(
+          el.animate(
+            [
+              { opacity: 0, transform: 'translate3d(0, 6px, 0)' },
+              { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+            ],
+            { duration: 300, easing: EASE_OUT_CUBIC }
+          )
+        );
+      });
+      return;
+    }
+
+    if (!rendered) return;
+    const closingProject = rendered;
+
+    const finishClose = () => {
+      cancelTransitions();
+      if (dialog.open) dialog.close();
+      setClosing(false);
+      setRendered(null);
+      lenis?.start();
+      restoreFocus(closingProject);
+    };
+
+    if (reduced || !dialog.open) {
+      finishClose();
+      return;
+    }
+
+    cancelTransitions();
+    setClosing(true);
+
+    const inner = innerRef.current;
+    const fly = flyRef.current;
+    const heroImg = dialog.querySelector<HTMLImageElement>('.detail__img, .case__desktop img');
+    const id = slug(closingProject);
+    const targetThumb = findThumb(id);
+    const targetRect = targetThumb ? targetThumb.getBoundingClientRect() : null;
+    const heroRect = heroImg ? heroImg.getBoundingClientRect() : null;
+
+    const canReverseFlip = Boolean(
+      targetThumb &&
+        targetRect &&
+        isRectVisible(targetRect) &&
+        heroImg &&
+        heroRect &&
+        isRectVisible(heroRect) &&
+        fly &&
+        sameAsset(targetThumb.currentSrc || targetThumb.getAttribute('src'), heroImg.getAttribute('src')) &&
+        heroImg.complete &&
+        heroImg.naturalWidth > 0
+    );
+
+    const closeDuration = canReverseFlip ? 260 : 200;
+
+    if (canReverseFlip && heroImg && heroRect && targetThumb && targetRect && fly) {
+      const dx = targetRect.left - heroRect.left;
+      const dy = targetRect.top - heroRect.top;
+      const sx = targetRect.width / heroRect.width;
+      const sy = targetRect.height / heroRect.height;
+      const targetRadius = getComputedStyle(targetThumb).borderRadius || '8px';
+
+      heroImg.style.opacity = '0';
+      hiddenHeroRef.current = heroImg;
+
+      fly.src = heroImg.currentSrc || heroImg.src;
+      fly.style.display = 'block';
+      fly.style.left = `${heroRect.left}px`;
+      fly.style.top = `${heroRect.top}px`;
+      fly.style.width = `${heroRect.width}px`;
+      fly.style.height = `${heroRect.height}px`;
+      fly.style.objectFit = getComputedStyle(heroImg).objectFit || 'contain';
+      fly.style.objectPosition = getComputedStyle(heroImg).objectPosition || '50% 50%';
+
+      animsRef.current.push(
+        fly.animate(
+          [
+            { transform: 'translate3d(0, 0, 0) scale(1, 1)', borderRadius: '6px' },
+            { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`, borderRadius: targetRadius },
+          ],
+          { duration: closeDuration, easing: EASE_OUT_CUBIC, fill: 'forwards' }
+        )
+      );
+    }
+
+    if (inner) {
+      animsRef.current.push(
+        inner.animate(
+          [
+            { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+            { opacity: 0, transform: 'translate3d(0, 6px, 0)' },
+          ],
+          { duration: Math.min(closeDuration, 220), easing: EASE_OUT_CUBIC, fill: 'forwards' }
+        )
+      );
+    }
+
+    closeTimerRef.current = window.setTimeout(finishClose, closeDuration);
+  }, [project, rendered, reduced]);
+
+  const activeProject = project ?? rendered;
+  const requestClose = () => {
+    if (!project || closing) return;
+    onClose();
+  };
 
   return (
     <dialog
       ref={ref}
       className="detail"
+      data-closing={closing || undefined}
       aria-labelledby="detail-title"
       data-lenis-prevent
       onCancel={e => {
         e.preventDefault();
-        onClose();
+        requestClose();
       }}
       // Cadangan bila browser menutup sendiri; event close yang telat saat dialog sudah dibuka lagi diabaikan.
-      onClose={() => project && !ref.current?.open && onClose()}
-      onClick={e => e.target === e.currentTarget && onClose()}
+      onClose={() => project && !closing && !ref.current?.open && onClose()}
+      onClick={e => e.target === e.currentTarget && requestClose()}
     >
-      {project && (
-        <div className="detail__inner">
-          <button className="detail__close" type="button" onClick={onClose}>
+      <img ref={flyRef} className="detail__fly" alt="" aria-hidden="true" />
+      {activeProject && (
+        <div ref={innerRef} className="detail__inner">
+          <button className="detail__close" type="button" onClick={requestClose}>
             Kembali ke karya <span aria-hidden="true">×</span>
           </button>
           <h3 id="detail-title" className="detail__title">
-            {project.title}
+            {activeProject.title}
           </h3>
-          {project.summary && <p>{project.summary}</p>}
-          {project.purpose && (
-            <p>
-              <strong>Tujuan:</strong> {project.purpose}
+          {activeProject.summary && <p className="detail__lead">{activeProject.summary}</p>}
+          {activeProject.purpose && (
+            <p className="detail__lead">
+              <strong>Tujuan:</strong> {activeProject.purpose}
             </p>
           )}
-          <p>
-            <strong>Periode:</strong> {project.period}
+          <p className="detail__lead">
+            <strong>Periode:</strong> {activeProject.period}
           </p>
-          {project.caseStudy ? (
-            <Case study={project.caseStudy} />
+          {activeProject.caseStudy ? (
+            <Case study={activeProject.caseStudy} />
           ) : (
             <>
               <div className="detail__shots">
-                {src && <img className="detail__img" src={src} alt={project.alt || `Tampilan ${project.title}`} />}
-                {project.mobileImage && (
-                  <img className="detail__img detail__img--mobile" src={project.mobileImage} alt={`${project.title} di ponsel`} />
+                {src && (
+                  <img className="detail__img" src={src} alt={activeProject.alt || `Tampilan ${activeProject.title}`} />
+                )}
+                {activeProject.mobileImage && (
+                  <img
+                    className="detail__img detail__img--mobile"
+                    src={activeProject.mobileImage}
+                    alt={`${activeProject.title} di ponsel`}
+                  />
                 )}
               </div>
               <p>
-                <strong>Kontribusi saya:</strong> {project.contribution}
+                <strong>Kontribusi saya:</strong> {activeProject.contribution}
               </p>
             </>
           )}
-          {project.points && (
+          {activeProject.points && (
             <ul className="detail__points">
-              {project.points.map(p => (
+              {activeProject.points.map(p => (
                 <li key={p}>{p}</li>
               ))}
             </ul>
           )}
-          {project.extra && (
+          {activeProject.extra && (
             <figure className="detail__extra">
-              <img className="detail__img" src={project.extra.src} alt={project.extra.alt} loading="lazy" />
-              <figcaption>{project.extra.caption}</figcaption>
+              <img className="detail__img" src={activeProject.extra.src} alt={activeProject.extra.alt} loading="lazy" />
+              <figcaption>{activeProject.extra.caption}</figcaption>
             </figure>
           )}
-          <p className="muted">{project.team}</p>
-          <ProjectLinks project={project} />
+          <p className="muted">{activeProject.team}</p>
+          <ProjectLinks project={activeProject} />
         </div>
       )}
     </dialog>
@@ -204,12 +467,28 @@ export default function Work({
   onClose: () => void;
 }) {
   const carousel = useRef<CircularCarouselHandle>(null);
+  const originRef = useRef<OriginSnapshot | null>(null);
   const shown = useRef(active); // indeks yang sedang di depan carousel
   const phone = useMediaQuery('(max-width: 640px)');
   const staticStage = phone || reduced;
   const project = projects[active];
   const alt = (p: Project) => p.alt || `Sampul ${p.title}`;
   const step = (d: number) => onActive((active + d + projects.length) % projects.length);
+
+  const handleOpen = (targetProject: Project, trigger?: HTMLElement | null) => {
+    const id = slug(targetProject);
+    const thumb = findThumb(id);
+    const rect = thumb ? thumb.getBoundingClientRect() : null;
+    originRef.current = {
+      slug: id,
+      trigger: trigger ?? (document.activeElement as HTMLElement | null),
+      thumbRect: rect && isRectVisible(rect) ? rect : null,
+      thumbSrc: thumb?.currentSrc || thumb?.getAttribute('src') || null,
+      thumbRadius: thumb ? getComputedStyle(thumb).borderRadius : '8px',
+      thumbReady: Boolean(thumb && thumb.complete && thumb.naturalWidth > 0),
+    };
+    onOpen(targetProject);
+  };
 
   // Pilihan dari luar (pintasan, panah) memutar carousel; perubahan dari carousel sendiri tidak dipantulkan balik.
   useEffect(() => {
@@ -226,7 +505,13 @@ export default function Work({
         {srcs &&
           (staticStage ? (
             <figure className="preview">
-              <img key={active} src={srcs[active]} alt={alt(project)} style={{ objectPosition: project.focus }} />
+              <img
+                key={active}
+                data-project-thumb={slug(project)}
+                src={srcs[active]}
+                alt={alt(project)}
+                style={{ objectPosition: project.focus }}
+              />
             </figure>
           ) : (
             <CircularCarousel
@@ -251,7 +536,7 @@ export default function Work({
                 shown.current = i;
                 onActive(i);
               }}
-              onItemClick={(_, i) => i === active && onOpen(projects[i])}
+              onItemClick={(_, i) => i === active && handleOpen(projects[i], null)}
             />
           ))}
       </div>
@@ -284,11 +569,12 @@ export default function Work({
           <div className="work__actions">
             <a
               href={projectPath(project)}
+              data-project-cta={slug(project)}
               className="cta cta--small cta--arrow"
               onClick={e => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
                 e.preventDefault();
-                onOpen(project);
+                handleOpen(project, e.currentTarget);
               }}
             >
               Buka detail <span aria-hidden="true">→</span>
@@ -306,9 +592,15 @@ export default function Work({
         </div>
       </div>
 
-      <Archive onOpen={onOpen} />
+      <Archive onOpen={handleOpen} />
 
-      <DetailDialog project={detail} src={detail ? detail.image || srcs?.[projects.indexOf(detail)] : undefined} onClose={onClose} />
+      <DetailDialog
+        project={detail}
+        src={detail ? detail.image || srcs?.[projects.indexOf(detail)] : undefined}
+        reduced={reduced}
+        originRef={originRef}
+        onClose={onClose}
+      />
     </div>
   );
 }
