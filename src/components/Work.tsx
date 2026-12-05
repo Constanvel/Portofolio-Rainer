@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import CircularCarousel, { type CircularCarouselHandle } from './CircularCarousel/CircularCarousel';
-import { isValidLink, projects, type Project } from '../content';
+import Experiments from './Experiments';
+import { isValidLink, projects, type CaseStudy, type Project } from '../content';
 import { lenis, useMediaQuery } from '../motion';
 
 export const pad = (n: number) => String(n).padStart(2, '0');
 
 function ProjectLinks({ project }: { project: Project }) {
   const links = [
-    { label: 'Detail proyek', href: project.detailUrl },
     { label: 'Lihat demo', href: project.demoUrl },
+    { label: 'Lihat repo', href: project.repoUrl },
   ].filter(l => isValidLink(l.href));
   if (!links.length) return null;
   return (
@@ -17,11 +18,76 @@ function ProjectLinks({ project }: { project: Project }) {
         <li key={l.label}>
           <a href={l.href} target="_blank" rel="noopener noreferrer">
             {l.label} <span aria-hidden="true">↗</span>
-            <span className="sr-only"> (tab baru)</span>
+            <span className="sr-only"> {project.title} (tab baru)</span>
           </a>
         </li>
       ))}
     </ul>
+  );
+}
+
+function Case({ study }: { study: CaseStudy }) {
+  return (
+    <div className="case">
+      <p className="case__lead">{study.heading}</p>
+      <div className="case__shots">
+        <figure className="case__desktop">
+          <div className="case__frame">
+            <img src={study.desktop.src} alt={study.desktop.alt} />
+            {study.markers.map((m, i) => (
+              <span key={i} className="case__marker" style={{ left: `${m.x}%`, top: `${m.y}%` }} aria-hidden="true">
+                {i + 1}
+              </span>
+            ))}
+          </div>
+          <figcaption>Desktop</figcaption>
+        </figure>
+        <figure className="case__mobile">
+          <img src={study.mobile.src} alt={study.mobile.alt} />
+          <figcaption>Ponsel</figcaption>
+        </figure>
+      </div>
+      <ol className="case__markers">
+        {study.markers.map((m, i) => (
+          <li key={i}>
+            <span aria-hidden="true">{i + 1}</span> {m.label}
+          </li>
+        ))}
+      </ol>
+      <dl className="case__facts">
+        <div>
+          <dt>Kebutuhan pengguna</dt>
+          <dd>{study.need}</dd>
+        </div>
+        <div>
+          <dt>Dikerjakan Rainer</dt>
+          <dd>
+            <ul>
+              {study.mine.map(m => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+        <div>
+          <dt>Hasil tim</dt>
+          <dd>{study.team}</dd>
+        </div>
+        {study.layout.map(l => (
+          <div key={l.screen}>
+            <dt>Layout · {l.screen}</dt>
+            <dd>{l.text}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="case__source">
+        Sumber:{' '}
+        <a href={study.source.href} target="_blank" rel="noopener noreferrer">
+          {study.source.label} <span aria-hidden="true">↗</span>
+          <span className="sr-only"> (tab baru)</span>
+        </a>
+      </p>
+    </div>
   );
 }
 
@@ -50,21 +116,31 @@ function DetailDialog({ project, src, onClose }: { project: Project | null; src?
       {project && (
         <div className="detail__inner">
           <button className="detail__close" type="button" autoFocus onClick={() => ref.current?.close()}>
-            Tutup <span aria-hidden="true">×</span>
+            Kembali ke karya <span aria-hidden="true">×</span>
           </button>
-          {src && <img className="detail__img" src={src} alt={project.alt || `Tampilan ${project.title}`} />}
           <h3 id="detail-title" className="detail__title">
             {project.title}
           </h3>
-          {project.contribution && (
-            <p>
-              <strong>Kontribusi saya:</strong> {project.contribution}
-            </p>
+          {project.summary && <p>{project.summary}</p>}
+          {project.caseStudy ? (
+            <Case study={project.caseStudy} />
+          ) : (
+            <>
+              <div className="detail__shots">
+                {src && <img className="detail__img" src={src} alt={project.alt || `Tampilan ${project.title}`} />}
+                {project.mobileImage && (
+                  <img className="detail__img detail__img--mobile" src={project.mobileImage} alt={`${project.title} di ponsel`} />
+                )}
+              </div>
+              {project.contribution && (
+                <p>
+                  <strong>Kontribusi Rainer:</strong> {project.contribution}
+                </p>
+              )}
+              {!project.contribution && <p className="muted">Kontribusi dan tautan proyek ini sedang dilengkapi.</p>}
+            </>
           )}
-          {project.description && <p>{project.description}</p>}
-          {!project.contribution && !project.description && (
-            <p className="muted">Detail proyek ini sedang dilengkapi.</p>
-          )}
+          {project.team && <p className="muted">{project.team}</p>}
           <ProjectLinks project={project} />
         </div>
       )}
@@ -72,28 +148,9 @@ function DetailDialog({ project, src, onClose }: { project: Project | null; src?
   );
 }
 
-function ProjectInfo({ project, onDetail }: { project: Project; onDetail: () => void }) {
-  return (
-    <div className="info">
-      {project.contribution && (
-        <p className="info__contribution">
-          <span className="label">Kontribusi</span> {project.contribution}
-        </p>
-      )}
-      <div className="info__actions">
-        <button type="button" className="text-button" onClick={onDetail}>
-          Buka detail <span aria-hidden="true">→</span>
-          <span className="sr-only"> {project.title}</span>
-        </button>
-        <ProjectLinks project={project} />
-      </div>
-    </div>
-  );
-}
-
 /**
- * Tab Karya: Circular Carousel (atau preview statis di ponsel / reduced motion) + keterangan.
- * `active` dimiliki App, jadi pintasan di bawah panel, carousel, dan keterangan membaca indeks yang sama.
+ * Tab Karya: carousel + keterangan sebagai satu komposisi, lalu Eksperimen Rainer.
+ * `active` dimiliki App, jadi pintasan di bawah panel, kartu, panah, dan keterangan membaca indeks yang sama.
  */
 export default function Work({
   active,
@@ -112,9 +169,10 @@ export default function Work({
   const phone = useMediaQuery('(max-width: 640px)');
   const staticStage = phone || reduced;
   const project = projects[active];
-  const alt = (p: Project) => p.alt || `Tampilan ${p.title}`;
+  const alt = (p: Project) => p.alt || `Sampul ${p.title}`;
+  const step = (d: number) => onActive((active + d + projects.length) % projects.length);
 
-  // Pilihan dari luar (pintasan) memutar carousel; perubahan dari carousel sendiri tidak dipantulkan balik.
+  // Pilihan dari luar (pintasan, panah) memutar carousel; perubahan dari carousel sendiri tidak dipantulkan balik.
   useEffect(() => {
     if (shown.current !== active) carousel.current?.goTo(active);
     shown.current = active;
@@ -124,6 +182,7 @@ export default function Work({
 
   return (
     <div className="work">
+      <h2 className="eyebrow work__eyebrow">Karya pilihan</h2>
       <div className="stage">
         {srcs &&
           (staticStage ? (
@@ -139,14 +198,14 @@ export default function Work({
               preset="orbit"
               intro="none"
               autoplay="off"
-              cardWidth={620}
+              cardWidth={600}
               aspectRatio={1.6}
-              gap={20}
-              tilt={-4}
-              bleed={1.5}
-              parallax={0.08}
-              stretch={0.15}
-              depthFade={0.8}
+              gap={22}
+              tilt={-3}
+              bleed={1.35}
+              parallax={0.06}
+              stretch={0.12}
+              depthFade={0.85}
               fadeColor="#1d1622"
               cornerRadius={10}
               onChange={i => {
@@ -159,8 +218,7 @@ export default function Work({
       </div>
 
       <div className="work__caption">
-        <h2 className="eyebrow">Karya pilihan</h2>
-        <div aria-live="polite">
+        <div className="work__head" aria-live="polite">
           <p className="count">
             {pad(active + 1)} <span aria-hidden="true">/</span>
             <span className="sr-only"> dari </span> {pad(projects.length)}
@@ -168,17 +226,35 @@ export default function Work({
           <h3 className="work-title" key={active}>
             {project.title}
           </h3>
+          {project.summary && <p className="work__summary">{project.summary}</p>}
         </div>
-        <ProjectInfo project={project} onDetail={() => setOpen(active)} />
-        <div className="work__controls">
-          <button type="button" className="round-button" onClick={() => onActive((active + projects.length - 1) % projects.length)} aria-label="Proyek sebelumnya">
-            <span aria-hidden="true">←</span>
-          </button>
-          <button type="button" className="round-button" onClick={() => onActive((active + 1) % projects.length)} aria-label="Proyek berikutnya">
-            <span aria-hidden="true">→</span>
-          </button>
+        <div className="work__body">
+          {project.contribution ? (
+            <p className="work__contribution">
+              <span className="label">Kontribusi Rainer</span>
+              {project.contribution}
+            </p>
+          ) : (
+            <p className="work__contribution muted">Kontribusi sedang dilengkapi.</p>
+          )}
+          <div className="work__actions">
+            <button type="button" className="cta cta--small" onClick={() => setOpen(active)}>
+              Buka detail <span aria-hidden="true">→</span>
+              <span className="sr-only"> {project.title}</span>
+            </button>
+            <div className="work__controls">
+              <button type="button" className="round-button" onClick={() => step(-1)} aria-label="Proyek sebelumnya">
+                <span aria-hidden="true">←</span>
+              </button>
+              <button type="button" className="round-button" onClick={() => step(1)} aria-label="Proyek berikutnya">
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
+
+      <Experiments />
 
       <DetailDialog project={open === null ? null : projects[open]} src={open === null ? undefined : srcs?.[open]} onClose={() => setOpen(null)} />
     </div>

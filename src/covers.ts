@@ -21,12 +21,13 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
   return lines;
 }
 
-/** Sampul tipografis dari judul asli proyek (untuk proyek tanpa screenshot). */
-function drawCover(title: string, index: number) {
+/** Sampul tipografis dari judul asli proyek (untuk proyek tanpa screenshot); warna khusus lewat `cover`. */
+function drawCover(p: Project, index: number) {
+  const title = p.title;
   const W = 1600;
   const H = 1000;
   const pad = 96;
-  const { bg, fg, ring } = SCHEMES[index % SCHEMES.length];
+  const { bg, fg, ring } = p.cover ?? SCHEMES[index % SCHEMES.length];
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -50,7 +51,7 @@ function drawCover(title: string, index: number) {
   ctx.font = '600 34px "Instrument Sans Variable", sans-serif';
   ctx.letterSpacing = '4px';
   ctx.textBaseline = 'top';
-  ctx.fillText(`KARYA ${String(index + 1).padStart(2, '0')}`, pad, pad);
+  ctx.fillText(p.cover?.label ?? `KARYA ${String(index + 1).padStart(2, '0')}`, pad, pad);
 
   // Judul: kecilkan sampai muat maksimal 3 baris.
   let size = 210;
@@ -79,7 +80,7 @@ export function useCovers(projects: Project[]) {
       .catch(() => undefined)
       .then(() => {
         if (cancelled) return;
-        setSrcs(projects.map((p, i) => p.image || drawCover(p.title, i)));
+        setSrcs(projects.map((p, i) => p.image || drawCover(p, i)));
       });
     return () => {
       cancelled = true;
