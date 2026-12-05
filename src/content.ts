@@ -16,7 +16,7 @@ export const identity = {
   quote: 'Jangan lelah untuk memperbaiki diri',
   /** Bio di Tentang. */
   about:
-    'Saya membangun untuk web dengan React, Tailwind, dan Node: platform baca dan esai, komunitas seni, situs sekolah saya, juga perkakas AI di atas model bahasa. Di luar itu saya membuat video desktop aesthetic untuk TikTok, biasanya dengan lagu shoegaze.',
+    'Saya membangun untuk web dengan React, Tailwind, dan Node: platform baca dan esai, komunitas seni, situs sekolah saya, juga perkakas AI di atas model bahasa.',
 };
 
 export interface Shot {
