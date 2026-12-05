@@ -1,12 +1,16 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import Stepper, { Step } from './components/Stepper/Stepper';
 import Work, { pad } from './components/Work';
 import Closing from './components/Closing';
+import Monogram from './components/Monogram';
+import { preloadCarousel } from './components/CircularCarousel/CircularCarousel';
 import { WaveField, useFitName } from './components/Waves';
 import Trail from './components/Trail';
-import { achievements, contacts, identity, isValidLink, learning, projects, services, skills } from './content';
+import { achievements, contacts, identity, isValidLink, learning, projects, services, skills, slug } from './content';
 import { useCovers } from './covers';
-import { useAnchorLinks, useMediaQuery, useReducedMotion, useSmoothScroll } from './motion';
+import { useDetailRoute } from './detail';
+import { lenis, useAnchorLinks, useMediaQuery, useReducedMotion, useSmoothScroll } from './motion';
+import { getSiteUrl, HOME_META, projectMeta, projectPath } from './seo';
 
 const TABS = ['Profil', 'Karya', 'Tentang', 'Kontak'];
 const KARYA = 1;
@@ -31,16 +35,64 @@ export default function App() {
   useAnchorLinks(reduced);
   const nameRef = useFitName();
   const srcs = useCovers(projects);
-  const [tab, setTab] = useState(0);
-  const [active, setActive] = useState(0);
+  const route = useDetailRoute();
+  const featured = route.detail ? projects.indexOf(route.detail) : -1;
+  const [tab, setTab] = useState(route.detail ? KARYA : 0);
+  const [active, setActive] = useState(Math.max(featured, 0));
+
+  // URL studi kasus (dibuka langsung, atau Back/Forward) selalu membawa ke tab Karya dan proyeknya.
+  useEffect(() => {
+    if (!route.detail) return;
+    setTab(KARYA);
+    if (featured >= 0) setActive(featured);
+  }, [route.detail]);
+
+  // Sinkronkan title, meta description, dan canonical saat membuka/menutup detail proyek.
+  useEffect(() => {
+    const meta = route.detail ? projectMeta(route.detail) : HOME_META;
+    document.title = meta.title;
+    const desc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (desc) desc.content = meta.description;
+
+    const siteUrl = getSiteUrl();
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (siteUrl) {
+      const href = `${siteUrl}${route.detail ? projectPath(route.detail) : '/'}`;
+      if (canonical) canonical.href = href;
+      else {
+        const link = document.createElement('link');
+        link.rel = 'canonical';
+        link.href = href;
+        document.head.appendChild(link);
+      }
+    } else if (canonical) {
+      canonical.remove();
+    }
+  }, [route.detail]);
+
+  useEffect(() => {
+    if (srcs) preloadCarousel(srcs);
+  }, [srcs]);
   const links = contacts.filter(c => c.value && isValidLink(c.href));
   const email = links.find(c => c.href.startsWith('mailto:'));
   const github = links.find(c => c.href.includes('github.com'));
   const external = (href: string) => (href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
 
+  // Panel baru bisa lebih pendek; ruang ini mencegah browser menggeser posisi bar tab.
+  const goTab = (index: number) => {
+    document.body.style.minHeight = window.scrollY > 0 ? `${window.scrollY + window.innerHeight}px` : '';
+    setTab(index);
+  };
+
   const openWork = (index = active) => {
+    const panel = document.getElementById('panel')!;
+    // Dari pintasan di bawah halaman: kembali ke atas agar karya yang dipilih terlihat.
+    if (panel.getBoundingClientRect().top < 0) {
+      if (lenis) lenis.scrollTo(0, { immediate: true });
+      else window.scrollTo(0, 0);
+    }
     setActive(index);
-    setTab(KARYA);
+    goTab(KARYA);
   };
 
   return (
@@ -56,7 +108,7 @@ export default function App() {
         <Stepper
           className="panel"
           step={tab + 1}
-          onStepChange={n => setTab(n - 1)}
+          onStepChange={n => goTab(n - 1)}
           tabsLabel="Bagian portofolio"
           showFooter={false}
           frame={false}
@@ -74,19 +126,27 @@ export default function App() {
                   {identity.role}
                 </p>
                 <p className="profile__intro">{identity.intro}</p>
-                <button type="button" className="cta profile__cta" onClick={() => openWork()}>
+                <button type="button" className="cta cta--arrow profile__cta" onClick={() => openWork()}>
                   Lihat karya <span aria-hidden="true">→</span>
                 </button>
               </div>
               <div className="profile__art" aria-hidden="true">
                 <WaveField reduced={reduced} />
-                <img src="/ribbon-r.svg" alt="" width={360} height={440} />
+                <Monogram />
               </div>
             </div>
           </Step>
 
           <Step title={TABS[1]}>
-            <Work active={active} onActive={setActive} srcs={srcs} reduced={reduced} />
+            <Work
+              active={active}
+              onActive={setActive}
+              srcs={srcs}
+              reduced={reduced}
+              detail={route.detail}
+              onOpen={p => route.open(slug(p))}
+              onClose={route.close}
+            />
           </Step>
 
           <Step title={TABS[2]}>
@@ -183,16 +243,20 @@ export default function App() {
           <ul>
             {projects.map((p, i) => (
               <li key={p.title}>
-                <button
-                  type="button"
+                <a
+                  href={projectPath(p)}
                   aria-current={tab === KARYA && active === i ? 'true' : undefined}
-                  onClick={() => openWork(i)}
+                  onClick={e => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    openWork(i);
+                  }}
                 >
                   <span className="shortcuts__num" aria-hidden="true">
                     {pad(i + 1)}
                   </span>
                   {p.shortTitle || p.title}
-                </button>
+                </a>
               </li>
             ))}
           </ul>

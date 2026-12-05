@@ -1,5 +1,6 @@
 // React Bits Circular Carousel (TS-CSS), https://reactbits.dev/components/circular-carousel
-// Local changes are marked `portfolio:`: imperative ref (next/prev/goTo), ariaLabel, per-item focus (object-position), Indonesian labels.
+// Local changes are marked `portfolio:`: imperative ref (next/prev/goTo), ariaLabel, per-item focus (object-position), Indonesian labels,
+// destination reported immediately (no intermediate indices), decoded-image cache, horizontal wheel kept from Lenis.
 import React, { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import './CircularCarousel.css';
@@ -121,6 +122,8 @@ interface CarouselState {
   shift: number;
   drop: number;
   last: number;
+  /** portfolio: card we are travelling to; intermediate cards are not reported */
+  aim: number | null;
 }
 
 interface Settings {
@@ -283,6 +286,25 @@ const SWAP_LENGTH = 700;
 const SWAP_SPREAD = 420;
 const TO_RAD = Math.PI / 180;
 
+// portfolio: sources already decoded this visit, so remounting (tab switch) shows cards at once
+const decoded = new Set<string>();
+const load = (src: string) =>
+  new Promise<void>(resolve => {
+    const image = new Image();
+    image.decoding = 'async';
+    const done = () => {
+      decoded.add(src);
+      resolve();
+    };
+    image.onload = () => {
+      if (image.decode) image.decode().then(done, done);
+      else done();
+    };
+    image.onerror = () => resolve();
+    image.src = src;
+  });
+export const preloadCarousel = (sources: string[]) => void Promise.all(sources.map(load));
+
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const wrap = (degrees: number) => ((((degrees + 180) % 360) + 360) % 360) - 180;
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 4);
@@ -421,7 +443,7 @@ const CircularCarousel = ({
   const measureRef = useRef<() => void>(() => {});
   const activeRef = useRef(initialIndex);
   const [active, setActive] = useState(initialIndex);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => incoming.every(item => decoded.has(item.src)));
   const [dragging, setDragging] = useState(false);
   const readyRef = useRef(false);
   readyRef.current = ready;
@@ -446,7 +468,8 @@ const CircularCarousel = ({
     fit: 1,
     shift: 0,
     drop: 0,
-    last: 0
+    last: 0,
+    aim: null
   });
 
   const settings: Settings = {
@@ -480,6 +503,21 @@ const CircularCarousel = ({
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
+  // portfolio: single place that publishes the active card
+  const report = useCallback((index: number) => {
+    if (index === activeRef.current) return;
+    activeRef.current = index;
+    setActive(index);
+    onChangeRef.current?.(index);
+  }, []);
+  const aimAt = useCallback((target: number) => {
+    const state = stateRef.current;
+    const s = settingsRef.current;
+    state.target = target;
+    state.aim = ((Math.round(-target / s.step) % s.count) + s.count) % s.count;
+    report(state.aim);
+  }, [report]);
+
   const dragSign = layout.inward ? -1 : 1;
   const directionSign = (direction === 'right' ? 1 : -1) * dragSign;
 
@@ -504,21 +542,6 @@ const CircularCarousel = ({
       setList(next);
     }
     const sources = next.slice(0, 16).map(item => item.src);
-    const load = (src: string) =>
-      new Promise<void>(resolve => {
-        const image = new Image();
-        image.decoding = 'async';
-        image.onload = () => {
-          if (image.decode)
-            image.decode().then(
-              () => resolve(),
-              () => resolve()
-            );
-          else resolve();
-        };
-        image.onerror = () => resolve();
-        image.src = src;
-      });
     const timeout = new Promise<void>(resolve => setTimeout(resolve, 2400));
     Promise.race([Promise.all(sources.map(load)), timeout]).then(() => {
       if (cancelled) return;
@@ -761,11 +784,8 @@ const CircularCarousel = ({
       }
 
       const index = ((Math.round(-state.angle / s.step) % s.count) + s.count) % s.count || 0;
-      if (index !== activeRef.current) {
-        activeRef.current = index;
-        setActive(index);
-        onChangeRef.current?.(index);
-      }
+      if (state.aim === null) report(index);
+      else if (index === state.aim) state.aim = null;
     };
 
     const frame = (now: number) => {
@@ -816,7 +836,9 @@ const CircularCarousel = ({
       if (!delta) return;
       event.preventDefault();
       const perPixel = 180 / (Math.PI * s.radius * state.fit);
+      event.stopPropagation(); // portfolio: Lenis must not scroll while the ring is being swiped
       state.target = null;
+      state.aim = null;
       state.angle -= delta * perPixel * (s.layout.inward ? -1 : 1);
       state.velocity = -delta * perPixel * (s.layout.inward ? -1 : 1) * 30;
       state.holdUntil = performance.now() + 1600;
@@ -858,19 +880,19 @@ const CircularCarousel = ({
     const s = settingsRef.current;
     let target = -index * s.step;
     target += 360 * Math.round((state.angle - target) / 360);
-    state.target = target;
+    aimAt(target);
     state.holdUntil = performance.now() + 2800;
     wakeRef.current();
-  }, []);
+  }, [aimAt]);
 
   const stepBy = useCallback((delta: number) => {
     const state = stateRef.current;
     const s = settingsRef.current;
     const base = state.target ?? Math.round(state.angle / s.step) * s.step;
-    state.target = base - delta * s.step * (s.layout.inward ? -1 : 1);
+    aimAt(base - delta * s.step * (s.layout.inward ? -1 : 1));
     state.holdUntil = performance.now() + 2800;
     wakeRef.current();
-  }, []);
+  }, [aimAt]);
 
   // portfolio: expose controls
   useImperativeHandle(ref, () => ({ next: () => stepBy(1), prev: () => stepBy(-1), goTo: focusIndex }), [stepBy, focusIndex]);
@@ -923,6 +945,7 @@ const CircularCarousel = ({
       press.origin = delta;
       state.drag = true;
       state.target = null;
+      state.aim = null;
       state.velocity = 0;
       setDragging(true);
       try {
@@ -956,7 +979,7 @@ const CircularCarousel = ({
     const coasting = s.autoplay === 'drift' && !(s.pauseOnHover && state.hover && event.pointerType === 'mouse');
     if (s.snap && !coasting) {
       const tau = 0.18 + s.momentum * 1.5;
-      state.target = Math.round((state.angle + velocity * tau * 0.55) / s.step) * s.step;
+      aimAt(Math.round((state.angle + velocity * tau * 0.55) / s.step) * s.step);
     }
     wakeRef.current();
   };

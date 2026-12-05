@@ -224,6 +224,13 @@ export const archive: Project[] = [
   },
 ];
 
+/** Bagian URL studi kasus: #karya/<slug>. */
+export const slug = (p: Project) =>
+  (p.shortTitle || p.title)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
 export interface Skill {
   area: string;
   tools: string;

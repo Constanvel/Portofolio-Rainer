@@ -1,4 +1,5 @@
 import { archive, type Project } from '../content';
+import { projectPath } from '../seo';
 
 /** Arsip karya: daftar ringkas di bawah carousel; informasi lengkap lewat "Buka detail". */
 export default function Archive({ onOpen }: { onOpen: (project: Project) => void }) {
@@ -17,10 +18,18 @@ export default function Archive({ onOpen }: { onOpen: (project: Project) => void
                 {p.period} · {p.team}
               </p>
               <p className="archive__summary">{p.summary}</p>
-              <button type="button" className="cta cta--ghost cta--small" onClick={() => onOpen(p)}>
+              <a
+                href={projectPath(p)}
+                className="cta cta--ghost cta--small cta--arrow"
+                onClick={e => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  onOpen(p);
+                }}
+              >
                 Buka detail <span aria-hidden="true">→</span>
                 <span className="sr-only"> {p.title}</span>
-              </button>
+              </a>
             </div>
           </li>
         ))}

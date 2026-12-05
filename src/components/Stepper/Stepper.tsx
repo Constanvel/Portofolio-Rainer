@@ -1,7 +1,7 @@
 // React Bits Stepper (https://reactbits.dev/components/stepper), TS + CSS.
 // Local changes are marked `portfolio:`: no @hugeicons dependency, header works as an accessible
 // tablist (role/aria, roving tabindex, arrow/Home/End keys), steps open in any order without
-// 'complete' state, labels never collapse.
+// 'complete' state, labels never collapse, instant pane swap with a CSS entrance and a CSS-driven glider.
 
 import {
   Children,
@@ -72,7 +72,6 @@ interface StepperProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children' |
 
 interface View {
   step: number;
-  previous: number | null;
   direction: number;
   id: number;
 }
@@ -143,11 +142,6 @@ const readableOn = (color: string) => {
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#18181b' : '#ffffff';
 };
-
-const ease = () =>
-  typeof CSS !== 'undefined' && CSS.supports?.('transition-timing-function', 'linear(0, 1)')
-    ? SPRING
-    : 'cubic-bezier(0.34, 1.4, 0.64, 1)';
 
 function Check() {
   const ref = useRef<HTMLSpanElement>(null);
@@ -227,9 +221,9 @@ export default function Stepper({
   const [reached, setReached] = useState(current);
   if (current > reached) setReached(current);
 
-  const [view, setView] = useState<View>({ step: current, previous: null, direction: 1, id: 0 });
+  const [view, setView] = useState<View>({ step: current, direction: 1, id: 0 });
   if (view.step !== current) {
-    setView({ step: current, previous: view.step, direction: current > view.step ? 1 : -1, id: view.id + 1 });
+    setView({ step: current, direction: current > view.step ? 1 : -1, id: view.id + 1 });
   }
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -237,10 +231,7 @@ export default function Stepper({
   const gliderRef = useRef<HTMLSpanElement>(null);
   const markerRefs = useRef<(HTMLElement | null)[]>([]);
   const titleRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const viewportRef = useRef<HTMLDivElement>(null);
   const paneRef = useRef<HTMLDivElement>(null);
-  const leavingRef = useRef<HTMLDivElement>(null);
-  const heightRef = useRef(0);
   const labelWidths = useRef<number[]>([]);
   const tightRef = useRef(false);
   tightRef.current = tight;
@@ -299,88 +290,33 @@ export default function Stepper({
     return () => observer.disconnect();
   }, [vertical, labelled, frame, total, kind]);
 
+  // portfolio: panes swap immediately (no leaving pane, no height tween); the entrance is pure CSS.
+  // If the focused control disappeared with the old pane, keep focus inside the new one.
   useIsomorphicLayoutEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport) return;
-    heightRef.current = viewport.offsetHeight;
-    const observer = new ResizeObserver(() => {
-      heightRef.current = viewport.offsetHeight;
-    });
-    observer.observe(viewport);
-    return () => observer.disconnect();
-  }, []);
-
-  useIsomorphicLayoutEffect(() => {
-    if (view.id === 0) return;
-    const viewport = viewportRef.current;
-    const pane = paneRef.current;
-    const leaving = leavingRef.current;
-    const id = view.id;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const mode = transition === 'none' ? 'none' : reduced ? 'fade' : transition;
-    const finish = () => setView(state => (state.id === id ? { ...state, previous: null } : state));
-    if (leaving && pane && leaving.contains(document.activeElement)) pane.focus({ preventScroll: true });
-    if (!viewport || typeof viewport.animate !== 'function' || mode === 'none') {
-      finish();
-      return;
-    }
-    for (const element of [viewport, pane, leaving]) element?.getAnimations().forEach(animation => animation.cancel());
-    const from = heightRef.current;
-    const to = viewport.offsetHeight;
-    const spring = ease();
-    if (Math.abs(from - to) > 0.5) {
-      viewport.animate([{ height: `${from}px` }, { height: `${to}px` }], {
-        duration: reduced ? 200 : 560,
-        easing: reduced ? SETTLE : spring
-      });
-    }
-    const axis = vertical ? 'Y' : 'X';
-    const shift = mode === 'slide' ? 36 : 0;
-    if (pane) {
-      if (shift) {
-        pane.animate([{ transform: `translate${axis}(${view.direction * shift}px)` }, { transform: 'none' }], {
-          duration: 560,
-          easing: spring
-        });
-      }
-      pane.animate([{ opacity: 0 }, { opacity: 0, offset: 0.25 }, { opacity: 1 }], {
-        duration: 420,
-        easing: 'ease-out'
-      });
-    }
-    if (leaving) {
-      leaving.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 140,
-        easing: 'cubic-bezier(0.2, 0, 0.4, 1)',
-        fill: 'forwards'
-      });
-      const exit = leaving.animate(
-        [{ transform: 'none' }, { transform: `translate${axis}(${-view.direction * shift}px)` }],
-        { duration: 200, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
-      );
-      exit.onfinish = finish;
-    } else finish();
+    if (view.id > 0 && document.activeElement === document.body) paneRef.current?.focus({ preventScroll: true });
   }, [view.id]);
 
+  // portfolio: the glider's motion lives in CSS (transform only), so re-measuring never cancels a slide.
   useIsomorphicLayoutEffect(() => {
     const track = trackRef.current;
     const glider = gliderRef.current;
     if (!track || !glider) return;
-    const place = (animate: boolean) => {
+    const place = () => {
       const segment = markerRefs.current[Math.min(current, total) - 1];
       if (!segment) return;
-      const spring = ease();
-      glider.style.transition = animate
-        ? `transform 560ms ${spring}, width 560ms ${spring}, height 560ms ${spring}, opacity 200ms ease`
-        : 'opacity 200ms ease';
+      if (!placedRef.current) glider.style.transition = 'none';
       glider.style.transform = `translate3d(${segment.offsetLeft}px, ${segment.offsetTop}px, 0)`;
       glider.style.width = `${segment.offsetWidth}px`;
       glider.style.height = `${segment.offsetHeight}px`;
       glider.style.opacity = completed ? '0' : '1';
+      if (!placedRef.current) {
+        void glider.offsetWidth;
+        glider.style.transition = '';
+        placedRef.current = true;
+      }
     };
-    place(placedRef.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    placedRef.current = true;
-    const observer = new ResizeObserver(() => place(false));
+    place();
+    const observer = new ResizeObserver(place);
     observer.observe(track);
     return () => observer.disconnect();
   }, [current, total, completed, kind, labelled, vertical, compact, tight]);
@@ -546,16 +482,13 @@ export default function Stepper({
     >
       <div className={`stepper__header stepper__header--${kind} ${stepContainerClassName}`.trim()}>{header()}</div>
       <div className="stepper__body">
-        <div ref={viewportRef} className={`stepper__viewport ${contentClassName}`.trim()}>
-          {view.previous !== null && (
-            <div key={view.id - 1} ref={leavingRef} className="stepper__pane stepper__pane--leaving" aria-hidden="true">
-              {paneContent(view.previous)}
-            </div>
-          )}
+        <div className={`stepper__viewport ${contentClassName}`.trim()}>
           <div
             key={view.id}
             ref={paneRef}
             className="stepper__pane"
+            data-enter={view.id > 0 && transition !== 'none' ? '' : undefined}
+            style={{ '--stepper-direction': view.direction } as CSSProperties}
             tabIndex={-1}
             role="tabpanel"
             id={`${uid}-panel`}

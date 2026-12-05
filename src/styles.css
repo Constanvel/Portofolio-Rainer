@@ -9,6 +9,7 @@
   --line-strong: rgba(255, 255, 255, 0.22);
   --gutter: clamp(16px, 5.5vw, 80px);
   --sans: 'Instrument Sans Variable', 'Instrument Sans', system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
 }
 
@@ -19,6 +20,7 @@
 }
 
 html {
+  scrollbar-gutter: stable;
   background: var(--bg);
   overflow-x: clip;
 }
@@ -154,10 +156,23 @@ button {
 }
 
 .panel .stepper__segment {
+  flex: 1 1 0;
   justify-content: flex-start;
   height: 48px;
   padding: 0 16px;
   gap: 10px;
+}
+
+/* Indikator aktif khas: garis celadon yang meluncur bersama ubin. */
+.panel .stepper__glider::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
 }
 
 .panel .stepper__title {
@@ -221,15 +236,42 @@ button {
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.2s ease, background-color 0.2s ease;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 90ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+/* Area klik tidak ikut menyusut saat tombol ditekan. */
+.cta::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+}
+
+.cta--arrow > span[aria-hidden] {
+  transition: transform 140ms var(--ease-out);
+}
+
+.cta--arrow:focus-visible > span[aria-hidden] {
+  transform: translateX(3px);
+}
+
+@media (hover: hover) {
+  .cta--arrow:hover > span[aria-hidden] {
+    transform: translateX(3px);
+  }
 }
 
 .cta:hover {
   background: #e9e4ea;
 }
 
-.cta:active {
-  transform: scale(0.97);
+.cta:active,
+.round-button:active,
+.shortcuts a:active,
+.shortcuts button:active {
+  transform: scale(0.98);
 }
 
 /* ───────── Profil ───────── */
@@ -283,11 +325,46 @@ button {
   mask-image: radial-gradient(closest-side, #000 30%, transparent 100%);
 }
 
-.profile__art img {
+.mono {
   position: relative;
-  width: auto;
-  height: min(100%, 440px);
-  max-height: 54svh;
+  height: min(440px, 54svh);
+  aspect-ratio: 360 / 440;
+}
+
+.mono img {
+  width: 100%;
+  height: 100%;
+}
+
+/* Siluet pita (koordinat ribbon-r.svg): pointer dan pantulan hanya mengenai objeknya. */
+.mono__glint {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: polygon(27.8% 91.8%, 27.8% 40%, 47.8% 23.6%, 83.3% 23.6%, 75% 40%, 47.8% 40%, 47.8% 91.8%);
+}
+
+.mono__glint::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(182, 216, 193, 0.75) 50%, transparent 62%);
+  opacity: 0;
+}
+
+.mono__glint[data-sweep]::after {
+  animation: glint 720ms var(--ease-out);
+}
+
+@keyframes glint {
+  from {
+    opacity: 1;
+    transform: translateX(-75%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(75%);
+  }
 }
 
 .wave-static,
@@ -350,13 +427,29 @@ button {
   aspect-ratio: 1.6;
   object-fit: cover;
   border-radius: 10px;
-  animation: fade-in 0.45s ease;
+  animation: fade-in 140ms var(--ease-out);
 }
 
 @keyframes fade-in {
   from {
-    opacity: 0;
+    opacity: 0.35;
   }
+}
+
+.stack {
+  display: grid;
+}
+
+.stack > * {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 140ms var(--ease-out), visibility 140ms;
+}
+
+.stack > [data-on] {
+  visibility: visible;
+  opacity: 1;
 }
 
 /* Keterangan menempel di bawah kartu aktif, selebar kartu. */
@@ -479,6 +572,7 @@ button {
   padding: 18px 4px 0;
 }
 
+.shortcuts a,
 .shortcuts button {
   display: inline-flex;
   align-items: baseline;
@@ -489,10 +583,13 @@ button {
   background: none;
   color: var(--muted);
   font-weight: 520;
+  text-decoration: none;
   cursor: pointer;
   transition: color 0.2s ease, border-color 0.2s ease;
 }
 
+.shortcuts a:hover,
+.shortcuts a[aria-current],
 .shortcuts button:hover,
 .shortcuts button[aria-current] {
   color: var(--text);
@@ -540,9 +637,9 @@ button {
     min-height: 0;
   }
 
-  .profile__art img {
-    height: auto;
+  .mono {
     width: min(56vw, 230px);
+    height: auto;
   }
 
   .profile__cta {
@@ -1071,4 +1168,26 @@ button {
   font-weight: 460;
   line-height: 1;
   letter-spacing: -0.04em;
+}
+
+/* Reduced motion: semua perpindahan langsung; indikator aktif tetap terlihat, monogram diam. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .mono__glint::after {
+    display: none;
+  }
+
+  .cta--arrow > span[aria-hidden],
+  .cta:active,
+  .round-button:active,
+  .shortcuts a:active,
+  .shortcuts button:active {
+    transform: none !important;
+  }
 }

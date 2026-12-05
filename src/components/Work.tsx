@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import CircularCarousel, { type CircularCarouselHandle } from './CircularCarousel/CircularCarousel';
 import Archive from './Archive';
 import { isValidLink, projects, type CaseStudy, type Project } from '../content';
 import { lenis, useMediaQuery } from '../motion';
+import { projectPath } from '../seo';
 
 export const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -93,14 +94,24 @@ function Case({ study }: { study: CaseStudy }) {
 
 function DetailDialog({ project, src, onClose }: { project: Project | null; src?: string; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog || !project) return;
+    const focused = document.activeElement as HTMLElement | null;
+    opener.current = focused?.closest('.work') && !dialog.contains(focused) ? focused : null;
     dialog.showModal();
+    dialog.scrollTop = 0;
+    dialog.querySelector<HTMLElement>('.detail__close')?.focus();
     lenis?.stop();
     return () => {
       lenis?.start();
       if (dialog.open) dialog.close();
+      // Dibuka lewat URL: belum ada tombol pembuka, jadi pakai "Buka detail" milik karya itu.
+      const back = opener.current?.isConnected
+        ? opener.current
+        : [...document.querySelectorAll<HTMLElement>('.work .cta')].find(el => el.textContent?.endsWith(project.title));
+      back?.focus({ preventScroll: true });
     };
   }, [project]);
 
@@ -110,12 +121,17 @@ function DetailDialog({ project, src, onClose }: { project: Project | null; src?
       className="detail"
       aria-labelledby="detail-title"
       data-lenis-prevent
-      onClose={onClose}
-      onClick={e => e.target === e.currentTarget && ref.current?.close()}
+      onCancel={e => {
+        e.preventDefault();
+        onClose();
+      }}
+      // Cadangan bila browser menutup sendiri; event close yang telat saat dialog sudah dibuka lagi diabaikan.
+      onClose={() => project && !ref.current?.open && onClose()}
+      onClick={e => e.target === e.currentTarget && onClose()}
     >
       {project && (
         <div className="detail__inner">
-          <button className="detail__close" type="button" autoFocus onClick={() => ref.current?.close()}>
+          <button className="detail__close" type="button" onClick={onClose}>
             Kembali ke karya <span aria-hidden="true">×</span>
           </button>
           <h3 id="detail-title" className="detail__title">
@@ -168,22 +184,27 @@ function DetailDialog({ project, src, onClose }: { project: Project | null; src?
 
 /**
  * Tab Karya: carousel + keterangan sebagai satu komposisi, lalu arsip karya.
- * `active` dimiliki App, jadi pintasan di bawah panel, kartu, panah, dan keterangan membaca indeks yang sama.
+ * `active` dan `detail` dimiliki App, jadi pintasan, kartu, panah, keterangan, dan URL membaca state yang sama.
  */
 export default function Work({
   active,
   onActive,
   srcs,
   reduced,
+  detail,
+  onOpen,
+  onClose,
 }: {
   active: number;
   onActive: (index: number) => void;
   srcs: string[] | null;
   reduced: boolean;
+  detail: Project | null;
+  onOpen: (project: Project) => void;
+  onClose: () => void;
 }) {
   const carousel = useRef<CircularCarouselHandle>(null);
   const shown = useRef(active); // indeks yang sedang di depan carousel
-  const [open, setOpen] = useState<Project | null>(null);
   const phone = useMediaQuery('(max-width: 640px)');
   const staticStage = phone || reduced;
   const project = projects[active];
@@ -230,32 +251,49 @@ export default function Work({
                 shown.current = i;
                 onActive(i);
               }}
-              onItemClick={(_, i) => i === active && setOpen(projects[i])}
+              onItemClick={(_, i) => i === active && onOpen(projects[i])}
             />
           ))}
       </div>
 
       <div className="work__caption">
+        {/* Semua keterangan ditumpuk di satu sel: tinggi tetap, ganti proyek cukup crossfade. */}
         <div className="work__head" aria-live="polite">
           <p className="count">
             {pad(active + 1)} <span aria-hidden="true">/</span>
             <span className="sr-only"> dari </span> {pad(projects.length)}
           </p>
-          <h3 className="work-title" key={active}>
-            {project.title}
-          </h3>
-          {project.summary && <p className="work__summary">{project.summary}</p>}
+          <div className="stack">
+            {projects.map((p, i) => (
+              <div key={p.title} data-on={i === active || undefined}>
+                <h3 className="work-title">{p.title}</h3>
+                <p className="work__summary">{p.summary}</p>
+              </div>
+            ))}
+          </div>
         </div>
         <div className="work__body">
-          <p className="work__contribution">
-            <span className="label">Kontribusi saya</span>
-            {project.contribution}
-          </p>
+          <div className="stack">
+            {projects.map((p, i) => (
+              <p key={p.title} className="work__contribution" data-on={i === active || undefined}>
+                <span className="label">Kontribusi saya</span>
+                {p.contribution}
+              </p>
+            ))}
+          </div>
           <div className="work__actions">
-            <button type="button" className="cta cta--small" onClick={() => setOpen(project)}>
+            <a
+              href={projectPath(project)}
+              className="cta cta--small cta--arrow"
+              onClick={e => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                onOpen(project);
+              }}
+            >
               Buka detail <span aria-hidden="true">→</span>
               <span className="sr-only"> {project.title}</span>
-            </button>
+            </a>
             <div className="work__controls">
               <button type="button" className="round-button" onClick={() => step(-1)} aria-label="Proyek sebelumnya">
                 <span aria-hidden="true">←</span>
@@ -268,9 +306,9 @@ export default function Work({
         </div>
       </div>
 
-      <Archive onOpen={setOpen} />
+      <Archive onOpen={onOpen} />
 
-      <DetailDialog project={open} src={open ? open.image || srcs?.[projects.indexOf(open)] : undefined} onClose={() => setOpen(null)} />
+      <DetailDialog project={detail} src={detail ? detail.image || srcs?.[projects.indexOf(detail)] : undefined} onClose={onClose} />
     </div>
   );
 }
