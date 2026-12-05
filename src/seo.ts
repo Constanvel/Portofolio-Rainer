@@ -1,4 +1,4 @@
-import { contacts, identity, isValidLink, slug, type Project } from './content.ts';
+import { contacts, identity, isValidLink, slug, type Learning, type Project } from './content.ts';
 
 /**
  * Satu sumber konfigurasi URL publik produksi (contoh: 'https://rainer.example').
@@ -30,6 +30,11 @@ export function getSiteUrl(override?: string): string | null {
 export const projectPath = (project: Project | string): string =>
   `/karya/${typeof project === 'string' ? project : slug(project)}`;
 
+export const certSlug = (href: string): string =>
+  (href.split('/').pop() ?? '').replace(/\.[^.]+$/, '');
+
+export const certPath = (href: string): string => `/sertifikat/${certSlug(href)}`;
+
 export const HOME_META = {
   title: 'Constantine Rainer Simanjuntak | Portofolio Web Developer',
   description:
@@ -40,6 +45,19 @@ export function projectMeta(project: Project) {
   return {
     title: `${project.title} | Proyek Rainer Simanjuntak`,
     description: `${project.title} — ${project.summary} ${project.contribution}`.trim(),
+  };
+}
+
+export function certMeta(item: Learning | null) {
+  if (!item) {
+    return {
+      title: 'Sertifikat tidak ditemukan | Portofolio Rainer Simanjuntak',
+      description: 'Halaman sertifikat yang diminta tidak tersedia di portofolio Constantine Rainer Simanjuntak.',
+    };
+  }
+  return {
+    title: `${item.title} | Sertifikat Rainer Simanjuntak`,
+    description: `${item.title} — ${item.org} (${item.date}). ${item.concrete}`.trim(),
   };
 }
 

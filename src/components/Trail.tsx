@@ -1,7 +1,18 @@
 import type { Learning } from '../content';
+import { certPath, certSlug } from '../seo';
 
 /** Daftar bertanggal di Tentang, dipakai Jejak belajar dan Pencapaian. */
-export default function Trail({ id, title, items }: { id: string; title: string; items: Learning[] }) {
+export default function Trail({
+  id,
+  title,
+  items,
+  onOpenCert,
+}: {
+  id: string;
+  title: string;
+  items: Learning[];
+  onOpenCert?: (href: string) => void;
+}) {
   return (
     <section className="trail" aria-labelledby={id}>
       <h3 id={id} className="eyebrow">
@@ -16,9 +27,17 @@ export default function Trail({ id, title, items }: { id: string; title: string;
               <p className="trail__org">{l.org}</p>
               <p className="trail__concrete">{l.concrete}</p>
               {l.cert && (
-                <a className="trail__cert" href={l.cert.href} target="_blank" rel="noopener noreferrer">
-                  {l.cert.label} <span aria-hidden="true">↗</span>
-                  <span className="sr-only"> (tab baru)</span>
+                <a
+                  className="trail__cert"
+                  href={certPath(l.cert.href)}
+                  data-cert={certSlug(l.cert.href)}
+                  onClick={e => {
+                    if (!onOpenCert || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    onOpenCert(l.cert!.href);
+                  }}
+                >
+                  Lihat sertifikat <span aria-hidden="true">→</span>
                 </a>
               )}
             </div>

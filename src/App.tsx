@@ -1,20 +1,22 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Stepper, { Step } from './components/Stepper/Stepper';
 import Work from './components/Work';
 import Closing from './components/Closing';
 import ContactIcon from './components/ContactIcon';
+import CertificatePreview from './components/CertificatePreview';
 import Monogram from './components/Monogram';
 import { preloadCarousel } from './components/CircularCarousel/CircularCarousel';
 import { WaveField, useFitName } from './components/Waves';
 import Trail from './components/Trail';
 import { achievements, contacts, identity, isValidLink, learning, projects, services, skills, slug } from './content';
 import { useCovers } from './covers';
-import { useDetailRoute } from './detail';
+import { useCertRoute, useDetailRoute } from './detail';
 import { lenis, useAnchorLinks, useMediaQuery, useReducedMotion, useSmoothScroll } from './motion';
-import { getSiteUrl, HOME_META, projectMeta, projectPath } from './seo';
+import { certMeta, certPath, certSlug, getSiteUrl, HOME_META, projectMeta, projectPath } from './seo';
 
 const TABS = ['Profil', 'Karya', 'Tentang', 'Kontak'];
 const KARYA = 1;
+const TENTANG = 2;
 
 // Warna Stepper (inline var mengalahkan CSS kelas, jadi diberikan lewat prop style).
 const TAB_THEME = {
@@ -37,9 +39,13 @@ export default function App() {
   const nameRef = useFitName();
   const srcs = useCovers(projects);
   const route = useDetailRoute();
+  const certRoute = useCertRoute();
   const featured = route.detail ? projects.indexOf(route.detail) : -1;
-  const [tab, setTab] = useState(route.detail ? KARYA : 0);
+  const [tab, setTab] = useState(route.detail ? KARYA : certRoute.active ? TENTANG : 0);
   const [active, setActive] = useState(Math.max(featured, 0));
+  const certReturnRef = useRef<{ scrollY: number; slug: string } | null>(null);
+  const restoreCertReturnRef = useRef(false);
+  const wasCertActive = useRef(certRoute.active);
 
   // URL studi kasus (dibuka langsung, atau Back/Forward) selalu membawa ke tab Karya dan proyeknya.
   useEffect(() => {
@@ -48,9 +54,42 @@ export default function App() {
     if (featured >= 0) setActive(featured);
   }, [route.detail]);
 
-  // Sinkronkan title, meta description, dan canonical saat membuka/menutup detail proyek.
+  // Kembali dari preview sertifikat (tombol halaman atau Back browser) selalu memulihkan tab Tentang.
   useEffect(() => {
-    const meta = route.detail ? projectMeta(route.detail) : HOME_META;
+    if (wasCertActive.current && !certRoute.active) {
+      document.body.style.minHeight = '';
+      restoreCertReturnRef.current = true;
+      setTab(TENTANG);
+    }
+    wasCertActive.current = certRoute.active;
+  }, [certRoute.active]);
+
+  // Pulihkan posisi scroll dan fokus tautan sertifikat setelah tab Tentang selesai dirender.
+  useEffect(() => {
+    if (certRoute.active || tab !== TENTANG || !restoreCertReturnRef.current) return;
+    restoreCertReturnRef.current = false;
+    const saved = certReturnRef.current;
+    certReturnRef.current = null;
+    if (!saved) return;
+    requestAnimationFrame(() => {
+      if (lenis) {
+        lenis.resize();
+        lenis.scrollTo(saved.scrollY, { immediate: true });
+      } else {
+        window.scrollTo(0, saved.scrollY);
+      }
+      const link = document.querySelector<HTMLElement>(`a.trail__cert[data-cert="${saved.slug}"]`);
+      link?.focus({ preventScroll: true });
+    });
+  }, [certRoute.active, tab]);
+
+  // Sinkronkan title, meta description, dan canonical saat membuka/menutup detail proyek atau preview sertifikat.
+  useEffect(() => {
+    const meta = certRoute.active
+      ? certMeta(certRoute.item)
+      : route.detail
+        ? projectMeta(route.detail)
+        : HOME_META;
     document.title = meta.title;
     const desc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     if (desc) desc.content = meta.description;
@@ -58,7 +97,14 @@ export default function App() {
     const siteUrl = getSiteUrl();
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (siteUrl) {
-      const href = `${siteUrl}${route.detail ? projectPath(route.detail) : '/'}`;
+      const path = certRoute.active
+        ? certRoute.item
+          ? certPath(certRoute.item.cert.href)
+          : location.pathname
+        : route.detail
+          ? projectPath(route.detail)
+          : '/';
+      const href = `${siteUrl}${path}`;
       if (canonical) canonical.href = href;
       else {
         const link = document.createElement('link');
@@ -69,7 +115,7 @@ export default function App() {
     } else if (canonical) {
       canonical.remove();
     }
-  }, [route.detail]);
+  }, [route.detail, certRoute.active, certRoute.item]);
 
   useEffect(() => {
     if (srcs) preloadCarousel(srcs);
@@ -96,6 +142,14 @@ export default function App() {
     goTab(KARYA);
   };
 
+  const openCert = (href: string) => {
+    document.body.style.minHeight = '';
+    certReturnRef.current = { scrollY: window.scrollY, slug: certSlug(href) };
+    if (lenis) lenis.scrollTo(0, { immediate: true });
+    else window.scrollTo(0, 0);
+    certRoute.open(href);
+  };
+
   return (
     <>
       <a className="skip" href="#panel">
@@ -106,6 +160,9 @@ export default function App() {
       </header>
 
       <main id="panel" tabIndex={-1} className="page">
+        {certRoute.active ? (
+          <CertificatePreview item={certRoute.item} onBack={certRoute.close} />
+        ) : (
         <Stepper
           className="panel"
           step={tab + 1}
@@ -182,8 +239,8 @@ export default function App() {
                 </dl>
               </section>
               <div className="about__trails">
-                <Trail id="trail-title" title="Jejak belajar" items={learning} />
-                <Trail id="achievements-title" title="Pencapaian" items={achievements} />
+                <Trail id="trail-title" title="Jejak belajar" items={learning} onOpenCert={openCert} />
+                <Trail id="achievements-title" title="Pencapaian" items={achievements} onOpenCert={openCert} />
               </div>
             </div>
           </Step>
@@ -242,6 +299,7 @@ export default function App() {
             </div>
           </Step>
         </Stepper>
+        )}
       </main>
     </>
   );

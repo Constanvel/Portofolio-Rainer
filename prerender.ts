@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadEnv, type Plugin, type ResolvedConfig } from 'vite';
 import { achievements, archive, contacts, identity, isValidLink, learning, projects, services, skills, slug, type Learning, type Project } from './src/content.ts';
-import { getSiteUrl, HOME_META, profileJsonLd, projectMeta, projectPath } from './src/seo.ts';
+import { certMeta, certPath, certSlug, getSiteUrl, HOME_META, profileJsonLd, projectMeta, projectPath } from './src/seo.ts';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const p = (s?: string) => (s ? `<p>${esc(s)}</p>` : '');
@@ -14,7 +14,7 @@ const workSummary = (w: Project) =>
   `${list([...(w.points ?? []), ...(w.caseStudy?.mine ?? [])])}<p>${a(projectPath(w), `Buka detail ${w.title}`)}${a(w.demoUrl, `Demo ${w.title}`)}${a(w.repoUrl, `Repo ${w.title}`)}</p></article>`;
 
 const trail = (title: string, items: Learning[]) =>
-  `<h3>${title}</h3><ul>${items.map(l => `<li>${esc(`${l.date}: ${l.title}, ${l.org}. ${l.concrete}`)} ${l.cert ? a(l.cert.href, l.cert.label) : ''}</li>`).join('')}</ul>`;
+  `<h3>${title}</h3><ul>${items.map(l => `<li>${esc(`${l.date}: ${l.title}, ${l.org}. ${l.concrete}`)} ${l.cert ? a(certPath(l.cert.href), `Lihat sertifikat ${l.title}`) : ''}</li>`).join('')}</ul>`;
 
 const homeBody = () =>
   `<main class="prerender"><h1>${esc(identity.name)}.</h1>${p(identity.role)}${p(identity.intro)}` +
@@ -41,6 +41,14 @@ const projectBody = (w: Project) => {
     `</main>`
   );
 };
+
+const certBody = (item: Learning & { cert: NonNullable<Learning['cert']> }) =>
+  `<main class="prerender">` +
+  `<p><a href="/">Kembali ke Tentang</a></p>` +
+  `<h1>${esc(item.title)}</h1>` +
+  `${p(`${item.date} · ${item.org}`)}${p(item.concrete)}` +
+  `<p><a href="${esc(item.cert.href)}">${esc(item.cert.label)}</a></p>` +
+  `</main>`;
 
 function injectHeadTags(html: string, opts: { title: string; description: string; canonical: string | null; jsonLd?: Record<string, unknown> }) {
   let out = html
@@ -103,6 +111,28 @@ export default function prerender(): Plugin {
         fs.mkdirSync(targetDir, { recursive: true });
         fs.writeFileSync(path.join(targetDir, 'index.html'), pageHtml, 'utf-8');
         fs.writeFileSync(path.join(outDir, 'karya', `${slug(w)}.html`), pageHtml, 'utf-8');
+      }
+
+      const allCerts = [...learning, ...achievements].filter(
+        (item): item is Learning & { cert: NonNullable<Learning['cert']> } => Boolean(item.cert)
+      );
+      for (const c of allCerts) {
+        const meta = certMeta(c);
+        const route = certPath(c.cert.href);
+        const id = certSlug(c.cert.href);
+        const pageHtml = injectHeadTags(template, {
+          title: meta.title,
+          description: meta.description,
+          canonical: siteUrl ? `${siteUrl}${route}` : null,
+        }).replace(
+          /<div id="root"><main class="prerender">[\s\S]*?<\/main><\/div>/,
+          `<div id="root">${certBody(c)}</div>`
+        );
+
+        const targetDir = path.join(outDir, 'sertifikat', id);
+        fs.mkdirSync(targetDir, { recursive: true });
+        fs.writeFileSync(path.join(targetDir, 'index.html'), pageHtml, 'utf-8');
+        fs.writeFileSync(path.join(outDir, 'sertifikat', `${id}.html`), pageHtml, 'utf-8');
       }
 
       const robotsLines = ['User-agent: *', 'Allow: /'];
