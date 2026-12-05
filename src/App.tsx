@@ -3,6 +3,7 @@ import Stepper, { Step } from './components/Stepper/Stepper';
 import Work from './components/Work';
 import Closing from './components/Closing';
 import ContactIcon from './components/ContactIcon';
+import TechIcon from './components/TechIcon';
 import CertificatePreview from './components/CertificatePreview';
 import Monogram from './components/Monogram';
 import { preloadCarousel } from './components/CircularCarousel/CircularCarousel';
@@ -234,7 +235,17 @@ export default function App() {
                   {skills.map(k => (
                     <div key={k.area}>
                       <dt>{k.area}</dt>
-                      <dd>{k.tools}</dd>
+                      <dd>
+                        <ul className="skills__items">
+                          {k.items.map(item => (
+                            <li key={`${k.area}-${item.id}`} className="skills__item">
+                              <TechIcon id={item.id} />
+                              <span>{item.label}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </dd>
+                      {k.tools && <dd className="skills__desc">{k.tools}</dd>}
                       {k.example && <dd className="skills__example">Contoh: {k.example}</dd>}
                     </div>
                   ))}
@@ -284,7 +295,7 @@ export default function App() {
                     {links.map(c => (
                       <li key={c.label}>
                         <span className="label contact__label">
-                          <ContactIcon label={c.label} />
+                          <ContactIcon label={c.label} value={c.value} href={c.href} />
                           <span>{c.label}</span>
                         </span>
                         <a className="contact__value" href={c.href} {...external(c.href)}>

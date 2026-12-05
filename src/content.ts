@@ -231,20 +231,76 @@ export const slug = (p: Project) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
+import type { TechIconId } from './components/TechIcon';
+
+export interface SkillItem {
+  id: TechIconId;
+  label: string;
+}
+
 export interface Skill {
   area: string;
-  tools: string;
+  items: SkillItem[];
+  /** Deskripsi tambahan di bawah daftar teknologi. */
+  tools?: string;
   /** Contoh yang hubungannya terdokumentasi (repo atau sertifikat). Kosong = tidak ditampilkan. */
   example: string;
 }
 
 export const skills: Skill[] = [
-  { area: 'Frontend', tools: 'React 19, Next.js 16, Vite, React Router, Tailwind CSS', example: 'Situs SMK Telkom (React, Vite, React Router), Lensa dan SAGARA (Next.js, Tailwind)' },
-  { area: 'Bahasa', tools: 'TypeScript, JavaScript, HTML, CSS, SQL', example: 'TypeScript di HyTrack, Lensa, dan SAGARA' },
-  { area: 'Backend', tools: 'Supabase, PostgreSQL, migrasi skema, autentikasi, penyimpanan, Edge Functions; Laravel', example: 'Supabase di situs SMK Telkom dan Lensa; Laravel di HyTrack' },
-  { area: 'AI', tools: 'API model bahasa, cadangan penyedia, dan pembatas biaya sebagai edge function', example: 'Asisten STELA di situs SMK Telkom; AI Text Summarizer (Groq)' },
-  { area: 'Desain', tools: 'Figma, UI/UX, design system, state komponen, motion, penyuntingan video', example: 'School Tour dibangun dari Figma tim; finalis UI/UX Sevent 9.0' },
-  { area: 'Perkakas', tools: 'Git, Node.js, Vite, ESLint', example: 'Plugin dev-server Vite untuk STELA di situs SMK Telkom' },
+  {
+    area: 'Frontend',
+    items: [
+      { id: 'react', label: 'React 19' },
+      { id: 'nextjs', label: 'Next.js 16' },
+      { id: 'vite', label: 'Vite' },
+      { id: 'react-router', label: 'React Router' },
+      { id: 'tailwind', label: 'Tailwind CSS' },
+    ],
+    example: 'Situs SMK Telkom (React, Vite, React Router), Lensa dan SAGARA (Next.js, Tailwind)',
+  },
+  {
+    area: 'Bahasa',
+    items: [
+      { id: 'typescript', label: 'TypeScript' },
+      { id: 'javascript', label: 'JavaScript' },
+      { id: 'html', label: 'HTML' },
+      { id: 'css', label: 'CSS' },
+      { id: 'sql', label: 'SQL' },
+    ],
+    example: 'TypeScript di HyTrack, Lensa, dan SAGARA',
+  },
+  {
+    area: 'Backend',
+    items: [
+      { id: 'supabase', label: 'Supabase' },
+      { id: 'postgresql', label: 'PostgreSQL' },
+    ],
+    tools: 'Migrasi skema, autentikasi, penyimpanan, Edge Functions; Laravel',
+    example: 'Supabase di situs SMK Telkom dan Lensa; Laravel di HyTrack',
+  },
+  {
+    area: 'AI',
+    items: [{ id: 'llm-apis', label: 'LLM APIs' }],
+    tools: 'API model bahasa, cadangan penyedia, dan pembatas biaya sebagai edge function',
+    example: 'Asisten STELA di situs SMK Telkom; AI Text Summarizer (Groq)',
+  },
+  {
+    area: 'Desain',
+    items: [{ id: 'figma', label: 'Figma' }],
+    tools: 'UI/UX, design system, state komponen, motion, penyuntingan video',
+    example: 'School Tour dibangun dari Figma tim; finalis UI/UX Sevent 9.0',
+  },
+  {
+    area: 'Perkakas',
+    items: [
+      { id: 'git', label: 'Git' },
+      { id: 'nodejs', label: 'Node.js' },
+      { id: 'vite', label: 'Vite' },
+      { id: 'eslint', label: 'ESLint' },
+    ],
+    example: 'Plugin dev-server Vite untuk STELA di situs SMK Telkom',
+  },
 ];
 
 export interface Learning {

@@ -1108,6 +1108,34 @@ button {
   font-size: 0.95rem;
 }
 
+.skills__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skills__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.skills__icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  opacity: 0.85;
+}
+
+.skills__list .skills__desc {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
 .skills__list .skills__example {
   margin-top: 6px;
   font-size: 0.85rem;
