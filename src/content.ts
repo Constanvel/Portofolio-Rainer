@@ -63,8 +63,6 @@ export interface Project {
   team?: string;
   demoUrl: string;
   repoUrl: string;
-  /** Warna & label sampul tipografis bila belum ada screenshot. */
-  cover?: { bg: string; fg: string; ring: string; label: string };
   caseStudy?: CaseStudy;
 }
 
@@ -121,13 +119,16 @@ export const projects: Project[] = [
     repoUrl: 'https://github.com/Constanvel/backoffice--Hytrack',
   },
   {
-    title: 'Planet Shoes',
-    image: '',
-    summary: 'Katalog sepatu dengan identitas kuning–hitam.',
-    contribution: '',
-    demoUrl: '',
-    repoUrl: '',
-    cover: { bg: '#F5C400', fg: '#111111', ring: '#111111', label: 'KATALOG' },
+    title: 'SAGARA Rumah Sunat Modern',
+    shortTitle: 'SAGARA',
+    image: '/works/sagara.webp',
+    mobileImage: '/works/sagara-mobile.webp',
+    alt: 'Beranda SAGARA: judul “Langkah berani si jagoan, dimulai di sini.”, tombol Daftar Khitan dan Lihat Paket, serta galeri foto.',
+    summary: 'Website layanan khitan di Banteran, Sumbang, yang menenangkan keluarga dan mengarahkan mereka berkonsultasi lewat WhatsApp.',
+    contribution: 'Membangun website ini hampir seorang diri: 67 dari 69 commit di repo Sagara.',
+    team: 'Proyek klien tim Flexbox.',
+    demoUrl: 'https://sagara-vert.vercel.app/',
+    repoUrl: 'https://github.com/Constanvel/Sagara',
   },
 ];
 
