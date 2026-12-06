@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import Archive from './Archive';
+import ExternalIcon from './ExternalIcon';
 import SpotlightCard from './SpotlightCard/SpotlightCard';
 import FadeContent from './FadeContent/FadeContent';
-import { isValidLink, projects, slug, type CaseStudy, type Project } from '../content';
+import { isValidLink, projects, slug, type CaseStudy, type DesignDecision, type Project } from '../content';
 import { lenis } from '../motion';
 import { projectPath } from '../seo';
 
@@ -38,7 +39,7 @@ const findThumb = (id: string) => document.querySelector<HTMLImageElement>(`img[
 export function captureOrigin(targetProject: Project, trigger?: HTMLElement | null): OriginSnapshot {
   const id = slug(targetProject);
   const thumb = findThumb(id);
-  const box = thumb?.closest<HTMLElement>('.archive__thumb, .work-bezel__media, .showcase__media') ?? thumb;
+  const box = thumb?.closest<HTMLElement>('.archive__thumb, .work-media, .hero-work__viewport') ?? thumb;
   const rect = box ? box.getBoundingClientRect() : null;
   return {
     slug: id,
@@ -62,7 +63,7 @@ function ProjectLinks({ project }: { project: Project }) {
       {links.map(l => (
         <li key={l.label}>
           <a href={l.href} target="_blank" rel="noopener noreferrer">
-            {l.label} <span aria-hidden="true">↗</span>
+            {l.label} <ExternalIcon />
             <span className="sr-only"> {project.title} (tab baru)</span>
           </a>
         </li>
@@ -111,12 +112,12 @@ function CaseDetails({ project, study }: { project: Project; study: CaseStudy })
       {mobileLayout && (
         <section className="case__highlight" aria-labelledby="case-decision-title">
           <p id="case-decision-title" className="label">
-            Keputusan antarmuka · Kontrol navigasi peta di ponsel
+            Keputusan antarmuka · Peta di ponsel vs desktop
           </p>
           <p className="case__highlight-text">{mobileLayout.text}</p>
           {desktopLayout && (
             <p className="case__highlight-note">
-              <strong>Bandingkan dengan desktop:</strong> {desktopLayout.text}
+              <strong>Di desktop:</strong> {desktopLayout.text}
             </p>
           )}
         </section>
@@ -127,13 +128,11 @@ function CaseDetails({ project, study }: { project: Project; study: CaseStudy })
           <dd>{study.need}</dd>
         </div>
         <div>
-          <dt>Desain Figma &amp; hasil tim</dt>
-          <dd>
-            {study.team} {project.team}
-          </dd>
+          <dt>Pembagian kerja dengan tim</dt>
+          <dd>{study.team}</dd>
         </div>
         <div className="case__facts-full">
-          <dt>Rincian teknis (Pointer Events, keyboard &amp; slider)</dt>
+          <dt>Yang saya kerjakan (Pointer Events, keyboard &amp; slider)</dt>
           <dd>
             <ul>
               {study.mine.map(m => (
@@ -164,11 +163,44 @@ function CaseDetails({ project, study }: { project: Project; study: CaseStudy })
       <p className="case__source">
         Sumber:{' '}
         <a href={study.source.href} target="_blank" rel="noopener noreferrer">
-          {study.source.label} <span aria-hidden="true">↗</span>
+          {study.source.label} <ExternalIcon />
           <span className="sr-only"> (tab baru)</span>
         </a>
       </p>
     </div>
+  );
+}
+
+function DecisionBlock({ decision }: { decision: DesignDecision }) {
+  return (
+    <section className="case__highlight decision-block" aria-labelledby="decision-heading">
+      <p id="decision-heading" className="label">
+        Keputusan desain · {decision.heading}
+      </p>
+      <dl className="decision-block__list">
+        <div>
+          <dt>Masalah pengguna</dt>
+          <dd>{decision.problem}</dd>
+        </div>
+        <div>
+          <dt>Keputusan yang diambil</dt>
+          <dd>{decision.choice}</dd>
+        </div>
+        <div>
+          <dt>Kontribusi Rainer</dt>
+          <dd>{decision.contribution}</dd>
+        </div>
+      </dl>
+      {decision.source && isValidLink(decision.source.href) && (
+        <p className="case__source decision-block__source">
+          Bukti kode/dokumentasi:{' '}
+          <a href={decision.source.href} target="_blank" rel="noopener noreferrer">
+            {decision.source.label} <ExternalIcon />
+            <span className="sr-only"> (tab baru)</span>
+          </a>
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -455,9 +487,12 @@ export function DetailDialog({
           <button className="detail__close" type="button" onClick={requestClose}>
             {backLabel} <span aria-hidden="true">×</span>
           </button>
-          <h3 id="detail-title" className="detail__title">
-            {activeProject.title}
-          </h3>
+          <div className="detail__head">
+            {activeProject.roleTag && <p className="detail__role">{activeProject.roleTag}</p>}
+            <h3 id="detail-title" className="detail__title">
+              {activeProject.title}
+            </h3>
+          </div>
           {activeProject.caseStudy ? (
             <>
               <p className="detail__contribution">{activeProject.contribution}</p>
@@ -487,9 +522,13 @@ export function DetailDialog({
                   />
                 )}
               </div>
-              <p>
-                <strong>Kontribusi saya:</strong> {activeProject.contribution}
-              </p>
+              {activeProject.decision ? (
+                <DecisionBlock decision={activeProject.decision} />
+              ) : (
+                <p>
+                  <strong>Kontribusi saya:</strong> {activeProject.contribution}
+                </p>
+              )}
               {activeProject.points && (
                 <ul className="detail__points">
                   {activeProject.points.map(p => (
@@ -514,8 +553,8 @@ export function DetailDialog({
 }
 
 /**
- * Tab Karya: 1 kartu studi kasus utama + grid 2 kartu proyek unggulan (SpotlightCard),
- * diikuti Arsip karya dengan ritme masuk FadeContent.
+ * Tab Karya: hierarki ukuran yang jelas antara studi kasus utama (School Tour)
+ * dan 2 karya pendamping (HyTrack & SAGARA), diikuti Arsip karya.
  */
 export default function Work({
   active,
@@ -546,43 +585,26 @@ export default function Work({
     <div className="work">
       <h2 className="sr-only">Karya unggulan</h2>
 
-      {/* 01: Studi kasus utama */}
-      <SpotlightCard
-        className="lead-work blueprint-frame"
-        data-highlighted={active === 0 || undefined}
-      >
-        <span className="bp-tick bp-tick--tl" aria-hidden="true" />
-        <span className="bp-tick bp-tick--tr" aria-hidden="true" />
-        <span className="bp-tick bp-tick--bl" aria-hidden="true" />
-        <span className="bp-tick bp-tick--br" aria-hidden="true" />
-
+      {/* Karya utama: studi kasus School Tour */}
+      <SpotlightCard className="lead-work" data-highlighted={active === 0 || undefined}>
         <div className="lead-work__grid">
-          <div className="work-bezel">
-            <div className="work-bezel__bar">
-              <span className="work-bezel__coord">
-                <span className="work-bezel__num">{pad(1)}</span>
-                <span>{lead.indexLabel || lead.shortTitle || lead.title}</span>
-              </span>
-              {lead.metric && <span className="work-bezel__metric">{lead.metric}</span>}
-            </div>
-            <a
-              href={projectPath(lead)}
-              className="work-bezel__media"
-              onClick={e => handleOpen(e, lead, 0)}
-            >
+          <div className="work-media work-media--map">
+            <picture>
+              {lead.mobileImage && <source media="(max-width: 767px)" srcSet={lead.mobileImage} />}
               <img
                 src={srcFor(lead, 0)}
                 alt={altFor(lead)}
                 data-project-thumb={slug(lead)}
-                style={lead.focus ? { objectPosition: lead.focus } : undefined}
               />
-            </a>
+            </picture>
           </div>
 
           <div className="lead-work__body">
             <div className="lead-work__top">
-              <p className="lead-work__kicker">
-                <span>{pad(1)}</span> · Studi kasus utama · {lead.period}
+              <p className="work-meta">
+                {lead.roleTag && <span className="work-meta__role">{lead.roleTag}</span>}
+                <span className="work-meta__sep" aria-hidden="true">·</span>
+                <span>{lead.period}</span>
               </p>
               <h3 className="work-title">{lead.title}</h3>
               <p className="work__summary">{lead.summary}</p>
@@ -594,11 +616,9 @@ export default function Work({
             </div>
 
             {lead.tags && (
-              <ul className="work-tags" aria-label="Teknologi utama">
-                {lead.tags.map(tag => (
-                  <li key={tag}>{tag}</li>
-                ))}
-              </ul>
+              <p className="work-stack" aria-label="Teknologi utama">
+                {lead.tags.join(' · ')}
+              </p>
             )}
 
             <div className="lead-work__actions">
@@ -613,7 +633,7 @@ export default function Work({
               </a>
               {isValidLink(lead.demoUrl) && (
                 <a className="work-ext" href={lead.demoUrl} target="_blank" rel="noopener noreferrer">
-                  Lihat demo <span aria-hidden="true">↗</span>
+                  Lihat demo <ExternalIcon />
                   <span className="sr-only"> {lead.title} (tab baru)</span>
                 </a>
               )}
@@ -622,7 +642,7 @@ export default function Work({
         </div>
       </SpotlightCard>
 
-      {/* 02 & 03: Proyek unggulan lainnya langsung terlihat utuh */}
+      {/* Karya pendamping: HyTrack & SAGARA */}
       <div className="work-grid">
         {secondary.map((p, idx) => {
           const index = idx + 1;
@@ -633,42 +653,35 @@ export default function Work({
               className="work-card"
               data-highlighted={active === index || undefined}
             >
-              <div className="work-bezel">
-                <div className="work-bezel__bar">
-                  <span className="work-bezel__coord">
-                    <span className="work-bezel__num">{pad(index + 1)}</span>
-                    <span>{p.indexLabel || p.shortTitle || p.title}</span>
-                  </span>
-                  {p.metric && <span className="work-bezel__metric">{p.metric}</span>}
-                </div>
-                <a
-                  href={projectPath(p)}
-                  className="work-bezel__media"
-                  onClick={e => handleOpen(e, p, index)}
-                >
-                  <img
-                    src={srcFor(p, index)}
-                    alt={altFor(p)}
-                    data-project-thumb={id}
-                    style={p.focus ? { objectPosition: p.focus } : undefined}
-                  />
-                </a>
-              </div>
+              <a
+                href={projectPath(p)}
+                className="work-media work-media--interactive"
+                tabIndex={-1}
+                aria-hidden="true"
+                onClick={e => handleOpen(e, p, index)}
+              >
+                <img
+                  src={srcFor(p, index)}
+                  alt=""
+                  data-project-thumb={id}
+                  style={p.focus ? { objectPosition: p.focus } : undefined}
+                />
+              </a>
 
               <div className="work-card__body">
-                <div className="work-card__head">
-                  <h3 className="work-card__title">{p.title}</h3>
-                  <span className="work-card__period">{p.period}</span>
-                </div>
+                <p className="work-meta">
+                  {p.roleTag && <span className="work-meta__role">{p.roleTag}</span>}
+                  <span className="work-meta__sep" aria-hidden="true">·</span>
+                  <span>{p.period}</span>
+                </p>
+                <h3 className="work-card__title">{p.title}</h3>
                 <p className="work-card__summary">{p.summary}</p>
                 <p className="work-card__contrib">{p.contribution}</p>
 
                 {p.tags && (
-                  <ul className="work-tags" aria-label={`Teknologi ${p.title}`}>
-                    {p.tags.map(tag => (
-                      <li key={tag}>{tag}</li>
-                    ))}
-                  </ul>
+                  <p className="work-stack" aria-label={`Teknologi ${p.title}`}>
+                    {p.tags.join(' · ')}
+                  </p>
                 )}
 
                 <div className="work-card__actions">
@@ -683,7 +696,7 @@ export default function Work({
                   </a>
                   {isValidLink(p.demoUrl) && (
                     <a className="work-ext" href={p.demoUrl} target="_blank" rel="noopener noreferrer">
-                      Demo <span aria-hidden="true">↗</span>
+                      Demo <ExternalIcon />
                       <span className="sr-only"> {p.title} (tab baru)</span>
                     </a>
                   )}

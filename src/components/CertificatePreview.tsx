@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Learning } from '../content';
+import ExternalIcon from './ExternalIcon';
 
 interface CertificatePreviewProps {
   item: (Learning & { cert: NonNullable<Learning['cert']> }) | null;
@@ -91,7 +92,7 @@ export default function CertificatePreview({ item, onBack }: CertificatePreviewP
               <img
                 className="cert-preview__img"
                 src={item.cert.href}
-                alt={`Sertifikat ${item.title} — ${item.org} (${item.date})`}
+                alt={`Sertifikat ${item.title} (${item.org}, ${item.date})`}
                 onError={() => setImgError(true)}
               />
             </div>
@@ -100,7 +101,7 @@ export default function CertificatePreview({ item, onBack }: CertificatePreviewP
           {isPdf && (
             <p className="cert-preview__fallback">
               <a className="trail__cert" href={item.cert.href} target="_blank" rel="noopener noreferrer">
-                Buka dokumen PDF <span aria-hidden="true">↗</span>
+                Buka dokumen PDF <ExternalIcon />
                 <span className="sr-only"> (tab baru)</span>
               </a>
             </p>

@@ -1,22 +1,22 @@
 /**
  * SATU-SATUNYA FILE KONTEN.
  * Sumber: portofolio lama (portofolio-rainer.vercel.app, js/data.js, js/i18n.js & sertifikat),
- * demo publik, dan riwayat git repo publik (diperiksa 5 Des 2026). Nilai kosong ('') sengaja dibiarkan: tautan kosong/tidak valid
- * tidak ditampilkan, proyek tanpa `image` mendapat sampul tipografis khusus proyek.
+ * demo publik, serta kode dan dokumentasi repo publik (diperiksa 6 Des 2026). Nilai kosong ('') sengaja dibiarkan:
+ * tautan kosong/tidak valid tidak ditampilkan, proyek tanpa `image` mendapat sampul tipografis khusus proyek.
  */
 
 export const identity = {
   name: 'Rainer',
   fullName: 'Constantine Rainer Simanjuntak',
-  role: 'Frontend & UI/UX Developer',
-  focus: 'Aplikasi Web Interaktif & Alat Berbasis AI',
-  /** Perkenalan di Profil, maksimal dua kalimat. */
+  role: 'Frontend developer · Siswa PPLG',
+  focus: 'Frontend developer · Siswa PPLG',
+  /** Perkenalan orang pertama di Profil dengan School Tour sebagai fokus utama. */
   intro:
-    'Siswa PPLG di SMK Telkom Purwokerto yang merancang dan membangun aplikasi web interaktif serta alat berbasis AI—dari tata letak hingga alur yang rapi dan mudah dipakai.',
+    'Saya mengerjakan frontend situs SMK Telkom Purwokerto bersama tim Flexbox. Salah satu bagian utama yang saya bangun adalah School Tour, peta kampus interaktif untuk membantu calon siswa mengenal lokasi gedung sebelum berkunjung.',
   quote: 'Jangan lelah untuk memperbaiki diri',
-  /** Bio di Tentang. */
+  /** Pengalaman nyata dari dokumentasi School Tour yang mendampingi kutipan di Tentang. */
   about:
-    'Saya membuat beragam produk web—mulai dari platform esai, komunitas seni, situs sekolah, hingga alat peringkas teks.',
+    'Saat membangun School Tour untuk situs SMK Telkom Purwokerto, saya awalnya hanya fokus membuat peta bisa digeser. Setelah mengujinya di berbagai lebar layar, saya merapikannya lagi agar label tidak menumpuk di ponsel, tombol arah dan keyboard bekerja tanpa menyeret, dan target sentuh tetap minimal 44 px. Cara kerja menguji ulang dan menyederhanakan alur itu yang saya bawa ke HyTrack dan SAGARA.',
 };
 
 export interface Shot {
@@ -39,21 +39,34 @@ export interface CaseStudy {
   need: string;
   /** Bagian yang saya kerjakan, terverifikasi dari sumber. */
   mine: string[];
-  /** Hasil tim / bagian yang bukan pekerjaan pribadi. */
+  /** Hasil tim / pembagian kerja bersama tim. */
   team: string;
   layout: { screen: string; text: string }[];
   source: { label: string; href: string };
+}
+
+/** Keputusan desain nyata berbasis bukti kode atau dokumentasi untuk detail proyek. */
+export interface DesignDecision {
+  heading: string;
+  problem: string;
+  choice: string;
+  contribution: string;
+  source?: { label: string; href: string };
 }
 
 export interface Project {
   title: string;
   /** Label ringkas untuk pintasan. Kosong = memakai title. */
   shortTitle?: string;
-  /** Label ringkas untuk indeks proyek di tab Karya. */
+  /** Label ringkas untuk indeks proyek. */
   indexLabel?: string;
+  /** Peran atau kontribusi konkret di hero dan kartu utama. */
+  roleTag?: string;
+  /** Caption pendek yang tampil utuh pada pratinjau hero. */
+  heroCaption?: string;
   /** Screenshot di /public. Kosong = sampul tipografis. */
   image: string;
-  /** Screenshot ponsel opsional untuk panel detail. */
+  /** Screenshot ponsel opsional untuk pratinjau mobile atau panel detail. */
   mobileImage?: string;
   /** Crop screenshot (CSS object-position). */
   focus?: string;
@@ -61,8 +74,6 @@ export interface Project {
   crop?: { scale: number; origin: string };
   /** Bingkai khusus untuk screenshot portrait ponsel di arsip. */
   frame?: 'phone';
-  /** Metrik kontribusi singkat untuk kartu unggulan. */
-  metric?: string;
   /** Label teknologi ringkas untuk kartu proyek. */
   tags?: string[];
   alt?: string;
@@ -78,11 +89,12 @@ export interface Project {
   extra?: Shot & { caption: string };
   /** Kontribusi saya yang terverifikasi. Kosong = tidak ditampilkan. */
   contribution: string;
-  /** Susunan tim menurut sumber. */
+  /** Susunan tim menurut sumber (termasuk konteks commit bila relevan, ditampilkan sekali di detail). */
   team: string;
   demoUrl: string;
   repoUrl: string;
   caseStudy?: CaseStudy;
+  decision?: DesignDecision;
 }
 
 export const projects: Project[] = [
@@ -90,9 +102,13 @@ export const projects: Project[] = [
     title: 'Website SMK Telkom Purwokerto',
     shortTitle: 'SMK Telkom Purwokerto',
     indexLabel: 'SMK Telkom',
+    roleTag: 'Frontend · School Tour interaktif',
+    heroCaption:
+      'School Tour SMK Telkom Purwokerto: peta kampus interaktif dengan label gedung dan kontrol geser.',
     image: '/works/smk-school-tour.webp',
-    alt: 'School Tour SMK Telkom Purwokerto: peta kampus isometrik dengan label gedung, tombol arah, dan slider geser.',
-    summary: 'Jelajahi info SPMB, jurusan, bursa kerja, fasilitas sekolah, dan dua asisten AI dalam satu situs resmi.',
+    mobileImage: '/works/smk-school-tour-mobile.webp',
+    alt: 'School Tour SMK Telkom Purwokerto: peta kampus isometrik dengan label gedung, pin lokasi, tombol arah, dan slider geser.',
+    summary: 'Situs resmi sekolah yang memuat info SPMB, jurusan, bursa kerja, fasilitas kampus, dan dua asisten AI.',
     period: 'Jul–Des 2026',
     points: [
       'SPMB (sebelumnya PPDB) dan informasi jurusan',
@@ -106,10 +122,9 @@ export const projects: Project[] = [
       caption: 'Beranda, versi saat pendaftaran masih bernama PPDB',
     },
     contribution:
-      'Sebagai frontend developer, saya menulis hampir seluruh kode frontend website SMK Telkom Purwokerto, termasuk fitur School Tour dan peta kampus interaktif.',
-    metric: '820 / 1.043 commit',
+      'Saya mengerjakan mayoritas antarmuka frontend situs ini bersama tim Flexbox, termasuk membangun peta interaktif School Tour dari desain Figma tim.',
     tags: ['React', 'Vite', 'Pointer Events', 'LLM'],
-    team: 'Dikerjakan bersama tim Flexbox (4 kontributor); saya menulis 820 dari 1.043 commit.',
+    team: 'Tim Flexbox (4 kontributor); 820 dari 1.043 commit di repo berasal dari kontribusi frontend saya.',
     demoUrl: 'https://smk-telkom-purwokerto.vercel.app/fasilitas',
     repoUrl: 'https://github.com/flexbox-studiocode/smk-telkom-purwokerto',
     caseStudy: {
@@ -120,69 +135,106 @@ export const projects: Project[] = [
       },
       mobile: {
         src: '/works/smk-school-tour-mobile.webp',
-        alt: 'School Tour di ponsel: hanya pin tanpa label, slider dengan jempol besar.',
+        alt: 'School Tour di ponsel: pin tanpa label menumpuk, slider dengan jempol besar dan tombol arah di kanan kiri.',
       },
       markers: [
         { x: 59.4, y: 47.6, label: 'Hotspot gedung: pilih untuk membuka info fasilitas' },
         { x: 16.5, y: 85.6, label: 'Tombol arah: geser peta tanpa menyeret' },
         { x: 28.6, y: 85.6, label: 'Slider: posisi peta, bisa diseret atau dipakai dengan keyboard' },
       ],
-      need: 'Calon siswa dan orang tua perlu mengenali letak gedung dan fasilitas sekolah sebelum berkunjung.',
+      need: 'Calon siswa dan orang tua perlu mengenali letak gedung dan fasilitas sekolah sebelum berkunjung langsung ke kampus.',
       mine: [
-        'Panning peta dengan Pointer Events; gesture vertikal tetap menggulir halaman.',
-        'Navigasi tanpa seret: tombol arah, slider, ArrowLeft/ArrowRight/Home/End, dan fokus hotspot.',
-        'Hotspot yang membuka profil fasilitas, target sentuh minimal 44 × 44 px, petunjuk geser satu kali.',
-        'Dokumentasi keputusan dan skrip uji browser untuk peta.',
+        'Panning peta memakai Pointer Events dengan touch-action: pan-y pinch-zoom supaya gulir vertikal halaman tidak terganggu.',
+        'Navigasi tanpa seret melalui tombol arah kiri/kanan, slider yang tersinkron dengan posisi peta, serta tombol keyboard ArrowLeft, ArrowRight, Home, dan End.',
+        'Pemetaan 12 hotspot pin ke 11 profil fasilitas (dua titik Gedung D berbagi satu profil), target sentuh minimal 44 × 44 px, dan petunjuk geser satu kali di localStorage.',
+        'Skrip uji browser lintas lebar layar (320 sampai 1920 px) serta catatan keputusan implementasi di campus-explorer.md.',
       ],
-      team: 'Desain visual School Tour berasal dari Figma tim; konten fasilitas, navigasi, dan bagian situs lainnya dikerjakan bersama tim Flexbox.',
+      team: 'Desain visual peta, pin, dan ikon berasal dari Figma tim Flexbox (4 kontributor). Konten fasilitas, bagian halaman lain, dan penyelarasan teks dikerjakan bersama tim, sementara saya menulis 820 dari 1.043 commit di repo.',
       layout: [
-        { screen: 'Desktop', text: 'Nama gedung tampil sebagai label di atas pin, dan slider melebar sepanjang peta dengan tombol arah di kedua ujung.' },
-        { screen: 'Ponsel', text: 'Label disembunyikan agar peta tidak penuh; pin tetap bisa dipilih, dan jempol slider dibuat besar untuk ibu jari.' },
+        {
+          screen: 'Desktop',
+          text: 'Nama gedung tampil sebagai label di atas setiap pin, sedangkan slider lebar dengan tombol arah di kedua ujung memberi kendali geser tanpa harus menyeret.',
+        },
+        {
+          screen: 'Ponsel',
+          text: 'Label gedung disembunyikan secara default agar tidak saling menumpuk di layar sempit. Pin tetap bisa diketuk (target minimal 44 × 44 px) untuk membuka detail fasilitas, dan pengunjung bisa menggeser peta lewat slider berjempol besar atau tombol arah.',
+        },
       ],
-      source: { label: 'Catatan implementasi di repo', href: 'https://github.com/flexbox-studiocode/smk-telkom-purwokerto/blob/main/frontend/docs/campus-explorer.md' },
+      source: {
+        label: 'Catatan implementasi di repo (campus-explorer.md)',
+        href: 'https://github.com/flexbox-studiocode/smk-telkom-purwokerto/blob/main/frontend/docs/campus-explorer.md',
+      },
     },
   },
   {
     title: 'HyTrack',
     indexLabel: 'HyTrack',
+    roleTag: 'Frontend · Tiket & check-in',
     image: '/works/hytrack-antrean.webp',
     mobileImage: '/works/hytrack-antrean-mobile.webp',
     alt: 'Tiket kunjungan HyTrack (mode prototipe, data contoh): nomor antrean B-014, poliklinik, dokter, dan batas berangkat serta check-in.',
-    summary: 'Pilih poliklinik dan dokter, lalu pantau tiket antrean rawat jalan Anda hingga check-in.',
+    summary: 'Pilih poliklinik dan dokter, lalu pantau tiket antrean rawat jalan hingga batas waktu berangkat dan check-in.',
     period: 'Nov–Des 2026',
-    contribution: 'Saya menjadi kontributor utama repo HyTrack (Laravel, Inertia, React) dengan 117 dari 138 commit.',
-    metric: '117 / 138 commit',
+    contribution:
+      'Saya membangun alur antarmuka pasien untuk tiket kunjungan dan layar check-in di Laravel, Inertia, dan React bersama satu rekan tim.',
     tags: ['Laravel', 'Inertia', 'React', 'TypeScript'],
-    team: 'Dikerjakan berdua.',
+    team: 'Dikerjakan berdua; saya menulis 117 dari 138 commit di repo backoffice--Hytrack.',
     demoUrl: 'https://hytrack-laravel.vercel.app',
     repoUrl: 'https://github.com/Constanvel/backoffice--Hytrack',
+    decision: {
+      heading: 'Memisahkan batas berangkat dan check-in agar pasien tidak terlambat',
+      problem:
+        'Pasien rawat jalan sering bingung kapan harus berangkat dari rumah dan sampai jam berapa tiket mereka masih berlaku sebelum ditandai tidak hadir, serta khawatir QR gagal dipindai di meja rumah sakit.',
+      choice:
+        'Di layar Tiket kunjungan (visit.tsx), batas waktu ditarik keluar menjadi kartu peringatan tepat di bawah nomor antrean: judul besar "Berangkat sebelum 12.20", batas "Check-in paling lambat 12.45, 15 menit sebelum praktik dimulai", dan catatan transparan bahwa estimasi perjalanan ±25 menit hanyalah perkiraan umum. Status "Belum check-in · batas 12.45" diulang di bawahnya, lalu di halaman check-in (CheckInTicket.php), QR bertanda tangan HMAC selalu disertai opsi nomor check-in manual (HT-...) sebagai cadangan.',
+      contribution:
+        'Saya mengimplementasikan layar tiket kunjungan, status koneksi real-time, halaman QR check-in beserta mode nomor manual, serta aturan validasi tiket bersama satu rekan tim.',
+      source: {
+        label: 'Kode layar tiket kunjungan (visit.tsx)',
+        href: 'https://github.com/Constanvel/backoffice--Hytrack/blob/main/resources/js/features/patient/visit.tsx',
+      },
+    },
   },
   {
     title: 'SAGARA Rumah Sunat Modern',
     shortTitle: 'SAGARA',
     indexLabel: 'SAGARA',
+    roleTag: 'Frontend · Layanan ke konsultasi',
     image: '/works/sagara.webp',
     mobileImage: '/works/sagara-mobile.webp',
     alt: 'Beranda SAGARA: judul “Langkah berani si jagoan, dimulai di sini.”, tombol Daftar Khitan dan Lihat Paket, serta galeri foto.',
-    summary: 'Pelajari layanan khitan modern di Banteran, Sumbang, dan langsung konsultasi lewat WhatsApp.',
+    summary: 'Pelajari layanan khitan modern di Banteran, Sumbang, lalu langsung lanjutkan ke konsultasi WhatsApp atau pendaftaran.',
     period: 'Okt–Nov 2026',
-    contribution: 'Saya membuat website ini hampir seorang diri, menulis 67 dari 69 commit di repo Sagara.',
-    metric: '67 / 69 commit',
+    contribution:
+      'Saya membangun antarmuka beranda, katalog layanan, paket, kontak, dan tombol konsultasi mengambang dari Figma tim Flexbox.',
     tags: ['Next.js', 'TypeScript', 'Tailwind'],
-    team: 'Proyek klien tim Flexbox.',
+    team: 'Proyek klien tim Flexbox; saya menulis 67 dari 69 commit di repo Sagara.',
     demoUrl: 'https://sagara-vert.vercel.app/',
     repoUrl: 'https://github.com/Constanvel/Sagara',
+    decision: {
+      heading: 'Menghubungkan kartu layanan langsung ke konsultasi WhatsApp',
+      problem:
+        'Orang tua yang mencari layanan khitan sering ragu menentukan kategori yang tepat (anak, bayi, dewasa, kebutuhan khusus, atau khitan gemuk) dan enggan menjelaskan konteks dari awal saat menghubungi admin.',
+      choice:
+        'Setiap kartu di halaman /layanan (ServiceCard.tsx) punya dua jalur langsung tanpa halaman perantara yang berbelit: mengetuk kartu membuka WhatsApp dengan pesan konsultasi yang sudah terisi sesuai layanan yang dipilih, sedangkan tautan "Daftar layanan" membawa parameter ?layanan=<id> ke formulir pendaftaran. Bagi keluarga yang masih ragu, tersedia blok "Belum yakin memilih layanan?" dan tombol konsultasi mengambang yang bisa ditutup serta diingat lewat localStorage. Layanan yang tarifnya belum final diberi label jujur "Konfirmasi admin".',
+      contribution:
+        'Saya mengimplementasikan halaman beranda, /layanan, /paket, /kontak, dan komponen konsultasi mengambang dengan Next.js, TypeScript, dan Tailwind, lalu memverifikasi alurnya lewat pengujian Playwright lintas lebar layar.',
+      source: {
+        label: 'Dokumentasi QA layanan dan kontak (SERVICES-CONTACT-QA.md)',
+        href: 'https://github.com/Constanvel/Sagara/blob/main/docs/SERVICES-CONTACT-QA.md',
+      },
+    },
   },
 ];
 
-/** Arsip karya di bawah carousel, dari portofolio lama (js/data.js). */
+/** Arsip karya di bawah proyek unggulan, dari portofolio lama (js/data.js). */
 export const archive: Project[] = [
   {
     title: 'Lensa',
     image: '/experiments/lensa.webp',
     crop: { scale: 1.56, origin: '50% 18%' },
     tags: ['Next.js', 'Tailwind', 'Supabase'],
-    alt: 'Lensa: state error yang ditulis — “Something failed on our end”, dengan navigasi Read, Write, Account.',
+    alt: 'Lensa: tampilan state error “Something failed on our end”, dengan navigasi Read, Write, Account.',
     summary: 'Baca dan tulis esai tentang karakter dan karya dari enam sudut pandang.',
     purpose: 'Setiap esai diarsipkan pada karakter dan karya yang dibahasnya, jadi tulisan punya tempat tinggal dan jalan untuk ditemukan.',
     period: 'Agu–Okt 2026',
@@ -254,7 +306,7 @@ export const archive: Project[] = [
   },
 ];
 
-/** Bagian URL studi kasus: #karya/<slug>. */
+/** Bagian URL studi kasus: /karya/<slug>. */
 export const slug = (p: Project) =>
   (p.shortTitle || p.title)
     .toLowerCase()
@@ -268,68 +320,72 @@ export interface SkillItem {
   label: string;
 }
 
+export interface SkillWorkRef {
+  label: string;
+  slug: string;
+  note?: string;
+}
+
 export interface Skill {
   area: string;
   items: SkillItem[];
-  /** Deskripsi tambahan di bawah daftar teknologi. */
+  /** Ringkasan singkat penerapan teknologi. */
   tools?: string;
-  /** Contoh yang hubungannya terdokumentasi (repo atau sertifikat). Kosong = tidak ditampilkan. */
-  example: string;
+  /** Karya terkait yang menunjukkan pemakaiannya secara nyata. */
+  works: SkillWorkRef[];
 }
 
 export const skills: Skill[] = [
   {
-    area: 'Frontend',
+    area: 'Antarmuka Web',
     items: [
       { id: 'react', label: 'React 19' },
       { id: 'nextjs', label: 'Next.js 16' },
       { id: 'vite', label: 'Vite' },
-      { id: 'react-router', label: 'React Router' },
       { id: 'tailwind', label: 'Tailwind CSS' },
     ],
-    example: 'Situs SMK Telkom (React, Vite, React Router), Lensa dan SAGARA (Next.js, Tailwind)',
+    works: [
+      { label: 'SMK Telkom Purwokerto', slug: 'smk-telkom-purwokerto', note: 'React, Vite' },
+      { label: 'SAGARA', slug: 'sagara', note: 'Next.js, Tailwind' },
+      { label: 'Lensa', slug: 'lensa', note: 'Next.js, Tailwind' },
+    ],
   },
   {
-    area: 'Bahasa',
+    area: 'Bahasa & Data',
     items: [
       { id: 'typescript', label: 'TypeScript' },
       { id: 'javascript', label: 'JavaScript' },
-      { id: 'html', label: 'HTML' },
-      { id: 'css', label: 'CSS' },
-      { id: 'sql', label: 'SQL' },
-    ],
-    example: 'TypeScript di HyTrack, Lensa, dan SAGARA',
-  },
-  {
-    area: 'Backend',
-    items: [
       { id: 'supabase', label: 'Supabase' },
       { id: 'postgresql', label: 'PostgreSQL' },
     ],
-    tools: 'Migrasi skema, autentikasi, penyimpanan, Edge Functions; Laravel',
-    example: 'Supabase di situs SMK Telkom dan Lensa; Laravel di HyTrack',
+    tools: 'HTML/CSS semantik, skema data, autentikasi, serta Laravel + Inertia.',
+    works: [
+      { label: 'HyTrack', slug: 'hytrack', note: 'TypeScript, Laravel' },
+      { label: 'SMK Telkom Purwokerto', slug: 'smk-telkom-purwokerto', note: 'Supabase' },
+      { label: 'Lensa', slug: 'lensa', note: 'TypeScript, Supabase' },
+    ],
   },
   {
-    area: 'AI',
+    area: 'Integrasi AI',
     items: [{ id: 'llm-apis', label: 'LLM APIs' }],
-    tools: 'API model bahasa, cadangan penyedia, dan pembatas biaya sebagai edge function',
-    example: 'Asisten STELA di situs SMK Telkom; AI Text Summarizer (Groq)',
+    tools: 'Asisten tanya jawab, pemilih jurusan, cadangan penyedia, dan pembatas biaya.',
+    works: [
+      { label: 'SMK Telkom Purwokerto', slug: 'smk-telkom-purwokerto', note: 'STELA & NextTel' },
+      { label: 'AI Text Summarizer', slug: 'ai-text-summarizer', note: 'Groq API' },
+    ],
   },
   {
-    area: 'Desain',
-    items: [{ id: 'figma', label: 'Figma' }],
-    tools: 'UI/UX, design system, state komponen, motion, penyuntingan video',
-    example: 'School Tour dibangun dari Figma tim; finalis UI/UX Sevent 9.0',
-  },
-  {
-    area: 'Perkakas',
+    area: 'Desain & Pengujian',
     items: [
+      { id: 'figma', label: 'Figma' },
       { id: 'git', label: 'Git' },
       { id: 'nodejs', label: 'Node.js' },
-      { id: 'vite', label: 'Vite' },
-      { id: 'eslint', label: 'ESLint' },
     ],
-    example: 'Plugin dev-server Vite untuk STELA di situs SMK Telkom',
+    tools: 'Translasi Figma ke kode, navigasi keyboard/sentuh, dan uji browser lintas viewport.',
+    works: [
+      { label: 'SMK Telkom Purwokerto', slug: 'smk-telkom-purwokerto', note: 'School Tour' },
+      { label: 'SAGARA', slug: 'sagara', note: 'Playwright QA' },
+    ],
   },
 ];
 

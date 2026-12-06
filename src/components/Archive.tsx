@@ -2,7 +2,7 @@ import { archive, slug, type Project } from '../content';
 import { projectPath } from '../seo';
 import SpotlightCard from './SpotlightCard/SpotlightCard';
 
-/** Arsip karya: kartu ringkas SpotlightCard di bawah proyek unggulan; informasi lengkap lewat "Buka detail". */
+/** Arsip karya: kartu ringkas di bawah proyek unggulan; informasi lengkap lewat "Buka detail". */
 export default function Archive({ onOpen }: { onOpen: (project: Project, trigger?: HTMLElement | null) => void }) {
   return (
     <section className="archive" aria-labelledby="archive-title">
@@ -10,7 +10,7 @@ export default function Archive({ onOpen }: { onOpen: (project: Project, trigger
         <h3 id="archive-title" className="eyebrow">
           Arsip karya
         </h3>
-        <span className="archive__count">Eksperimen &amp; proyek eksplorasi</span>
+        <span className="archive__count">Eksperimen dan proyek eksplorasi</span>
       </div>
       <ul className="archive__list">
         {archive.map(p => {
@@ -72,11 +72,9 @@ export default function Archive({ onOpen }: { onOpen: (project: Project, trigger
                   </p>
                   <p className="archive__summary">{p.summary}</p>
                   {p.tags && (
-                    <ul className="work-tags work-tags--compact" aria-label={`Teknologi ${p.title}`}>
-                      {p.tags.map(tag => (
-                        <li key={tag}>{tag}</li>
-                      ))}
-                    </ul>
+                    <p className="work-stack work-stack--compact" aria-label={`Teknologi ${p.title}`}>
+                      {p.tags.join(' · ')}
+                    </p>
                   )}
                   <a
                     href={projectPath(p)}
