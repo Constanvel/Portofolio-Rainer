@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import Stepper, { Step } from './components/Stepper/Stepper';
-import Work from './components/Work';
+import Work, { captureOrigin, DetailDialog, type OriginSnapshot } from './components/Work';
 import Closing from './components/Closing';
 import ContactIcon from './components/ContactIcon';
 import TechIcon from './components/TechIcon';
@@ -9,7 +9,7 @@ import Monogram from './components/Monogram';
 import { preloadCarousel } from './components/CircularCarousel/CircularCarousel';
 import { WaveField, useFitName } from './components/Waves';
 import Trail from './components/Trail';
-import { achievements, contacts, identity, isValidLink, learning, projects, services, skills, slug } from './content';
+import { achievements, contacts, identity, isValidLink, learning, projects, services, skills, slug, type Project } from './content';
 import { useCovers } from './covers';
 import { useCertRoute, useDetailRoute } from './detail';
 import { lenis, useAnchorLinks, useMediaQuery, useReducedMotion, useSmoothScroll } from './motion';
@@ -42,18 +42,26 @@ export default function App() {
   const route = useDetailRoute();
   const certRoute = useCertRoute();
   const featured = route.detail ? projects.indexOf(route.detail) : -1;
-  const [tab, setTab] = useState(route.detail ? KARYA : certRoute.active ? TENTANG : 0);
+  const featuredWork = projects[0];
+  const [tab, setTab] = useState(
+    route.detail ? (route.fromTab === 0 ? 0 : KARYA) : certRoute.active ? TENTANG : 0
+  );
   const [active, setActive] = useState(Math.max(featured, 0));
+  const detailOriginRef = useRef<OriginSnapshot | null>(null);
   const certReturnRef = useRef<{ scrollY: number; slug: string } | null>(null);
   const restoreCertReturnRef = useRef(false);
   const wasCertActive = useRef(certRoute.active);
 
-  // URL studi kasus (dibuka langsung, atau Back/Forward) selalu membawa ke tab Karya dan proyeknya.
+  // URL studi kasus: dari Profil tetap di Profil; dibuka langsung atau dari Karya membawa ke tab Karya dan proyeknya.
   useEffect(() => {
     if (!route.detail) return;
+    if (route.fromTab === 0) {
+      setTab(0);
+      return;
+    }
     setTab(KARYA);
     if (featured >= 0) setActive(featured);
-  }, [route.detail]);
+  }, [route.detail, route.fromTab, featured]);
 
   // Kembali dari preview sertifikat (tombol halaman atau Back browser) selalu memulihkan tab Tentang.
   useLayoutEffect(() => {
@@ -145,6 +153,11 @@ export default function App() {
     goTab(KARYA);
   };
 
+  const openDetail = (targetProject: Project, trigger?: HTMLElement | null) => {
+    detailOriginRef.current = captureOrigin(targetProject, trigger);
+    route.open(slug(targetProject), tab);
+  };
+
   const openCert = (href: string) => {
     document.body.style.minHeight = '';
     certReturnRef.current = { scrollY: window.scrollY, slug: certSlug(href) };
@@ -190,6 +203,30 @@ export default function App() {
                 <button type="button" className="cta cta--arrow profile__cta" onClick={() => openWork()}>
                   Lihat karya <span aria-hidden="true">→</span>
                 </button>
+                <a
+                  href={projectPath(featuredWork)}
+                  data-profile-preview={slug(featuredWork)}
+                  className="profile__preview cta--arrow"
+                  onClick={e => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    openDetail(featuredWork, e.currentTarget);
+                  }}
+                >
+                  <img
+                    className="profile__preview-thumb"
+                    src={featuredWork.image}
+                    alt=""
+                    data-project-thumb={slug(featuredWork)}
+                  />
+                  <span className="profile__preview-body">
+                    <span className="profile__preview-kicker">Studi kasus pilihan</span>
+                    <span className="profile__preview-title">School Tour SMK Telkom</span>
+                    <span className="profile__preview-action">
+                      Buka detail <span aria-hidden="true">→</span>
+                    </span>
+                  </span>
+                </a>
               </div>
               <div className="profile__art" aria-hidden="true">
                 <WaveField reduced={reduced} />
@@ -204,9 +241,7 @@ export default function App() {
               onActive={setActive}
               srcs={srcs}
               reduced={reduced}
-              detail={route.detail}
-              onOpen={p => route.open(slug(p))}
-              onClose={route.close}
+              onOpen={openDetail}
             />
           </Step>
 
@@ -261,21 +296,8 @@ export default function App() {
           <Step title={TABS[3]}>
             <div className="contact">
               <p className="eyebrow">Kontak</p>
-              <section className="services" aria-labelledby="services-title">
-                <h2 id="services-title" className="services__title">
-                  Yang bisa saya bantu kerjakan
-                </h2>
-                <dl className="services__list">
-                  {services.map(v => (
-                    <div key={v.name}>
-                      <dt>{v.name}</dt>
-                      <dd>{v.text}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
               <Closing />
-              <p className="contact__lead">Saya terbuka untuk kolaborasi, lomba, dan apa pun yang perlu dibangun.</p>
+              <p className="contact__lead">Punya ide proyek web atau ingin berkolaborasi untuk lomba? Kirim email, yuk.</p>
               {email || github ? (
                 <>
                   <div className="contact__actions">
@@ -309,9 +331,32 @@ export default function App() {
               ) : (
                 <p className="muted contact__empty">Detail kontak profesional sedang dilengkapi.</p>
               )}
+              <section className="services" aria-labelledby="services-title">
+                <h2 id="services-title" className="services__title">
+                  Bantuan yang saya tawarkan
+                </h2>
+                <dl className="services__list">
+                  {services.map(v => (
+                    <div key={v.name}>
+                      <dt>{v.name}</dt>
+                      <dd>{v.text}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
             </div>
           </Step>
         </Stepper>
+        )}
+        {!certRoute.active && (
+          <DetailDialog
+            project={route.detail}
+            src={route.detail ? route.detail.image || srcs?.[projects.indexOf(route.detail)] : undefined}
+            reduced={reduced}
+            originRef={detailOriginRef}
+            backLabel={route.fromTab === 0 ? 'Kembali ke profil' : 'Kembali ke karya'}
+            onClose={route.close}
+          />
         )}
       </main>
     </>

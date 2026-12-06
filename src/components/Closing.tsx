@@ -54,7 +54,7 @@ export default function Closing({ id }: { id?: string }) {
   );
 
   return (
-    <h2 id={id} className="closing">
+    <h2 id={id} className="closing" aria-label={live ? LABEL : undefined}>
       {text}
     </h2>
   );

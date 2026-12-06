@@ -7,9 +7,10 @@ import { projectPath } from '../seo';
 
 export const pad = (n: number) => String(n).padStart(2, '0');
 
-interface OriginSnapshot {
+export interface OriginSnapshot {
   slug: string;
   trigger: HTMLElement | null;
+  scrollY: number;
   thumbRect: DOMRect | null;
   thumbSrc: string | null;
   thumbRadius: string;
@@ -33,6 +34,22 @@ const sameAsset = (a?: string | null, b?: string | null) => {
 
 const findThumb = (id: string) => document.querySelector<HTMLImageElement>(`img[data-project-thumb="${id}"]`);
 
+export function captureOrigin(targetProject: Project, trigger?: HTMLElement | null): OriginSnapshot {
+  const id = slug(targetProject);
+  const thumb = findThumb(id);
+  const box = thumb?.closest<HTMLElement>('.archive__thumb') ?? thumb;
+  const rect = box ? box.getBoundingClientRect() : null;
+  return {
+    slug: id,
+    trigger: trigger ?? (document.activeElement as HTMLElement | null),
+    scrollY: window.scrollY,
+    thumbRect: rect && isRectVisible(rect) ? rect : null,
+    thumbSrc: thumb?.currentSrc || thumb?.getAttribute('src') || null,
+    thumbRadius: box ? getComputedStyle(box).borderRadius : '8px',
+    thumbReady: Boolean(thumb && thumb.complete && thumb.naturalWidth > 0),
+  };
+}
+
 function ProjectLinks({ project }: { project: Project }) {
   const links = [
     { label: 'Lihat demo', href: project.demoUrl },
@@ -53,10 +70,9 @@ function ProjectLinks({ project }: { project: Project }) {
   );
 }
 
-function Case({ study }: { study: CaseStudy }) {
+function CaseTop({ project, study }: { project: Project; study: CaseStudy }) {
   return (
-    <div className="case">
-      <p className="case__lead">{study.heading}</p>
+    <div className="case case--top">
       <div className="case__shots">
         <figure className="case__desktop">
           <div className="case__frame">
@@ -67,7 +83,7 @@ function Case({ study }: { study: CaseStudy }) {
               </span>
             ))}
           </div>
-          <figcaption>Desktop</figcaption>
+          <figcaption>Desktop · {study.heading}</figcaption>
         </figure>
         <figure className="case__mobile">
           <img src={study.mobile.src} alt={study.mobile.alt} />
@@ -81,13 +97,42 @@ function Case({ study }: { study: CaseStudy }) {
           </li>
         ))}
       </ol>
+      <ProjectLinks project={project} />
+    </div>
+  );
+}
+
+function CaseDetails({ project, study }: { project: Project; study: CaseStudy }) {
+  const mobileLayout = study.layout.find(l => l.screen.toLowerCase() === 'ponsel');
+  const desktopLayout = study.layout.find(l => l.screen.toLowerCase() !== 'ponsel');
+  return (
+    <div className="case case--details">
+      {mobileLayout && (
+        <section className="case__highlight" aria-labelledby="case-decision-title">
+          <p id="case-decision-title" className="label">
+            Keputusan antarmuka · Kontrol navigasi peta di ponsel
+          </p>
+          <p className="case__highlight-text">{mobileLayout.text}</p>
+          {desktopLayout && (
+            <p className="case__highlight-note">
+              <strong>Bandingkan dengan desktop:</strong> {desktopLayout.text}
+            </p>
+          )}
+        </section>
+      )}
       <dl className="case__facts">
         <div>
           <dt>Kebutuhan pengguna</dt>
           <dd>{study.need}</dd>
         </div>
         <div>
-          <dt>Yang saya kerjakan</dt>
+          <dt>Desain Figma &amp; hasil tim</dt>
+          <dd>
+            {study.team} {project.team}
+          </dd>
+        </div>
+        <div className="case__facts-full">
+          <dt>Rincian teknis (Pointer Events, keyboard &amp; slider)</dt>
           <dd>
             <ul>
               {study.mine.map(m => (
@@ -96,17 +141,25 @@ function Case({ study }: { study: CaseStudy }) {
             </ul>
           </dd>
         </div>
-        <div>
-          <dt>Hasil tim</dt>
-          <dd>{study.team}</dd>
-        </div>
-        {study.layout.map(l => (
-          <div key={l.screen}>
-            <dt>Layout · {l.screen}</dt>
-            <dd>{l.text}</dd>
-          </div>
-        ))}
       </dl>
+      {project.summary && (
+        <p className="detail__lead">
+          <strong>Konteks situs ({project.period}):</strong> {project.summary}
+        </p>
+      )}
+      {project.points && (
+        <ul className="detail__points">
+          {project.points.map(p => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      )}
+      {project.extra && (
+        <figure className="detail__extra">
+          <img className="detail__img" src={project.extra.src} alt={project.extra.alt} loading="lazy" />
+          <figcaption>{project.extra.caption}</figcaption>
+        </figure>
+      )}
       <p className="case__source">
         Sumber:{' '}
         <a href={study.source.href} target="_blank" rel="noopener noreferrer">
@@ -118,17 +171,19 @@ function Case({ study }: { study: CaseStudy }) {
   );
 }
 
-function DetailDialog({
+export function DetailDialog({
   project,
   src,
   reduced,
   originRef,
+  backLabel = 'Kembali ke karya',
   onClose,
 }: {
   project: Project | null;
   src?: string;
   reduced: boolean;
   originRef: MutableRefObject<OriginSnapshot | null>;
+  backLabel?: string;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -160,7 +215,16 @@ function DetailDialog({
 
   const restoreFocus = (closedProject: Project) => {
     const id = slug(closedProject);
-    const trigger = originRef.current?.slug === id ? originRef.current.trigger : null;
+    const origin = originRef.current?.slug === id ? originRef.current : null;
+    if (origin && Number.isFinite(origin.scrollY)) {
+      if (lenis) {
+        lenis.resize();
+        lenis.scrollTo(origin.scrollY, { immediate: true });
+      } else {
+        window.scrollTo(0, origin.scrollY);
+      }
+    }
+    const trigger = origin?.trigger;
     const target = trigger?.isConnected ? trigger : document.querySelector<HTMLElement>(`[data-project-cta="${id}"]`);
     target?.focus({ preventScroll: true });
   };
@@ -389,24 +453,28 @@ function DetailDialog({
       {activeProject && (
         <div ref={innerRef} className="detail__inner">
           <button className="detail__close" type="button" onClick={requestClose}>
-            Kembali ke karya <span aria-hidden="true">×</span>
+            {backLabel} <span aria-hidden="true">×</span>
           </button>
           <h3 id="detail-title" className="detail__title">
             {activeProject.title}
           </h3>
-          {activeProject.summary && <p className="detail__lead">{activeProject.summary}</p>}
-          {activeProject.purpose && (
-            <p className="detail__lead">
-              <strong>Tujuan:</strong> {activeProject.purpose}
-            </p>
-          )}
-          <p className="detail__lead">
-            <strong>Periode:</strong> {activeProject.period}
-          </p>
           {activeProject.caseStudy ? (
-            <Case study={activeProject.caseStudy} />
+            <>
+              <p className="detail__contribution">{activeProject.contribution}</p>
+              <CaseTop project={activeProject} study={activeProject.caseStudy} />
+              <CaseDetails project={activeProject} study={activeProject.caseStudy} />
+            </>
           ) : (
             <>
+              {activeProject.summary && <p className="detail__lead">{activeProject.summary}</p>}
+              {activeProject.purpose && (
+                <p className="detail__lead">
+                  <strong>Tujuan:</strong> {activeProject.purpose}
+                </p>
+              )}
+              <p className="detail__lead">
+                <strong>Periode:</strong> {activeProject.period}
+              </p>
               <div className="detail__shots">
                 {src && (
                   <img className="detail__img" src={src} alt={activeProject.alt || `Tampilan ${activeProject.title}`} />
@@ -422,23 +490,23 @@ function DetailDialog({
               <p>
                 <strong>Kontribusi saya:</strong> {activeProject.contribution}
               </p>
+              {activeProject.points && (
+                <ul className="detail__points">
+                  {activeProject.points.map(p => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              )}
+              {activeProject.extra && (
+                <figure className="detail__extra">
+                  <img className="detail__img" src={activeProject.extra.src} alt={activeProject.extra.alt} loading="lazy" />
+                  <figcaption>{activeProject.extra.caption}</figcaption>
+                </figure>
+              )}
+              <p className="muted">{activeProject.team}</p>
+              <ProjectLinks project={activeProject} />
             </>
           )}
-          {activeProject.points && (
-            <ul className="detail__points">
-              {activeProject.points.map(p => (
-                <li key={p}>{p}</li>
-              ))}
-            </ul>
-          )}
-          {activeProject.extra && (
-            <figure className="detail__extra">
-              <img className="detail__img" src={activeProject.extra.src} alt={activeProject.extra.alt} loading="lazy" />
-              <figcaption>{activeProject.extra.caption}</figcaption>
-            </figure>
-          )}
-          <p className="muted">{activeProject.team}</p>
-          <ProjectLinks project={activeProject} />
         </div>
       )}
     </dialog>
@@ -454,20 +522,17 @@ export default function Work({
   onActive,
   srcs,
   reduced,
-  detail,
   onOpen,
-  onClose,
 }: {
   active: number;
   onActive: (index: number) => void;
   srcs: string[] | null;
   reduced: boolean;
-  detail: Project | null;
-  onOpen: (project: Project) => void;
-  onClose: () => void;
+  onOpen: (project: Project, trigger?: HTMLElement | null) => void;
 }) {
   const carousel = useRef<CircularCarouselHandle>(null);
-  const originRef = useRef<OriginSnapshot | null>(null);
+  const indexRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const shown = useRef(active); // indeks yang sedang di depan carousel
   const phone = useMediaQuery('(max-width: 640px)');
   const staticStage = phone || reduced;
@@ -475,19 +540,16 @@ export default function Work({
   const alt = (p: Project) => p.alt || `Sampul ${p.title}`;
   const step = (d: number) => onActive((active + d + projects.length) % projects.length);
 
-  const handleOpen = (targetProject: Project, trigger?: HTMLElement | null) => {
-    const id = slug(targetProject);
-    const thumb = findThumb(id);
-    const rect = thumb ? thumb.getBoundingClientRect() : null;
-    originRef.current = {
-      slug: id,
-      trigger: trigger ?? (document.activeElement as HTMLElement | null),
-      thumbRect: rect && isRectVisible(rect) ? rect : null,
-      thumbSrc: thumb?.currentSrc || thumb?.getAttribute('src') || null,
-      thumbRadius: thumb ? getComputedStyle(thumb).borderRadius : '8px',
-      thumbReady: Boolean(thumb && thumb.complete && thumb.naturalWidth > 0),
-    };
-    onOpen(targetProject);
+  const handleIndexKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, i: number) => {
+    let next: number | null = null;
+    if (e.key === 'ArrowRight') next = (i + 1) % projects.length;
+    else if (e.key === 'ArrowLeft') next = (i - 1 + projects.length) % projects.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = projects.length - 1;
+    if (next === null) return;
+    e.preventDefault();
+    onActive(next);
+    indexRefs.current[next]?.focus();
   };
 
   // Pilihan dari luar (pintasan, panah) memutar carousel; perubahan dari carousel sendiri tidak dipantulkan balik.
@@ -504,12 +566,31 @@ export default function Work({
       <div className="stage">
         {srcs &&
           (staticStage ? (
-            <figure className="preview">
+            <figure
+              className="preview"
+              onPointerDown={e => {
+                swipeStart.current = { x: e.clientX, y: e.clientY };
+              }}
+              onPointerUp={e => {
+                const start = swipeStart.current;
+                swipeStart.current = null;
+                if (!start) return;
+                const dx = e.clientX - start.x;
+                const dy = e.clientY - start.y;
+                if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                  step(dx < 0 ? 1 : -1);
+                }
+              }}
+              onPointerCancel={() => {
+                swipeStart.current = null;
+              }}
+            >
               <img
                 key={active}
                 data-project-thumb={slug(project)}
                 src={srcs[active]}
                 alt={alt(project)}
+                draggable={false}
                 style={{ objectPosition: project.focus }}
               />
             </figure>
@@ -536,10 +617,30 @@ export default function Work({
                 shown.current = i;
                 onActive(i);
               }}
-              onItemClick={(_, i) => i === active && handleOpen(projects[i], null)}
+              onItemClick={(_, i) => i === active && onOpen(projects[i], null)}
             />
           ))}
       </div>
+
+      <nav className="work__index" aria-label="Pilih proyek">
+        {projects.map((p, i) => (
+          <button
+            key={p.title}
+            ref={el => {
+              indexRefs.current[i] = el;
+            }}
+            type="button"
+            className="work__index-item"
+            aria-pressed={i === active}
+            data-active={i === active || undefined}
+            onClick={() => onActive(i)}
+            onKeyDown={e => handleIndexKeyDown(e, i)}
+          >
+            <span className="work__index-num">{pad(i + 1)}</span>
+            <span>{p.indexLabel || p.shortTitle || p.title}</span>
+          </button>
+        ))}
+      </nav>
 
       <div className="work__caption">
         {/* Semua keterangan ditumpuk di satu sel: tinggi tetap, ganti proyek cukup crossfade. */}
@@ -574,7 +675,7 @@ export default function Work({
               onClick={e => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
                 e.preventDefault();
-                handleOpen(project, e.currentTarget);
+                onOpen(project, e.currentTarget);
               }}
             >
               Buka detail <span aria-hidden="true">→</span>
@@ -592,15 +693,7 @@ export default function Work({
         </div>
       </div>
 
-      <Archive onOpen={handleOpen} />
-
-      <DetailDialog
-        project={detail}
-        src={detail ? detail.image || srcs?.[projects.indexOf(detail)] : undefined}
-        reduced={reduced}
-        originRef={originRef}
-        onClose={onClose}
-      />
+      <Archive onOpen={onOpen} />
     </div>
   );
 }

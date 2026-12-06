@@ -40,8 +40,14 @@ const certFromUrl = (): CertRouteState => {
 /** Studi kasus yang terbuka = URL (/karya/<slug>), jadi tombol Back browser menutupnya dan tautan langsung bekerja. */
 export function useDetailRoute() {
   const [detail, setDetail] = useState(fromUrl);
+  const [fromTab, setFromTab] = useState<number | null>(() =>
+    typeof history.state?.fromTab === 'number' ? history.state.fromTab : null
+  );
   useEffect(() => {
-    const sync = () => setDetail(fromUrl());
+    const sync = () => {
+      setDetail(fromUrl());
+      setFromTab(typeof history.state?.fromTab === 'number' ? history.state.fromTab : null);
+    };
     window.addEventListener('popstate', sync);
     window.addEventListener('hashchange', sync);
     return () => {
@@ -51,17 +57,22 @@ export function useDetailRoute() {
   }, []);
   return {
     detail,
-    open(id: string) {
+    fromTab,
+    open(id: string, originTab?: number) {
       const target = projectPath(id);
       if (location.pathname !== target) {
-        history.pushState({ detail: true }, '', target);
+        history.pushState({ detail: true, fromTab: originTab }, '', target);
       }
+      setFromTab(typeof originTab === 'number' ? originTab : null);
       setDetail(findBySlug(id));
     },
     close() {
       if (history.state?.detail) history.back();
-      else history.replaceState(null, '', '/');
-      setDetail(null);
+      else {
+        history.replaceState(null, '', '/');
+        setFromTab(null);
+        setDetail(null);
+      }
     },
   };
 }

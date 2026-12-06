@@ -13,7 +13,22 @@ export default function Archive({ onOpen }: { onOpen: (project: Project, trigger
           const id = slug(p);
           return (
             <li key={p.title}>
-              <img src={p.image} alt="" loading="lazy" data-project-thumb={id} />
+              <div className="archive__thumb">
+                <img
+                  src={p.image}
+                  alt=""
+                  loading="lazy"
+                  data-project-thumb={id}
+                  style={
+                    p.crop
+                      ? {
+                          transform: `scale(${p.crop.scale})`,
+                          transformOrigin: p.crop.origin,
+                        }
+                      : undefined
+                  }
+                />
+              </div>
               <div>
                 <h4 className="archive__title">{p.title}</h4>
                 <p className="archive__meta">
@@ -23,7 +38,7 @@ export default function Archive({ onOpen }: { onOpen: (project: Project, trigger
                 <a
                   href={projectPath(p)}
                   data-project-cta={id}
-                  className="cta cta--ghost cta--small cta--arrow"
+                  className="archive__link cta--arrow"
                   onClick={e => {
                     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
                     e.preventDefault();

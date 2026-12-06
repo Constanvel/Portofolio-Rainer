@@ -11,11 +11,11 @@ export const identity = {
   role: 'Web Developer',
   /** Perkenalan di Profil, maksimal dua kalimat. */
   intro:
-    'Saya Constantine Rainer Simanjuntak, siswa PPLG di SMK Telkom Purwokerto. Saya membangun aplikasi web dan perkakas AI dari awal sampai rilis, dengan perhatian pada tata letak dan interaksi.',
+    'Saya Constantine Rainer Simanjuntak, siswa PPLG di SMK Telkom Purwokerto. Saya membuat aplikasi web dan alat berbasis AI. Saya senang merapikan tampilan dan alur supaya aplikasinya mudah dipakai.',
   quote: 'Jangan lelah untuk memperbaiki diri',
   /** Bio di Tentang. */
   about:
-    'Saya membangun untuk web dengan React, Tailwind, dan Node: platform baca dan esai, komunitas seni, situs sekolah saya, juga perkakas AI di atas model bahasa.',
+    'Saya membuat beragam produk web—mulai dari platform esai, komunitas seni, situs sekolah, hingga alat peringkas teks.',
 };
 
 export interface Shot {
@@ -48,12 +48,16 @@ export interface Project {
   title: string;
   /** Label ringkas untuk pintasan. Kosong = memakai title. */
   shortTitle?: string;
+  /** Label ringkas untuk indeks proyek di tab Karya. */
+  indexLabel?: string;
   /** Screenshot di /public. Kosong = sampul tipografis. */
   image: string;
   /** Screenshot ponsel opsional untuk panel detail. */
   mobileImage?: string;
   /** Crop screenshot (CSS object-position). */
   focus?: string;
+  /** Crop pembesaran untuk thumbnail arsip agar fungsi produk terlihat jelas. */
+  crop?: { scale: number; origin: string };
   alt?: string;
   /** Satu kalimat: apa produknya. */
   summary: string;
@@ -78,9 +82,10 @@ export const projects: Project[] = [
   {
     title: 'Website SMK Telkom Purwokerto',
     shortTitle: 'SMK Telkom Purwokerto',
+    indexLabel: 'SMK Telkom',
     image: '/works/smk-school-tour.webp',
     alt: 'School Tour SMK Telkom Purwokerto: peta kampus isometrik dengan label gedung, tombol arah, dan slider geser.',
-    summary: 'Situs resmi sekolah untuk SPMB, jurusan, bursa kerja, pengumuman, dan fasilitas, dengan dua asisten AI.',
+    summary: 'Jelajahi info SPMB, jurusan, bursa kerja, fasilitas sekolah, dan dua asisten AI dalam satu situs resmi.',
     period: 'Jul–Des 2026',
     points: [
       'SPMB (sebelumnya PPDB) dan informasi jurusan',
@@ -93,7 +98,8 @@ export const projects: Project[] = [
       alt: 'Beranda SMK Telkom Purwokerto: judul “Bangun Masa Depanmu Bersama Teknologi” dan pintasan PPDB, Jurusan, BKK, STELA AI, NextTel AI.',
       caption: 'Beranda, versi saat pendaftaran masih bernama PPDB',
     },
-    contribution: 'Saya membangun School Tour, peta kampus interaktif di halaman Fasilitas, dari desain Figma tim.',
+    contribution:
+      'Sebagai frontend developer, saya menulis hampir seluruh kode frontend website SMK Telkom Purwokerto. Salah satu fitur yang saya kerjakan adalah School Tour, dan peta kampus interaktif',
     team: 'Dikerjakan bersama tim Flexbox (4 kontributor); saya menulis 820 dari 1.043 commit.',
     demoUrl: 'https://smk-telkom-purwokerto.vercel.app/fasilitas',
     repoUrl: 'https://github.com/flexbox-studiocode/smk-telkom-purwokerto',
@@ -129,12 +135,13 @@ export const projects: Project[] = [
   },
   {
     title: 'HyTrack',
+    indexLabel: 'HyTrack',
     image: '/works/hytrack-antrean.webp',
     mobileImage: '/works/hytrack-antrean-mobile.webp',
     alt: 'Tiket kunjungan HyTrack (mode prototipe, data contoh): nomor antrean B-014, poliklinik, dokter, dan batas berangkat serta check-in.',
-    summary: 'Aplikasi antrean rawat jalan: pasien memilih poliklinik dan dokter, lalu memantau tiket sampai check-in.',
+    summary: 'Pilih poliklinik dan dokter, lalu pantau tiket antrean rawat jalan Anda hingga check-in.',
     period: 'Nov–Des 2026',
-    contribution: 'Saya kontributor utama repo HyTrack (Laravel, Inertia, React): 117 dari 138 commit.',
+    contribution: 'Saya menjadi kontributor utama repo HyTrack (Laravel, Inertia, React) dengan 117 dari 138 commit.',
     team: 'Dikerjakan berdua.',
     demoUrl: 'https://hytrack-laravel.vercel.app',
     repoUrl: 'https://github.com/Constanvel/backoffice--Hytrack',
@@ -142,12 +149,13 @@ export const projects: Project[] = [
   {
     title: 'SAGARA Rumah Sunat Modern',
     shortTitle: 'SAGARA',
+    indexLabel: 'SAGARA',
     image: '/works/sagara.webp',
     mobileImage: '/works/sagara-mobile.webp',
     alt: 'Beranda SAGARA: judul “Langkah berani si jagoan, dimulai di sini.”, tombol Daftar Khitan dan Lihat Paket, serta galeri foto.',
-    summary: 'Website layanan khitan di Banteran, Sumbang, yang menenangkan keluarga dan mengarahkan mereka berkonsultasi lewat WhatsApp.',
+    summary: 'Pelajari layanan khitan modern di Banteran, Sumbang, dan langsung konsultasi lewat WhatsApp.',
     period: 'Okt–Nov 2026',
-    contribution: 'Saya membangun website ini hampir seorang diri: 67 dari 69 commit di repo Sagara.',
+    contribution: 'Saya membuat website ini hampir seorang diri, menulis 67 dari 69 commit di repo Sagara.',
     team: 'Proyek klien tim Flexbox.',
     demoUrl: 'https://sagara-vert.vercel.app/',
     repoUrl: 'https://github.com/Constanvel/Sagara',
@@ -159,8 +167,9 @@ export const archive: Project[] = [
   {
     title: 'Lensa',
     image: '/experiments/lensa.webp',
+    crop: { scale: 1.85, origin: '50% 88%' },
     alt: 'Lensa: state error yang ditulis — “Something failed on our end”, dengan navigasi Read, Write, Account.',
-    summary: 'Tempat membaca dan menulis tentang karakter dan karya, dibaca lewat enam lensa.',
+    summary: 'Baca dan tulis esai tentang karakter dan karya dari enam sudut pandang.',
     purpose: 'Setiap esai diarsipkan pada karakter dan karya yang dibahasnya, jadi tulisan punya tempat tinggal dan jalan untuk ditemukan.',
     period: 'Agu–Okt 2026',
     team: 'Dikerjakan sendiri',
@@ -177,8 +186,9 @@ export const archive: Project[] = [
   {
     title: 'Artvault',
     image: '/experiments/artvault.webp',
+    crop: { scale: 1.45, origin: '54% 62%' },
     alt: 'Artvault: halaman Discovery dengan karya pilihan, kategori, dan karya terbaru.',
-    summary: 'Komunitas seni dengan unggahan, penemuan, peringkat, komisi, dan lomba.',
+    summary: 'Unggah karya seni, buka komisi, ikuti lomba, atau temukan karya perupa lain di komunitas ini.',
     purpose: 'Tempat perupa menerbitkan karya dan ditemukan: karya masuk ke feed, diberi peringkat, lalu bisa dikomisikan atau diikutkan lomba.',
     period: 'Agu 2026',
     team: 'Dikerjakan sendiri',
@@ -195,8 +205,9 @@ export const archive: Project[] = [
   {
     title: 'Uang Jajan Tracker',
     image: '/experiments/uang-jajan-tracker.webp',
+    crop: { scale: 2.2, origin: '50% 34%' },
     alt: 'Uang Jajan Tracker di ponsel: lembar Tambah Transaksi dengan pilihan pengeluaran atau pemasukan, nominal, kategori, dan keterangan.',
-    summary: 'Pelacak uang jajan di ponsel untuk mencatat uang masuk dan keluar per kategori.',
+    summary: 'Catat uang masuk dan keluar per kategori langsung dari ponsel Anda.',
     purpose: 'Menambah transaksi cukup lewat satu lembar: masuk atau keluar, nominal, kategori, dan catatan bila perlu.',
     period: 'Mei–Jun 2026',
     team: 'Tim berempat',
@@ -212,8 +223,9 @@ export const archive: Project[] = [
   {
     title: 'AI Text Summarizer',
     image: '/experiments/ai-text-summarizer.webp',
+    crop: { scale: 1.38, origin: '50% 48%' },
     alt: 'AI Text Summarizer: kolom teks asli, pilihan panjang ringkasan Singkat, Sedang, Panjang, dan tombol Ringkas.',
-    summary: 'Teks panjang masuk, ringkasan keluar dalam tiga pilihan panjang.',
+    summary: 'Tempel teks panjang untuk mendapatkan ringkasan singkat, sedang, atau panjang dalam hitungan detik.',
     purpose: 'Membantu mendapatkan versi pendek dari teks panjang cukup dengan menempelkannya.',
     period: 'Agu 2026',
     team: 'Dikerjakan sendiri',
