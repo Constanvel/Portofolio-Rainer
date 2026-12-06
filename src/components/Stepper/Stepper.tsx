@@ -333,7 +333,7 @@ export default function Stepper({
       ) : entry.props.icon ? (
         <span className="stepper__glyph">{entry.props.icon}</span>
       ) : (
-        number
+        String(number).padStart(2, '0')
       )}
     </span>
   );

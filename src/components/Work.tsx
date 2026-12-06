@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
-import CircularCarousel, { type CircularCarouselHandle } from './CircularCarousel/CircularCarousel';
 import Archive from './Archive';
+import SpotlightCard from './SpotlightCard/SpotlightCard';
+import FadeContent from './FadeContent/FadeContent';
 import { isValidLink, projects, slug, type CaseStudy, type Project } from '../content';
-import { lenis, useMediaQuery } from '../motion';
+import { lenis } from '../motion';
 import { projectPath } from '../seo';
 
 export const pad = (n: number) => String(n).padStart(2, '0');
@@ -37,7 +38,7 @@ const findThumb = (id: string) => document.querySelector<HTMLImageElement>(`img[
 export function captureOrigin(targetProject: Project, trigger?: HTMLElement | null): OriginSnapshot {
   const id = slug(targetProject);
   const thumb = findThumb(id);
-  const box = thumb?.closest<HTMLElement>('.archive__thumb') ?? thumb;
+  const box = thumb?.closest<HTMLElement>('.archive__thumb, .work-bezel__media, .showcase__media') ?? thumb;
   const rect = box ? box.getBoundingClientRect() : null;
   return {
     slug: id,
@@ -445,7 +446,6 @@ export function DetailDialog({
         e.preventDefault();
         requestClose();
       }}
-      // Cadangan bila browser menutup sendiri; event close yang telat saat dialog sudah dibuka lagi diabaikan.
       onClose={() => project && !closing && !ref.current?.open && onClose()}
       onClick={e => e.target === e.currentTarget && requestClose()}
     >
@@ -514,8 +514,8 @@ export function DetailDialog({
 }
 
 /**
- * Tab Karya: carousel + keterangan sebagai satu komposisi, lalu arsip karya.
- * `active` dan `detail` dimiliki App, jadi pintasan, kartu, panah, keterangan, dan URL membaca state yang sama.
+ * Tab Karya: 1 kartu studi kasus utama + grid 2 kartu proyek unggulan (SpotlightCard),
+ * diikuti Arsip karya dengan ritme masuk FadeContent.
  */
 export default function Work({
   active,
@@ -530,170 +530,176 @@ export default function Work({
   reduced: boolean;
   onOpen: (project: Project, trigger?: HTMLElement | null) => void;
 }) {
-  const carousel = useRef<CircularCarouselHandle>(null);
-  const indexRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const swipeStart = useRef<{ x: number; y: number } | null>(null);
-  const shown = useRef(active); // indeks yang sedang di depan carousel
-  const phone = useMediaQuery('(max-width: 640px)');
-  const staticStage = phone || reduced;
-  const project = projects[active];
-  const alt = (p: Project) => p.alt || `Sampul ${p.title}`;
-  const step = (d: number) => onActive((active + d + projects.length) % projects.length);
+  const lead = projects[0];
+  const secondary = projects.slice(1);
+  const srcFor = (p: Project, i: number) => p.image || srcs?.[i] || '';
+  const altFor = (p: Project) => p.alt || `Tampilan ${p.title}`;
 
-  const handleIndexKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, i: number) => {
-    let next: number | null = null;
-    if (e.key === 'ArrowRight') next = (i + 1) % projects.length;
-    else if (e.key === 'ArrowLeft') next = (i - 1 + projects.length) % projects.length;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = projects.length - 1;
-    if (next === null) return;
+  const handleOpen = (e: React.MouseEvent<HTMLAnchorElement>, target: Project, index: number) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
-    onActive(next);
-    indexRefs.current[next]?.focus();
+    onActive(index);
+    onOpen(target, e.currentTarget);
   };
-
-  // Pilihan dari luar (pintasan, panah) memutar carousel; perubahan dari carousel sendiri tidak dipantulkan balik.
-  useEffect(() => {
-    if (shown.current !== active) carousel.current?.goTo(active);
-    shown.current = active;
-  }, [active]);
-
-  const items = (srcs ?? []).map((src, i) => ({ src, focus: projects[i].focus, alt: alt(projects[i]), title: projects[i].title }));
 
   return (
     <div className="work">
-      <h2 className="eyebrow work__eyebrow">Karya pilihan</h2>
-      <div className="stage">
-        {srcs &&
-          (staticStage ? (
-            <figure
-              className="preview"
-              onPointerDown={e => {
-                swipeStart.current = { x: e.clientX, y: e.clientY };
-              }}
-              onPointerUp={e => {
-                const start = swipeStart.current;
-                swipeStart.current = null;
-                if (!start) return;
-                const dx = e.clientX - start.x;
-                const dy = e.clientY - start.y;
-                if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-                  step(dx < 0 ? 1 : -1);
-                }
-              }}
-              onPointerCancel={() => {
-                swipeStart.current = null;
-              }}
-            >
-              <img
-                key={active}
-                data-project-thumb={slug(project)}
-                src={srcs[active]}
-                alt={alt(project)}
-                draggable={false}
-                style={{ objectPosition: project.focus }}
-              />
-            </figure>
-          ) : (
-            <CircularCarousel
-              ref={carousel}
-              items={items}
-              initialIndex={active}
-              ariaLabel="Galeri karya. Panah kiri dan kanan untuk berpindah, Enter untuk membuka detail."
-              preset="orbit"
-              intro="none"
-              autoplay="off"
-              cardWidth={600}
-              aspectRatio={1.6}
-              gap={22}
-              tilt={-3}
-              bleed={1.35}
-              parallax={0.06}
-              stretch={0.12}
-              depthFade={0.85}
-              fadeColor="#1d1622"
-              cornerRadius={10}
-              onChange={i => {
-                shown.current = i;
-                onActive(i);
-              }}
-              onItemClick={(_, i) => i === active && onOpen(projects[i], null)}
-            />
-          ))}
+      <div className="work__headbar">
+        <h2 className="eyebrow work__eyebrow">Karya unggulan</h2>
+        <span className="work__count">{pad(projects.length)} proyek produksi</span>
       </div>
 
-      <nav className="work__index" aria-label="Pilih proyek">
-        {projects.map((p, i) => (
-          <button
-            key={p.title}
-            ref={el => {
-              indexRefs.current[i] = el;
-            }}
-            type="button"
-            className="work__index-item"
-            aria-pressed={i === active}
-            data-active={i === active || undefined}
-            onClick={() => onActive(i)}
-            onKeyDown={e => handleIndexKeyDown(e, i)}
-          >
-            <span className="work__index-num">{pad(i + 1)}</span>
-            <span>{p.indexLabel || p.shortTitle || p.title}</span>
-          </button>
-        ))}
-      </nav>
+      {/* 01: Studi kasus utama */}
+      <SpotlightCard
+        className="lead-work blueprint-frame"
+        data-highlighted={active === 0 || undefined}
+      >
+        <span className="bp-tick bp-tick--tl" aria-hidden="true" />
+        <span className="bp-tick bp-tick--tr" aria-hidden="true" />
+        <span className="bp-tick bp-tick--bl" aria-hidden="true" />
+        <span className="bp-tick bp-tick--br" aria-hidden="true" />
 
-      <div className="work__caption">
-        {/* Semua keterangan ditumpuk di satu sel: tinggi tetap, ganti proyek cukup crossfade. */}
-        <div className="work__head" aria-live="polite">
-          <p className="count">
-            {pad(active + 1)} <span aria-hidden="true">/</span>
-            <span className="sr-only"> dari </span> {pad(projects.length)}
-          </p>
-          <div className="stack">
-            {projects.map((p, i) => (
-              <div key={p.title} data-on={i === active || undefined}>
-                <h3 className="work-title">{p.title}</h3>
-                <p className="work__summary">{p.summary}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="work__body">
-          <div className="stack">
-            {projects.map((p, i) => (
-              <p key={p.title} className="work__contribution" data-on={i === active || undefined}>
-                <span className="label">Kontribusi saya</span>
-                {p.contribution}
-              </p>
-            ))}
-          </div>
-          <div className="work__actions">
+        <div className="lead-work__grid">
+          <div className="work-bezel">
+            <div className="work-bezel__bar">
+              <span className="work-bezel__coord">
+                <span className="work-bezel__num">{pad(1)}</span>
+                <span>{lead.indexLabel || lead.shortTitle || lead.title}</span>
+              </span>
+              {lead.metric && <span className="work-bezel__metric">{lead.metric}</span>}
+            </div>
             <a
-              href={projectPath(project)}
-              data-project-cta={slug(project)}
-              className="cta cta--small cta--arrow"
-              onClick={e => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                e.preventDefault();
-                onOpen(project, e.currentTarget);
-              }}
+              href={projectPath(lead)}
+              className="work-bezel__media"
+              onClick={e => handleOpen(e, lead, 0)}
             >
-              Buka detail <span aria-hidden="true">→</span>
-              <span className="sr-only"> {project.title}</span>
+              <img
+                src={srcFor(lead, 0)}
+                alt={altFor(lead)}
+                data-project-thumb={slug(lead)}
+                style={lead.focus ? { objectPosition: lead.focus } : undefined}
+              />
             </a>
-            <div className="work__controls">
-              <button type="button" className="round-button" onClick={() => step(-1)} aria-label="Proyek sebelumnya">
-                <span aria-hidden="true">←</span>
-              </button>
-              <button type="button" className="round-button" onClick={() => step(1)} aria-label="Proyek berikutnya">
-                <span aria-hidden="true">→</span>
-              </button>
+          </div>
+
+          <div className="lead-work__body">
+            <div className="lead-work__top">
+              <p className="lead-work__kicker">
+                <span>{pad(1)}</span> · Studi kasus utama · {lead.period}
+              </p>
+              <h3 className="work-title">{lead.title}</h3>
+              <p className="work__summary">{lead.summary}</p>
+            </div>
+
+            <div className="work__contribution">
+              <span className="label">Kontribusi saya</span>
+              <p>{lead.contribution}</p>
+            </div>
+
+            {lead.tags && (
+              <ul className="work-tags" aria-label="Teknologi utama">
+                {lead.tags.map(tag => (
+                  <li key={tag}>{tag}</li>
+                ))}
+              </ul>
+            )}
+
+            <div className="lead-work__actions">
+              <a
+                href={projectPath(lead)}
+                data-project-cta={slug(lead)}
+                className="cta cta--small cta--arrow"
+                onClick={e => handleOpen(e, lead, 0)}
+              >
+                Buka studi kasus <span aria-hidden="true">→</span>
+                <span className="sr-only"> {lead.title}</span>
+              </a>
+              {isValidLink(lead.demoUrl) && (
+                <a className="work-ext" href={lead.demoUrl} target="_blank" rel="noopener noreferrer">
+                  Lihat demo <span aria-hidden="true">↗</span>
+                  <span className="sr-only"> {lead.title} (tab baru)</span>
+                </a>
+              )}
             </div>
           </div>
         </div>
+      </SpotlightCard>
+
+      {/* 02 & 03: Proyek unggulan lainnya langsung terlihat utuh */}
+      <div className="work-grid">
+        {secondary.map((p, idx) => {
+          const index = idx + 1;
+          const id = slug(p);
+          return (
+            <SpotlightCard
+              key={p.title}
+              className="work-card"
+              data-highlighted={active === index || undefined}
+            >
+              <div className="work-bezel">
+                <div className="work-bezel__bar">
+                  <span className="work-bezel__coord">
+                    <span className="work-bezel__num">{pad(index + 1)}</span>
+                    <span>{p.indexLabel || p.shortTitle || p.title}</span>
+                  </span>
+                  {p.metric && <span className="work-bezel__metric">{p.metric}</span>}
+                </div>
+                <a
+                  href={projectPath(p)}
+                  className="work-bezel__media"
+                  onClick={e => handleOpen(e, p, index)}
+                >
+                  <img
+                    src={srcFor(p, index)}
+                    alt={altFor(p)}
+                    data-project-thumb={id}
+                    style={p.focus ? { objectPosition: p.focus } : undefined}
+                  />
+                </a>
+              </div>
+
+              <div className="work-card__body">
+                <div className="work-card__head">
+                  <h3 className="work-card__title">{p.title}</h3>
+                  <span className="work-card__period">{p.period}</span>
+                </div>
+                <p className="work-card__summary">{p.summary}</p>
+                <p className="work-card__contrib">{p.contribution}</p>
+
+                {p.tags && (
+                  <ul className="work-tags" aria-label={`Teknologi ${p.title}`}>
+                    {p.tags.map(tag => (
+                      <li key={tag}>{tag}</li>
+                    ))}
+                  </ul>
+                )}
+
+                <div className="work-card__actions">
+                  <a
+                    href={projectPath(p)}
+                    data-project-cta={id}
+                    className="work-card__cta cta--arrow"
+                    onClick={e => handleOpen(e, p, index)}
+                  >
+                    Buka detail <span aria-hidden="true">→</span>
+                    <span className="sr-only"> {p.title}</span>
+                  </a>
+                  {isValidLink(p.demoUrl) && (
+                    <a className="work-ext" href={p.demoUrl} target="_blank" rel="noopener noreferrer">
+                      Demo <span aria-hidden="true">↗</span>
+                      <span className="sr-only"> {p.title} (tab baru)</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+            </SpotlightCard>
+          );
+        })}
       </div>
 
-      <Archive onOpen={onOpen} />
+      <FadeContent reduced={reduced}>
+        <Archive onOpen={onOpen} />
+      </FadeContent>
     </div>
   );
 }

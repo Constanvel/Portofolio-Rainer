@@ -8,10 +8,11 @@
 export const identity = {
   name: 'Rainer',
   fullName: 'Constantine Rainer Simanjuntak',
-  role: 'Web Developer',
+  role: 'Frontend & UI/UX Developer',
+  focus: 'Aplikasi Web Interaktif & Alat Berbasis AI',
   /** Perkenalan di Profil, maksimal dua kalimat. */
   intro:
-    'Saya Constantine Rainer Simanjuntak, siswa PPLG di SMK Telkom Purwokerto. Saya membuat aplikasi web dan alat berbasis AI. Saya senang merapikan tampilan dan alur supaya aplikasinya mudah dipakai.',
+    'Siswa PPLG di SMK Telkom Purwokerto yang merancang dan membangun aplikasi web interaktif serta alat berbasis AI—dari tata letak hingga alur yang rapi dan mudah dipakai.',
   quote: 'Jangan lelah untuk memperbaiki diri',
   /** Bio di Tentang. */
   about:
@@ -58,6 +59,12 @@ export interface Project {
   focus?: string;
   /** Crop pembesaran untuk thumbnail arsip agar fungsi produk terlihat jelas. */
   crop?: { scale: number; origin: string };
+  /** Bingkai khusus untuk screenshot portrait ponsel di arsip. */
+  frame?: 'phone';
+  /** Metrik kontribusi singkat untuk kartu unggulan. */
+  metric?: string;
+  /** Label teknologi ringkas untuk kartu proyek. */
+  tags?: string[];
   alt?: string;
   /** Satu kalimat: apa produknya. */
   summary: string;
@@ -99,7 +106,9 @@ export const projects: Project[] = [
       caption: 'Beranda, versi saat pendaftaran masih bernama PPDB',
     },
     contribution:
-      'Sebagai frontend developer, saya menulis hampir seluruh kode frontend website SMK Telkom Purwokerto. Salah satu fitur yang saya kerjakan adalah School Tour, dan peta kampus interaktif',
+      'Sebagai frontend developer, saya menulis hampir seluruh kode frontend website SMK Telkom Purwokerto, termasuk fitur School Tour dan peta kampus interaktif.',
+    metric: '820 / 1.043 commit',
+    tags: ['React', 'Vite', 'Pointer Events', 'LLM'],
     team: 'Dikerjakan bersama tim Flexbox (4 kontributor); saya menulis 820 dari 1.043 commit.',
     demoUrl: 'https://smk-telkom-purwokerto.vercel.app/fasilitas',
     repoUrl: 'https://github.com/flexbox-studiocode/smk-telkom-purwokerto',
@@ -114,7 +123,7 @@ export const projects: Project[] = [
         alt: 'School Tour di ponsel: hanya pin tanpa label, slider dengan jempol besar.',
       },
       markers: [
-        { x: 59.4, y: 42.6, label: 'Hotspot gedung: pilih untuk membuka info fasilitas' },
+        { x: 59.4, y: 47.6, label: 'Hotspot gedung: pilih untuk membuka info fasilitas' },
         { x: 16.5, y: 85.6, label: 'Tombol arah: geser peta tanpa menyeret' },
         { x: 28.6, y: 85.6, label: 'Slider: posisi peta, bisa diseret atau dipakai dengan keyboard' },
       ],
@@ -142,6 +151,8 @@ export const projects: Project[] = [
     summary: 'Pilih poliklinik dan dokter, lalu pantau tiket antrean rawat jalan Anda hingga check-in.',
     period: 'Nov–Des 2026',
     contribution: 'Saya menjadi kontributor utama repo HyTrack (Laravel, Inertia, React) dengan 117 dari 138 commit.',
+    metric: '117 / 138 commit',
+    tags: ['Laravel', 'Inertia', 'React', 'TypeScript'],
     team: 'Dikerjakan berdua.',
     demoUrl: 'https://hytrack-laravel.vercel.app',
     repoUrl: 'https://github.com/Constanvel/backoffice--Hytrack',
@@ -156,6 +167,8 @@ export const projects: Project[] = [
     summary: 'Pelajari layanan khitan modern di Banteran, Sumbang, dan langsung konsultasi lewat WhatsApp.',
     period: 'Okt–Nov 2026',
     contribution: 'Saya membuat website ini hampir seorang diri, menulis 67 dari 69 commit di repo Sagara.',
+    metric: '67 / 69 commit',
+    tags: ['Next.js', 'TypeScript', 'Tailwind'],
     team: 'Proyek klien tim Flexbox.',
     demoUrl: 'https://sagara-vert.vercel.app/',
     repoUrl: 'https://github.com/Constanvel/Sagara',
@@ -167,7 +180,8 @@ export const archive: Project[] = [
   {
     title: 'Lensa',
     image: '/experiments/lensa.webp',
-    crop: { scale: 1.85, origin: '50% 88%' },
+    crop: { scale: 1.56, origin: '50% 18%' },
+    tags: ['Next.js', 'Tailwind', 'Supabase'],
     alt: 'Lensa: state error yang ditulis — “Something failed on our end”, dengan navigasi Read, Write, Account.',
     summary: 'Baca dan tulis esai tentang karakter dan karya dari enam sudut pandang.',
     purpose: 'Setiap esai diarsipkan pada karakter dan karya yang dibahasnya, jadi tulisan punya tempat tinggal dan jalan untuk ditemukan.',
@@ -186,7 +200,8 @@ export const archive: Project[] = [
   {
     title: 'Artvault',
     image: '/experiments/artvault.webp',
-    crop: { scale: 1.45, origin: '54% 62%' },
+    crop: { scale: 1.52, origin: '51% 42%' },
+    tags: ['UI/UX', 'Komunitas'],
     alt: 'Artvault: halaman Discovery dengan karya pilihan, kategori, dan karya terbaru.',
     summary: 'Unggah karya seni, buka komisi, ikuti lomba, atau temukan karya perupa lain di komunitas ini.',
     purpose: 'Tempat perupa menerbitkan karya dan ditemukan: karya masuk ke feed, diberi peringkat, lalu bisa dikomisikan atau diikutkan lomba.',
@@ -205,7 +220,9 @@ export const archive: Project[] = [
   {
     title: 'Uang Jajan Tracker',
     image: '/experiments/uang-jajan-tracker.webp',
-    crop: { scale: 2.2, origin: '50% 34%' },
+    frame: 'phone',
+    crop: { scale: 1.5, origin: '50% 45%' },
+    tags: ['Mobile UI', 'Tim'],
     alt: 'Uang Jajan Tracker di ponsel: lembar Tambah Transaksi dengan pilihan pengeluaran atau pemasukan, nominal, kategori, dan keterangan.',
     summary: 'Catat uang masuk dan keluar per kategori langsung dari ponsel Anda.',
     purpose: 'Menambah transaksi cukup lewat satu lembar: masuk atau keluar, nominal, kategori, dan catatan bila perlu.',
@@ -223,7 +240,8 @@ export const archive: Project[] = [
   {
     title: 'AI Text Summarizer',
     image: '/experiments/ai-text-summarizer.webp',
-    crop: { scale: 1.38, origin: '50% 48%' },
+    crop: { scale: 1.62, origin: '70% 44%' },
+    tags: ['Groq API', 'LLM'],
     alt: 'AI Text Summarizer: kolom teks asli, pilihan panjang ringkasan Singkat, Sedang, Panjang, dan tombol Ringkas.',
     summary: 'Tempel teks panjang untuk mendapatkan ringkasan singkat, sedang, atau panjang dalam hitungan detik.',
     purpose: 'Membantu mendapatkan versi pendek dari teks panjang cukup dengan menempelkannya.',

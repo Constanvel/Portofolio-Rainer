@@ -1,0 +1,81 @@
+.spotlight-card {
+  --spotlight-card-surface: rgba(255, 255, 255, 0.025);
+  --spotlight-card-border: var(--line, rgba(255, 255, 255, 0.1));
+  --spotlight-color: rgba(182, 216, 193, 0.13);
+  --spotlight-border: rgba(182, 216, 193, 0.44);
+  --spotlight-border-strength: 0.45;
+  --spot-x: 50%;
+  --spot-y: 50%;
+  --spot-opacity: 0;
+  position: relative;
+  border-radius: 12px;
+  border: 1px solid var(--spotlight-card-border);
+  background: var(--spotlight-card-surface);
+  overflow: hidden;
+  transition: border-color 180ms var(--ease-out, ease), background-color 180ms var(--ease-out, ease);
+}
+
+.spotlight-card__glow,
+.spotlight-card__edge {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--spot-opacity);
+}
+
+.spotlight-card__glow {
+  z-index: 0;
+  background: radial-gradient(
+    360px circle at var(--spot-x) var(--spot-y),
+    var(--spotlight-color),
+    transparent 70%
+  );
+}
+
+.spotlight-card__edge {
+  z-index: 2;
+  padding: 1px;
+  background: radial-gradient(
+    240px circle at var(--spot-x) var(--spot-y),
+    var(--spotlight-border),
+    transparent 70%
+  );
+  opacity: calc(var(--spot-opacity) * var(--spotlight-border-strength) * 2.1);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.spotlight-card__content {
+  position: relative;
+  z-index: 1;
+}
+
+/* Keyboard & fallback tanpa pointer: border celadon halus tetap menandai kartu aktif. */
+.spotlight-card:focus-within {
+  border-color: rgba(182, 216, 193, 0.45);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spotlight-card:hover {
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotlight-card__glow,
+  .spotlight-card__edge {
+    display: none;
+  }
+
+  .spotlight-card:hover,
+  .spotlight-card:focus-within {
+    border-color: rgba(182, 216, 193, 0.42);
+  }
+}

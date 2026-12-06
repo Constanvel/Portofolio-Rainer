@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import type { Project } from './content';
 
 const SCHEMES = [
-  { bg: '#191E1C', fg: '#F0F2ED', ring: '#B6D8C1' },
-  { bg: '#B6D8C1', fg: '#101413', ring: '#101413' },
-  { bg: '#2A3330', fg: '#F0F2ED', ring: '#B3BCB6' },
+  { bg: '#1D1622', fg: '#F4F1F5', ring: '#B6D8C1' },
+  { bg: '#B6D8C1', fg: '#120E16', ring: '#120E16' },
+  { bg: '#262029', fg: '#F4F1F5', ring: '#BDB3C1' },
 ];
 
 function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
