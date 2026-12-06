@@ -544,10 +544,7 @@ export default function Work({
 
   return (
     <div className="work">
-      <div className="work__headbar">
-        <h2 className="eyebrow work__eyebrow">Karya unggulan</h2>
-        <span className="work__count">{pad(projects.length)} proyek produksi</span>
-      </div>
+      <h2 className="sr-only">Karya unggulan</h2>
 
       {/* 01: Studi kasus utama */}
       <SpotlightCard

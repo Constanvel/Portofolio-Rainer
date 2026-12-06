@@ -236,10 +236,6 @@ export default function App() {
           <Step title={TABS[0]}>
             <div className="profile">
               <div className="profile__text">
-                <p className="profile__kicker">
-                  <span className="profile__dot" aria-hidden="true" />
-                  {identity.role}
-                </p>
                 <h1 ref={nameRef} className="profile__name">
                   {identity.name}.
                 </h1>
@@ -253,17 +249,6 @@ export default function App() {
                     Kontak
                   </button>
                 </div>
-                <ul className="profile__proof" aria-label="Ringkasan pencapaian">
-                  <li>
-                    <strong>820+</strong> commit web sekolah
-                  </li>
-                  <li>
-                    <strong>Finalis</strong> UI/UX Sevent 9.0
-                  </li>
-                  <li>
-                    <strong>3</strong> proyek produksi
-                  </li>
-                </ul>
               </div>
 
               <div className="profile__stage">
@@ -359,7 +344,7 @@ export default function App() {
 
           <Step title={TABS[2]}>
             <div className="about">
-              <h2 className="eyebrow">Tentang</h2>
+              <h2 className="sr-only">Tentang</h2>
               <div className="about__intro">
                 <blockquote className="about__quote">
                   <p>
@@ -411,7 +396,6 @@ export default function App() {
 
           <Step title={TABS[3]}>
             <div className="contact">
-              <p className="eyebrow">Kontak</p>
               <Closing />
               <p className="contact__lead">Punya ide proyek web atau ingin berkolaborasi untuk lomba? Kirim email, yuk.</p>
               {email || github ? (
