@@ -470,7 +470,7 @@ export default function App() {
           <HelixRibbonHero
             className="rainer-helix"
             height="100svh"
-            screens={2.2}
+            screens={2}
             showNav={false}
             showClosingGrid={false}
             headlineStyle="clean"

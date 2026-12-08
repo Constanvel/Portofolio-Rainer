@@ -430,8 +430,11 @@
 
 /* ───────── Karya Pilihan (ArcGallery WebGL Penuh Lebar + Arsip) ───────── */
 .works--arc {
+  position: relative;
+  z-index: 2;
+  margin-top: -36svh;
   scroll-margin-top: calc(var(--header-h) + 8px);
-  padding: clamp(28px, 4vh, 48px) 0 clamp(48px, 7vh, 84px);
+  padding: clamp(12px, 2vh, 24px) 0 clamp(48px, 7vh, 84px);
   border-bottom: 1px solid var(--line);
 }
 
@@ -440,7 +443,7 @@
   inset-inline: 0;
   top: 0;
   z-index: 10;
-  padding-top: clamp(20px, 3.6vh, 40px);
+  padding-top: clamp(16px, 2.8vh, 32px);
   pointer-events: none;
 }
 
@@ -1421,6 +1424,10 @@
 
 /* ───────── Reduced Motion ───────── */
 @media (prefers-reduced-motion: reduce) {
+  .works--arc {
+    margin-top: 0;
+  }
+
   html {
     scroll-behavior: auto;
   }
