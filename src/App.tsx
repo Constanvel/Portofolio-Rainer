@@ -470,8 +470,9 @@ export default function App() {
           <HelixRibbonHero
             className="rainer-helix"
             height="100svh"
-            screens={4}
+            screens={2.2}
             showNav={false}
+            showClosingGrid={false}
             headlineStyle="clean"
             greeting="Constantine Rainer"
             name="Simanjuntak"
@@ -487,9 +488,6 @@ export default function App() {
             backdrop={<GradientWave isPlaying={!reduced} className="scale-[1.16]" />}
             bottomFade
             fontHref={null}
-            onSelectProject={(project, _index, el) => {
-              if (project.slug) openDetailBySlug(project.slug, el);
-            }}
           />
         )}
 
