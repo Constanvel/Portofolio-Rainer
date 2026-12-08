@@ -56,6 +56,8 @@ export interface HelixRibbonHeroProps {
   backdrop?: React.ReactNode
   /** Add a smooth bottom fade into `background` so the backdrop blends naturally downward. */
   bottomFade?: boolean
+  /** Render the closing 6-card grid inside the hero. Set false when handing off straight to an external Works section. */
+  showClosingGrid?: boolean
   autoPlay?: boolean
   /** Google Fonts stylesheet, or null to bring your own Anton and Inter Tight. */
   fontHref?: string | null
@@ -218,6 +220,7 @@ export default function HelixRibbonHero({
   heroForeground,
   backdrop,
   bottomFade = false,
+  showClosingGrid = true,
   autoPlay = false,
   fontHref = FONT_HREF,
   showNav = true,
@@ -283,9 +286,10 @@ export default function HelixRibbonHero({
     const countEl = countRef.current
     const foot = footRef.current
     const grid = gridRef.current
-    if (!ready || !root || !stage || !content || !view || !group || !screw || !l1 || !l2 || !countEl || !foot || !grid) return
+    if (!ready || !root || !stage || !content || !view || !group || !screw || !l1 || !l2 || !countEl || !foot) return
+    if (showClosingGrid && !grid) return
     const slices = Array.from(screw.children) as HTMLDivElement[]
-    const cards = Array.from(grid.children) as HTMLDivElement[]
+    const cards = grid ? (Array.from(grid.children) as HTMLDivElement[]) : []
     const n = ribbon.length
     const S = HELIX.slices
 
@@ -435,7 +439,9 @@ export default function HelixRibbonHero({
       const calm = reduced
 
       // headline + chrome
-      const hd = headline(p)
+      const directHandoff = !showClosingGrid
+      const splitT = directHandoff ? easeInOut(seg(p, 0.1, 0.52)) : easeInOut(seg(p, PHASE.split[0], PHASE.split[1]))
+      const hd = { l1: splitT, l2: -splitT, gone: splitT >= 1 }
       const out = calm ? 1 - seg(p, PHASE.calmOut[0], PHASE.calmOut[1]) : 1
       const shift = W * 0.95
       const z = L.zHead
@@ -450,18 +456,19 @@ export default function HelixRibbonHero({
       if (port) setHead(port, calm ? 0 : hd.l1 * shift)
       setHead(l2, calm ? 0 : hd.l2 * shift)
       if (backdropEl) {
-        const bgFade = calm ? 1 - out : easeInOut(seg(p, 0.05, 0.44))
+        const bgFade = calm ? 1 - out : easeInOut(seg(p, directHandoff ? 0.08 : 0.05, directHandoff ? 0.62 : 0.44))
         backdropEl.style.opacity = String(clamp01(1 - bgFade))
       }
-      const bioT = calm ? 1 - out : seg(p, PHASE.bio[0], PHASE.bio[1])
+      const bioT = calm ? 1 - out : seg(p, 0, directHandoff ? 0.12 : PHASE.bio[1])
       foot.style.opacity = String(1 - bioT)
       foot.style.transform = "translateY(" + px(bioT * 40) + ")"
-      const cT = calm ? 1 - out : seg(p, PHASE.split[0], PHASE.split[0] + 0.08)
+      const cT = calm ? 1 - out : seg(p, directHandoff ? 0.08 : PHASE.split[0], directHandoff ? 0.22 : PHASE.split[0] + 0.08)
       countEl.style.opacity = String(1 - cT)
       countEl.style.transform = hasPortrait ? "translateX(" + px(-cT * 30) + ")" : "translateY(" + px(cT * 18) + ")"
 
       // helix
-      const hx = helix(p)
+      const hxT = directHandoff ? seg(p, 0.04, 0.98) : seg(p, PHASE.helix[0], PHASE.helix[1])
+      const hx = { rise: easeSine(hxT) * 0.35 + hxT * 0.65, spin: -0.85 * Math.PI + hxT * 2.1 * Math.PI, t: hxT }
       if (calm || hx.t <= 0 || hx.t >= 1) {
         group.style.visibility = "hidden"
       } else {
@@ -490,6 +497,7 @@ export default function HelixRibbonHero({
       }
 
       // grid
+      if (!showClosingGrid || !cards.length) return
       const scrollY = gridScroll(p)
       const avail = H - L.top - L.g
       const landY = H * 0.4
@@ -614,7 +622,7 @@ export default function HelixRibbonHero({
       window.removeEventListener("keydown", onUser)
       window.removeEventListener("scroll", onScroll)
     }
-  }, [ready, reduced, autoPlay, interactive, hasPortrait, isClean, greeting, name, ribbon.length, tiles.length])
+  }, [ready, reduced, autoPlay, interactive, hasPortrait, isClean, showClosingGrid, greeting, name, ribbon.length, tiles.length])
 
   const letters = (text: string, delay0: number) =>
     Array.from(text).map((c, i) => (
@@ -631,7 +639,7 @@ export default function HelixRibbonHero({
       data-headline={headlineStyle}
       className={"hrh-root" + (className ? " " + className : "")}
       style={{
-        height: "calc(" + height + " * " + (screens + 1) + ")",
+        height: reduced && !showClosingGrid ? height : "calc(" + height + " * " + (screens + 1) + ")",
         ["--hrh-bg" as string]: background,
         ["--hrh-fg" as string]: foreground,
         ...(heroForeground ? { ["--hrh-hero-fg" as string]: heroForeground } : {}),
@@ -682,39 +690,41 @@ export default function HelixRibbonHero({
             </span>
           </div>
 
-          <div ref={gridRef} className="hrh-grid">
-            {tiles.map((pr, i) => (
-              <div
-                key={i}
-                className="hrh-card"
-                data-interactive={interactive || undefined}
-                role={interactive ? "button" : undefined}
-                tabIndex={interactive ? 0 : undefined}
-                aria-label={interactive ? `Buka studi kasus ${pr.title}` : undefined}
-                onClick={interactive ? (e) => onSelectProject?.(pr, i, e.currentTarget) : undefined}
-                onKeyDown={
-                  interactive
-                    ? (e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault()
-                          onSelectProject?.(pr, i, e.currentTarget)
+          {showClosingGrid && (
+            <div ref={gridRef} className="hrh-grid">
+              {tiles.map((pr, i) => (
+                <div
+                  key={i}
+                  className="hrh-card"
+                  data-interactive={interactive || undefined}
+                  role={interactive ? "button" : undefined}
+                  tabIndex={interactive ? 0 : undefined}
+                  aria-label={interactive ? `Buka studi kasus ${pr.title}` : undefined}
+                  onClick={interactive ? (e) => onSelectProject?.(pr, i, e.currentTarget) : undefined}
+                  onKeyDown={
+                    interactive
+                      ? (e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault()
+                            onSelectProject?.(pr, i, e.currentTarget)
+                          }
                         }
-                      }
-                    : undefined
-                }
-              >
-                <div className="hrh-card-img">
-                  <img src={pr.src} alt={pr.title} width={720} height={480} style={{ maxWidth: "none" }} loading="lazy" draggable={false} />
+                      : undefined
+                  }
+                >
+                  <div className="hrh-card-img">
+                    <img src={pr.src} alt={pr.title} width={720} height={480} style={{ maxWidth: "none" }} loading="lazy" draggable={false} />
+                  </div>
+                  <div className="hrh-cap" style={{ opacity: 0 }}>
+                    <span>{pr.title}</span>
+                    <span>
+                      {i + 1}/{tiles.length}
+                    </span>
+                  </div>
                 </div>
-                <div className="hrh-cap" style={{ opacity: 0 }}>
-                  <span>{pr.title}</span>
-                  <span>
-                    {i + 1}/{tiles.length}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
 
           <div ref={footRef} className="hrh-foot">
             <p className="hrh-bio hrh-fade">{bio}</p>
