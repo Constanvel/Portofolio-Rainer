@@ -445,12 +445,20 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
     };
 
     let running = false;
-    let visible = true;
+    let visible = false;
+    let assetsReady = false;
+    let hasRevealed = false;
     const wake = () => {
       if (running || !visible) return;
       running = true;
       then = performance.now();
       raf = requestAnimationFrame(frame);
+    };
+    const maybeReveal = () => {
+      if (!assetsReady || !visible || hasRevealed) return;
+      hasRevealed = true;
+      born = performance.now();
+      wake();
     };
     nudgeRef.current = (delta: number) => {
       drag.vel = 0;
@@ -461,9 +469,12 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
     const io = new IntersectionObserver(
       ([e]) => {
         visible = e.isIntersecting;
-        wake();
+        if (visible) {
+          maybeReveal();
+          wake();
+        }
       },
-      { rootMargin: "100px" },
+      { threshold: 0.12 },
     );
     io.observe(pane);
 
@@ -476,14 +487,16 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
       img.addEventListener("load", fn);
       return fn;
     });
+    born = Infinity;
     Promise.all([document.fonts.ready, ...pictures.map((img) => img.decode().catch(() => undefined))]).then(() => {
       if (disposed) return;
       paintAll();
       items.forEach((_, i) => upload(i));
-      born = performance.now();
-      wake();
+      assetsReady = true;
+      const rect = pane.getBoundingClientRect();
+      if (rect.top < window.innerHeight && rect.bottom > 0) visible = true;
+      maybeReveal();
     });
-    born = Infinity;
     let timer = 0;
     const ro = new ResizeObserver(() => {
       clearTimeout(timer);
