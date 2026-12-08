@@ -1,3 +1,12 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-ring: var(--accent);
+}
+
 :root {
   --bg: #101114;
   --surface: #191b20;
@@ -9,70 +18,88 @@
   --accent-soft: rgba(138, 164, 255, 0.12);
   --line: rgba(242, 243, 245, 0.1);
   --line-strong: rgba(242, 243, 245, 0.18);
-  --header-h: 64px;
-  --container: 1180px;
-  --gutter: clamp(18px, 4.4vw, 48px);
+  --header-h: 24px;
+  --sidebar-offset: 272px;
+  --container: 1120px;
+  --gutter: clamp(18px, 4vw, 44px);
   --font-sans: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --glass-tint: oklch(1 0 0 / 14%);
+  --glass-tint-frosted: oklch(1 0 0 / 42%);
+  --glass-rim: inset 1px 1px 0 -0.5px oklch(1 0 0 / 85%), inset -1px -1px 0 -0.5px oklch(1 0 0 / 55%), inset 0 0 0 0.5px oklch(1 0 0 / 40%), inset 0 0 12px -4px oklch(1 0 0 / 60%);
+  --glass-shadow: 0 1px 2px oklch(0 0 0 / 6%), 0 10px 32px -8px oklch(0 0 0 / 22%);
+  --glass-foreground: oklch(0.18 0.004 286);
+  --glass-highlight: oklch(1 0 0 / 62%);
   color-scheme: dark;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+.dark {
+  --glass-tint: oklch(0.2 0.004 286 / 22%);
+  --glass-tint-frosted: oklch(0.2 0.004 286 / 50%);
+  --glass-rim: inset 1px 1px 0 -0.5px oklch(1 0 0 / 45%), inset -1px -1px 0 -0.5px oklch(1 0 0 / 22%), inset 0 0 0 0.5px oklch(1 0 0 / 16%), inset 0 0 12px -4px oklch(1 0 0 / 22%);
+  --glass-shadow: 0 1px 2px oklch(0 0 0 / 20%), 0 12px 36px -8px oklch(0 0 0 / 50%);
+  --glass-foreground: oklch(0.98 0 0);
+  --glass-highlight: oklch(1 0 0 / 16%);
 }
 
-html {
-  background: var(--bg);
-  overflow-x: clip;
-  scroll-behavior: smooth;
-}
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-body {
-  margin: 0;
-  min-height: 100svh;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  font-weight: 400;
-  line-height: 1.6;
-  overflow-x: clip;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
+  html {
+    background: var(--bg);
+    overflow-x: clip;
+    scroll-behavior: smooth;
+  }
 
-img {
-  display: block;
-  max-width: 100%;
-}
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.6;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
 
-h1,
-h2,
-h3,
-h4,
-p,
-ul,
-ol,
-blockquote,
-figure {
-  margin: 0;
-}
+  img {
+    display: block;
+    max-width: 100%;
+  }
 
-ul,
-ol {
-  padding: 0;
-  list-style: none;
-}
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  ul,
+  ol,
+  blockquote,
+  figure {
+    margin: 0;
+  }
 
-a {
-  color: inherit;
-}
+  ul,
+  ol {
+    padding: 0;
+    list-style: none;
+  }
 
-button {
-  font: inherit;
-  color: inherit;
+  a {
+    color: inherit;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+  }
 }
 
 ::selection {
@@ -141,96 +168,115 @@ button {
   transition: transform 150ms var(--ease-out);
 }
 
-/* ───────── Sticky Glass Header (dibatasi pada header, dengan fallback warna solid) ───────── */
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  height: var(--header-h);
-  /* Fallback solid untuk browser tanpa backdrop-filter */
-  background: rgba(16, 17, 20, 0.96);
-  border-bottom: 1px solid rgba(242, 243, 245, 0.06);
-  transition:
-    background-color 180ms var(--ease-out),
-    border-color 180ms var(--ease-out);
+/* ───────── Single Floating Glass Sidebar + App Shell ───────── */
+.liquid-glass {
+  background-color: rgba(25, 27, 32, 0.94);
 }
 
-@supports (backdrop-filter: blur(12px)) {
-  .site-header {
-    background: rgba(16, 17, 20, 0.72);
-    -webkit-backdrop-filter: blur(12px) saturate(135%);
-    backdrop-filter: blur(12px) saturate(135%);
+@supports (backdrop-filter: blur(20px)) {
+  .liquid-glass {
+    -webkit-backdrop-filter: blur(24px) saturate(165%);
+    backdrop-filter: blur(24px) saturate(165%);
   }
 
-  .site-header--scrolled {
-    background: rgba(16, 17, 20, 0.82);
-    border-bottom-color: var(--line);
+  .liquid-glass--pill {
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
   }
 }
 
-.site-header--scrolled {
-  border-bottom-color: var(--line);
+.app-shell {
+  padding-left: var(--sidebar-offset);
+  transition: padding-left 400ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.site-header__inner {
-  height: 100%;
+.app-shell--collapsed {
+  --sidebar-offset: 92px;
+}
+
+.sidebar-dock {
+  position: fixed;
+  left: 16px;
+  top: 16px;
+  bottom: 16px;
+  z-index: 50;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  align-items: stretch;
+  pointer-events: none;
 }
 
-.brand {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 1.05rem;
+.sidebar-dock > * {
+  pointer-events: auto;
+}
+
+.sidebar-brand {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.sidebar-brand__name {
+  font-size: 0.92rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text);
-  text-decoration: none;
 }
 
-.site-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: clamp(4px, 1.5vw, 12px);
-}
-
-.site-nav__link {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 0.92rem;
-  font-weight: 500;
+.sidebar-brand__role {
+  font-size: 0.72rem;
   color: var(--muted);
-  text-decoration: none;
-  transition:
-    color 160ms var(--ease-out),
-    background-color 160ms var(--ease-out);
 }
 
-.site-nav__link:hover {
-  color: var(--text);
-  background: rgba(242, 243, 245, 0.06);
-}
-
-.site-nav__link--active {
-  color: var(--text);
-}
-
-.site-nav__link--active::after {
-  content: '';
-  position: absolute;
+.sidebar-mobile-trigger {
+  display: none;
+  position: fixed;
   left: 14px;
-  right: 14px;
-  bottom: 8px;
-  height: 2px;
-  border-radius: 999px;
-  background: var(--accent);
+  top: 14px;
+  z-index: 48;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 16px;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 959px) {
+  .app-shell,
+  .app-shell--collapsed {
+    --sidebar-offset: 0px;
+    padding-left: 0;
+  }
+
+  .sidebar-mobile-trigger {
+    display: inline-flex;
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background: rgba(8, 9, 12, 0.62);
+    border: 0;
+    padding: 0;
+  }
+
+  .sidebar-dock {
+    transform: translateX(calc(-100% - 24px));
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .sidebar-dock--open {
+    transform: translateX(0);
+  }
 }
 
 /* ───────── Tombol Orisinal (Membulat, Panah Kecil, Kontras Utama vs Kaca Sekunder) ───────── */
@@ -310,41 +356,39 @@ button {
   transform: translate(1.5px, -1.5px);
 }
 
-/* ───────── Hero Ringkas (awal karya pertama terlihat pada layar desktop) ───────── */
-.hero {
-  padding: clamp(36px, 6.2vh, 64px) 0 clamp(36px, 5.5vh, 56px);
+/* ───────── Helix Ribbon Hero (selaras dengan palet grafit portofolio) ───────── */
+.rainer-helix {
   border-bottom: 1px solid var(--line);
 }
 
-.hero__role {
-  font-size: 0.88rem;
-  font-weight: 500;
+.rainer-helix .hrh-nav {
+  border-bottom: 1px solid rgba(242, 243, 245, 0.06);
+}
+
+.rainer-helix .hrh-port {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.rainer-helix .hrh-card-img {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.rainer-helix .hrh-count {
   color: var(--accent);
-  margin-bottom: 10px;
 }
 
-.hero__name {
-  font-size: clamp(2.15rem, 4.4vw, 3.65rem);
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
-  color: var(--text);
-  max-width: 18ch;
-}
-
-.hero__lead {
-  margin-top: 16px;
-  max-width: 54ch;
-  font-size: clamp(1rem, 1.3vw, 1.125rem);
-  line-height: 1.58;
+.rainer-helix .hrh-bio,
+.rainer-helix .hrh-hint {
   color: var(--muted);
 }
 
-.hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 24px;
+.rainer-helix .hrh-nav a:focus-visible,
+.rainer-helix .hrh-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 
 /* ───────── Struktur Bagian Vertikal ───────── */

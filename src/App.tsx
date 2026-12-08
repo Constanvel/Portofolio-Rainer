@@ -1,10 +1,30 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  GithubIcon,
+  Home01Icon,
+  Layers01Icon,
+  Mail01Icon,
+  PanelLeftIcon,
+  User02Icon,
+} from '@hugeicons/core-free-icons';
 import Archive from './components/Archive';
 import CertificatePreview from './components/CertificatePreview';
 import ContactIcon from './components/ContactIcon';
 import ExternalIcon from './components/ExternalIcon';
 import TechIcon from './components/TechIcon';
 import Trail from './components/Trail';
+import HelixRibbonHero, { type HelixProject } from '@/components/ui/helix-ribbon-hero';
+import {
+  GlassSidebar,
+  GlassSidebarFooter,
+  GlassSidebarGroup,
+  GlassSidebarHeader,
+  GlassSidebarItem,
+  GlassSidebarToggle,
+} from '@/components/ui/glass-sidebar';
+import { LiquidGlass } from '@/components/ui/glass-sidebar-utils/liquid-glass';
+import { cn } from '@/lib/utils';
 import { captureOrigin, DetailDialog, type OriginSnapshot } from './components/Work';
 import {
   achievements,
@@ -20,7 +40,7 @@ import {
 } from './content';
 import { useCovers } from './covers';
 import { useCertRoute, useDetailRoute } from './detail';
-import { useAnchorLinks, useReducedMotion } from './motion';
+import { useAnchorLinks, useMediaQuery, useReducedMotion } from './motion';
 import {
   absUrl,
   certMeta,
@@ -33,9 +53,24 @@ import {
   SITE_NAME,
 } from './seo';
 
-type SectionId = 'karya' | 'tentang' | 'kontak';
+type SectionId = 'beranda' | 'karya' | 'tentang' | 'kontak';
 
 const ALL_WORKS = [...projects, ...archive];
+
+const HELIX_PROJECTS: HelixProject[] = [
+  { src: '/works/smk-school-tour.webp', title: 'School Tour — SMK Telkom', slug: 'smk-telkom-purwokerto' },
+  { src: '/works/hytrack-antrean.webp', title: 'HyTrack', slug: 'hytrack' },
+  { src: '/works/sagara.webp', title: 'SAGARA Rumah Sunat', slug: 'sagara' },
+  { src: '/works/smk-beranda.webp', title: 'SMK Telkom Beranda', slug: 'smk-telkom-purwokerto' },
+  { src: '/experiments/artvault.webp', title: 'Artvault', slug: 'artvault' },
+  { src: '/experiments/ai-text-summarizer.webp', title: 'AI Text Summarizer', slug: 'ai-text-summarizer' },
+  { src: '/experiments/uang-jajan-tracker.webp', title: 'Uang Jajan Tracker', slug: 'uang-jajan-tracker' },
+  { src: '/works/smk-school-tour-mobile.webp', title: 'School Tour Mobile', slug: 'smk-telkom-purwokerto' },
+  { src: '/works/hytrack-antrean-mobile.webp', title: 'HyTrack Mobile', slug: 'hytrack' },
+  { src: '/works/sagara-mobile.webp', title: 'SAGARA Mobile', slug: 'sagara' },
+  { src: '/works/smk-school-tour.webp', title: 'School Tour', slug: 'smk-telkom-purwokerto' },
+  { src: '/works/hytrack-antrean.webp', title: 'HyTrack Tiket', slug: 'hytrack' },
+];
 
 function ArrowIcon({ direction = 'right' }: { direction?: 'right' | 'down' }) {
   return (
@@ -84,50 +119,69 @@ function setMetaTag(attr: 'name' | 'property', key: string, value: string | null
 
 export default function App() {
   const reduced = useReducedMotion();
+  const isMobile = useMediaQuery('(max-width: 959px)');
   useAnchorLinks(reduced);
   const srcs = useCovers(projects);
   const route = useDetailRoute();
   const certRoute = useCertRoute();
 
-  const [scrolled, setScrolled] = useState(false);
-  const [activeSection, setActiveSection] = useState<SectionId | null>(null);
+  const [activeSection, setActiveSection] = useState<SectionId>('beranda');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const detailOriginRef = useRef<OriginSnapshot | null>(null);
   const certReturnRef = useRef<{ scrollY: number; slug: string } | null>(null);
   const restoreCertRef = useRef(false);
   const wasCertActive = useRef(certRoute.active);
 
-  // Deteksi scroll untuk memperkuat keterbacaan header kaca saat konten bergerak di belakangnya
+  // Tutup drawer mobile saat beralih ke desktop atau saat tombol Escape ditekan
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    if (!isMobile) setMobileNavOpen(false);
+  }, [isMobile]);
 
-  // Sorot tautan header aktif berdasarkan bagian yang sedang dibaca
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileNavOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileNavOpen]);
+
+  // Sinkronkan indikator aktif sidebar berdasarkan posisi scroll (Beranda -> Karya -> Tentang -> Kontak)
   useEffect(() => {
     if (certRoute.active) return;
-    const ids: SectionId[] = ['karya', 'tentang', 'kontak'];
-    const sections = ids
-      .map(id => document.getElementById(id))
-      .filter((el): el is HTMLElement => Boolean(el));
-    if (!sections.length) return;
 
-    const observer = new IntersectionObserver(
-      entries => {
-        const visible = entries
-          .filter(e => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target.id) {
-          setActiveSection(visible[0].target.id as SectionId);
-        }
-      },
-      { rootMargin: '-18% 0px -58% 0px', threshold: [0.05, 0.25, 0.5] }
-    );
+    const updateActive = () => {
+      const marker = window.innerHeight * 0.35;
+      const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 48;
+      if (nearBottom) {
+        setActiveSection('kontak');
+        return;
+      }
 
-    sections.forEach(s => observer.observe(s));
-    return () => observer.disconnect();
+      const karyaEl = document.getElementById('karya');
+      const tentangEl = document.getElementById('tentang');
+      const kontakEl = document.getElementById('kontak');
+
+      if (kontakEl && kontakEl.getBoundingClientRect().top <= marker) {
+        setActiveSection('kontak');
+      } else if (tentangEl && tentangEl.getBoundingClientRect().top <= marker) {
+        setActiveSection('tentang');
+      } else if (karyaEl && karyaEl.getBoundingClientRect().top <= marker) {
+        setActiveSection('karya');
+      } else {
+        setActiveSection('beranda');
+      }
+    };
+
+    updateActive();
+    window.addEventListener('scroll', updateActive, { passive: true });
+    window.addEventListener('resize', updateActive, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateActive);
+      window.removeEventListener('resize', updateActive);
+    };
   }, [certRoute.active]);
 
   // Pulihkan posisi scroll dan fokus tautan sertifikat saat kembali dari preview sertifikat
@@ -217,13 +271,18 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
-  const navigateSection = (e: React.MouseEvent<HTMLAnchorElement>, id: SectionId) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    e.preventDefault();
+  const navigateToSection = (id: SectionId) => {
+    setMobileNavOpen(false);
     certReturnRef.current = null;
     if (certRoute.active) certRoute.close();
     if (route.detail) route.close();
+
     const scrollToTarget = () => {
+      if (id === 'beranda') {
+        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+        history.replaceState(null, '', '/');
+        return;
+      }
       const target = document.getElementById(id);
       if (target) {
         target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
@@ -231,6 +290,7 @@ export default function App() {
         history.replaceState(null, '', `/#${id}`);
       }
     };
+
     if (certRoute.active || route.detail) {
       requestAnimationFrame(scrollToTarget);
     } else {
@@ -244,6 +304,7 @@ export default function App() {
   const external = (href: string) => (href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
 
   const featuredProjects = projects.filter(p => Boolean(p.image));
+  const effectiveCollapsed = isMobile ? false : sidebarCollapsed;
 
   return (
     <>
@@ -251,80 +312,144 @@ export default function App() {
         Langsung ke konten
       </a>
 
-      <header className={`site-header${scrolled ? ' site-header--scrolled' : ''}`}>
-        <div className="container site-header__inner">
-          <a
-            href="/"
-            className="brand"
-            onClick={e => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-              e.preventDefault();
-              if (certRoute.active) certRoute.close();
-              if (route.detail) route.close();
-              window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-            }}
+      {/* Tombol pembuka sidebar tunggal pada layar ponsel/tablet */}
+      {!mobileNavOpen && (
+        <LiquidGlass asChild variant="frosted" className="sidebar-mobile-trigger">
+          <button
+            type="button"
+            aria-label="Buka navigasi portofolio"
+            aria-expanded={mobileNavOpen}
+            onClick={() => setMobileNavOpen(true)}
           >
-            {identity.name}
-          </a>
+            <HugeiconsIcon icon={PanelLeftIcon} size={18} />
+          </button>
+        </LiquidGlass>
+      )}
 
-          <nav className="site-nav" aria-label="Navigasi utama">
-            <a
-              href="/#karya"
-              className={`site-nav__link${!certRoute.active && activeSection === 'karya' ? ' site-nav__link--active' : ''}`}
-              aria-current={!certRoute.active && activeSection === 'karya' ? 'location' : undefined}
-              onClick={e => navigateSection(e, 'karya')}
+      {mobileNavOpen && (
+        <button
+          type="button"
+          className="sidebar-backdrop"
+          aria-label="Tutup navigasi"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+
+      {/* Satu-satunya sidebar navigasi portofolio (GlassSidebar) */}
+      <div className={cn('sidebar-dock', mobileNavOpen && 'sidebar-dock--open')}>
+        <GlassSidebar
+          aria-label="Navigasi portofolio"
+          collapsed={effectiveCollapsed}
+          onCollapsedChange={next => {
+            if (isMobile) setMobileNavOpen(false);
+            else setSidebarCollapsed(next);
+          }}
+        >
+          <GlassSidebarHeader>
+            <GlassSidebarToggle />
+            {!effectiveCollapsed && (
+              <div className="sidebar-brand">
+                <span className="sidebar-brand__name">{identity.name}</span>
+                <span className="sidebar-brand__role">Frontend Dev</span>
+              </div>
+            )}
+          </GlassSidebarHeader>
+
+          <GlassSidebarGroup label="Navigasi">
+            <GlassSidebarItem
+              type="button"
+              icon={<HugeiconsIcon icon={Home01Icon} />}
+              active={!certRoute.active && !route.detail && activeSection === 'beranda'}
+              onClick={() => navigateToSection('beranda')}
+            >
+              Beranda
+            </GlassSidebarItem>
+            <GlassSidebarItem
+              type="button"
+              icon={<HugeiconsIcon icon={Layers01Icon} />}
+              badge={ALL_WORKS.length}
+              active={!certRoute.active && (Boolean(route.detail) || activeSection === 'karya')}
+              onClick={() => navigateToSection('karya')}
             >
               Karya
-            </a>
-            <a
-              href="/#tentang"
-              className={`site-nav__link${!certRoute.active && activeSection === 'tentang' ? ' site-nav__link--active' : ''}`}
-              aria-current={!certRoute.active && activeSection === 'tentang' ? 'location' : undefined}
-              onClick={e => navigateSection(e, 'tentang')}
+            </GlassSidebarItem>
+            <GlassSidebarItem
+              type="button"
+              icon={<HugeiconsIcon icon={User02Icon} />}
+              active={certRoute.active || (!route.detail && activeSection === 'tentang')}
+              onClick={() => navigateToSection('tentang')}
             >
               Tentang
-            </a>
-            <a
-              href="/#kontak"
-              className={`site-nav__link${!certRoute.active && activeSection === 'kontak' ? ' site-nav__link--active' : ''}`}
-              aria-current={!certRoute.active && activeSection === 'kontak' ? 'location' : undefined}
-              onClick={e => navigateSection(e, 'kontak')}
+            </GlassSidebarItem>
+            <GlassSidebarItem
+              type="button"
+              icon={<HugeiconsIcon icon={Mail01Icon} />}
+              active={!certRoute.active && !route.detail && activeSection === 'kontak'}
+              onClick={() => navigateToSection('kontak')}
             >
               Kontak
-            </a>
-          </nav>
-        </div>
-      </header>
+            </GlassSidebarItem>
+          </GlassSidebarGroup>
 
-      <main id="konten" tabIndex={-1} className="page">
+          <GlassSidebarFooter>
+            {github && (
+              <GlassSidebarItem
+                asChild
+                icon={<HugeiconsIcon icon={GithubIcon} />}
+                title={effectiveCollapsed ? 'GitHub' : undefined}
+              >
+                <a href={github.href} {...external(github.href)}>
+                  <span className={cn('flex-1 truncate', effectiveCollapsed && 'hidden')}>GitHub</span>
+                </a>
+              </GlassSidebarItem>
+            )}
+            {email && (
+              <GlassSidebarItem
+                asChild
+                icon={<HugeiconsIcon icon={Mail01Icon} />}
+                title={effectiveCollapsed ? 'Kirim email' : undefined}
+              >
+                <a href={email.href}>
+                  <span className={cn('flex-1 truncate', effectiveCollapsed && 'hidden')}>Kirim email</span>
+                </a>
+              </GlassSidebarItem>
+            )}
+          </GlassSidebarFooter>
+        </GlassSidebar>
+      </div>
+
+      <div className={cn('app-shell', sidebarCollapsed && 'app-shell--collapsed')}>
+        {!certRoute.active && (
+          <HelixRibbonHero
+            className="rainer-helix"
+            height="100svh"
+            screens={4}
+            showNav={false}
+            greeting="Hey, I'm"
+            name="Rainer."
+            portrait="/ribbon-r.svg"
+            portraitAlt="Monogram pita logam Rainer"
+            projects={HELIX_PROJECTS}
+            brand={identity.name}
+            count={`( ${ALL_WORKS.length} karya )`}
+            bio="Constantine Rainer Simanjuntak — Frontend Developer & siswa PPLG yang membangun School Tour SMK Telkom Purwokerto, HyTrack, dan SAGARA."
+            scrollHint="Gulir ke bawah"
+            background="#101114"
+            foreground="#f2f3f5"
+            fontHref={null}
+            onSelectProject={(project, _index, el) => {
+              if (project.slug) openDetailBySlug(project.slug, el);
+            }}
+          />
+        )}
+
+        <main id="konten" tabIndex={-1} className="page">
         {certRoute.active ? (
           <div className="container cert-shell">
             <CertificatePreview item={certRoute.item} onBack={certRoute.close} />
           </div>
         ) : (
           <div className="container">
-            {/* Hero ringkas agar awal proyek pertama (School Tour) langsung terlihat di layar desktop */}
-            <section className="hero" aria-labelledby="hero-title">
-              <p className="hero__role">Frontend Developer</p>
-              <h1 id="hero-title" className="hero__name">
-                {identity.fullName}
-              </h1>
-              <p className="hero__lead">
-                Saya membangun antarmuka web interaktif dari desain Figma hingga kode produksi, termasuk peta kampus
-                School Tour dan alur antrean pasien.
-              </p>
-              <div className="hero__actions">
-                <a href="#karya" className="btn btn--primary">
-                  <span>Lihat karya</span>
-                  <ArrowIcon direction="down" />
-                </a>
-                <a href="#kontak" className="btn btn--glass">
-                  <span>Kontak</span>
-                  <ArrowIcon direction="right" />
-                </a>
-              </div>
-            </section>
-
             {/* Karya pilihan tersusun vertikal satu per satu */}
             <section id="karya" tabIndex={-1} className="section works" aria-labelledby="karya-title">
               <header className="section__head">
@@ -550,6 +675,7 @@ export default function App() {
           <span>Purwokerto · 2026</span>
         </div>
       </footer>
+      </div>
 
       {!certRoute.active && (
         <DetailDialog
