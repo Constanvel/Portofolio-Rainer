@@ -31,6 +31,16 @@
   --line: #e2e8f0;
   --line-strong: rgba(148, 163, 184, 0.36);
 
+  /* Arctic Dither Signature Palette */
+  --dither-white: #ffffff;
+  --dither-ice: #bae6fd;
+  --dither-soft: #7dd3fc;
+  --dither-primary: #38bdf8;
+  --dither-strong: #0ea5e9;
+  --dither-deep: #0284c7;
+  --dither-neutral: #cbd5e1;
+  --dither-ink: #101828;
+
   /* Layout & Motion */
   --header-h: 24px;
   --sidebar-offset: 272px;
@@ -996,19 +1006,138 @@
   transform: translateX(2px);
 }
 
-.site-footer {
-  border-top: 1px solid var(--line);
-  padding-top: 24px;
-  padding-bottom: 32px;
+/* ───────── Arctic Dither Signature Elements ───────── */
+.hero-dither-mask {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 100%;
+  height: clamp(110px, 18svh, 190px);
+  pointer-events: none;
+  overflow: hidden;
 }
 
-.site-footer__inner {
+.hero-dither-mask__canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.about__intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px 48px;
+}
+
+.about__intro-copy {
+  min-width: 0;
+}
+
+.about__editorial-art {
+  width: clamp(180px, 20vw, 240px);
+  height: clamp(180px, 20vw, 240px);
+  flex-shrink: 0;
+}
+
+.about__editorial-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.section-dither-divider {
+  width: 100%;
+  height: 18px;
+  margin-top: clamp(48px, 6.5vw, 72px);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.section-dither-divider__canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.detail__reveal {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* ───────── Signature Dithered Footer ───────── */
+.site-footer {
+  position: relative;
+  margin-top: clamp(40px, 6vw, 72px);
+  border-top: 1px solid var(--line);
+  background: var(--dither-white);
+  overflow: clip;
+}
+
+.site-footer__bar {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 8px 16px;
-  font-size: 0.84rem;
+  gap: 20px 32px;
+  padding-top: clamp(28px, 4vw, 40px);
+  padding-bottom: clamp(20px, 3vw, 32px);
+}
+
+.site-footer__identity {
+  display: grid;
+  gap: 3px;
+}
+
+.site-footer__name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--dither-ink);
+  letter-spacing: -0.01em;
+}
+
+.site-footer__meta {
+  font-size: 0.82rem;
   color: var(--muted);
+}
+
+.site-footer__nav,
+.site-footer__socials {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  font-size: 0.86rem;
+}
+
+.site-footer__nav a,
+.site-footer__socials a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 160ms var(--ease-out);
+}
+
+.site-footer__nav a:hover,
+.site-footer__nav a:focus-visible,
+.site-footer__socials a:hover,
+.site-footer__socials a:focus-visible {
+  color: var(--dither-deep);
+}
+
+.site-footer__artwork {
+  width: 100%;
+  overflow: hidden;
+}
+
+.site-footer__artwork-inner {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+
+.site-footer__dither {
+  width: 100%;
+  height: clamp(136px, 24vw, 310px);
+  cursor: default;
 }
 
 /* ───────── Dialog Studi Kasus (Light Frosted Glass Konsisten) ───────── */
@@ -1497,8 +1626,13 @@
 
   .archive__list,
   .skills__list,
-  .about__trails {
+  .about__trails,
+  .about__intro {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about__editorial-art {
+    display: none;
   }
 }
 
