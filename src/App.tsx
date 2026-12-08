@@ -628,9 +628,13 @@ export default function App() {
                 captionWeight={400}
                 stageClassName="h-[min(86svh,760px)] min-h-[540px]"
                 cursor={
-                  <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#f2f3f5] text-[12px] font-semibold text-[#101114] shadow-[0_16px_36px_-12px_rgba(0,0,0,0.75)]">
+                  <LiquidGlass
+                    variant="frosted"
+                    tint="oklch(0.14 0.008 260 / 88%)"
+                    className="flex h-16 w-16 items-center justify-center rounded-full text-[12px] font-semibold text-(--glass-foreground)"
+                  >
                     Buka
-                  </span>
+                  </LiquidGlass>
                 }
                 onSelectItem={(item, _index, el) => {
                   if (item.slug) openDetailBySlug(item.slug, el);
@@ -730,20 +734,27 @@ export default function App() {
               </div>
 
               {verifiedLinks.length > 0 && (
-                <ul className="contact__list">
-                  {verifiedLinks.map(c => (
-                    <li key={c.label}>
-                      <span className="label contact__label">
-                        <ContactIcon label={c.label} value={c.value} href={c.href} />
-                        <span>{c.label}</span>
-                      </span>
-                      <a className="contact__value" href={c.href} {...external(c.href)}>
-                        {c.value}
-                        {c.href.startsWith('http') && <span className="sr-only"> (tab baru)</span>}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+                <LiquidGlass asChild variant="frosted" className="contact__tray">
+                  <ul className="contact__list">
+                    {verifiedLinks.map(c => (
+                      <li key={c.label}>
+                        <a className="contact__row" href={c.href} {...external(c.href)}>
+                          <span className="label contact__label">
+                            <ContactIcon label={c.label} value={c.value} href={c.href} />
+                            <span>{c.label}</span>
+                          </span>
+                          <span className="contact__value">
+                            {c.value}
+                            {c.href.startsWith('http') && <span className="sr-only"> (tab baru)</span>}
+                          </span>
+                          <span className="contact__arrow" aria-hidden="true">
+                            {c.href.startsWith('http') ? '↗' : '→'}
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </LiquidGlass>
               )}
             </section>
             </div>
