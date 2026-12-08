@@ -8,7 +8,6 @@ import {
   PanelLeftIcon,
   User02Icon,
 } from '@hugeicons/core-free-icons';
-import Archive from './components/Archive';
 import CertificatePreview from './components/CertificatePreview';
 import ContactIcon from './components/ContactIcon';
 import ExternalIcon from './components/ExternalIcon';
@@ -552,10 +551,6 @@ export default function App() {
                   </div>
                 </div>
               </ArcGallery>
-
-              <div className="container works__archive-wrap">
-                <Archive onOpen={openDetail} />
-              </div>
             </section>
 
             <div className="container">

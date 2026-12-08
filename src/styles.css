@@ -434,7 +434,7 @@
   z-index: 2;
   margin-top: -36svh;
   scroll-margin-top: calc(var(--header-h) + 8px);
-  padding: clamp(12px, 2vh, 24px) 0 clamp(48px, 7vh, 84px);
+  padding: clamp(12px, 2vh, 24px) 0 clamp(24px, 4vh, 44px);
   border-bottom: 1px solid var(--line);
 }
 
