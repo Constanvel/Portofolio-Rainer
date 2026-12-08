@@ -1,14 +1,33 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import Stepper, { Step } from './components/Stepper/Stepper';
-import Work, { captureOrigin, DetailDialog, type OriginSnapshot } from './components/Work';
-import Closing from './components/Closing';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  GithubIcon,
+  Home01Icon,
+  Layers01Icon,
+  Mail01Icon,
+  PanelLeftIcon,
+  User02Icon,
+} from '@hugeicons/core-free-icons';
+import CertificatePreview from './components/CertificatePreview';
 import ContactIcon from './components/ContactIcon';
 import ExternalIcon from './components/ExternalIcon';
-import TechIcon from './components/TechIcon';
-import CertificatePreview from './components/CertificatePreview';
-import FadeContent from './components/FadeContent/FadeContent';
-import { FogField, useFitName } from './components/FogField';
+import TechIcon, { type TechIconId } from './components/TechIcon';
 import Trail from './components/Trail';
+import HelixRibbonHero, { type HelixProject } from '@/components/ui/helix-ribbon-hero';
+import { GradientWave } from '@/components/ui/gradient-wave';
+import { ArcGallery, type ArcGalleryHandle, type ArcItem } from '@/components/ui/arc-gallery';
+import { StackScrollShowcase, type StackItem } from '@/components/ui/text-scroll-animation';
+import {
+  GlassSidebar,
+  GlassSidebarFooter,
+  GlassSidebarGroup,
+  GlassSidebarHeader,
+  GlassSidebarItem,
+  GlassSidebarToggle,
+} from '@/components/ui/glass-sidebar';
+import { LiquidGlass } from '@/components/ui/glass-sidebar-utils/liquid-glass';
+import { cn } from '@/lib/utils';
+import { captureOrigin, DetailDialog, type OriginSnapshot } from './components/Work';
 import {
   achievements,
   archive,
@@ -17,14 +36,13 @@ import {
   isValidLink,
   learning,
   projects,
-  services,
   skills,
   slug,
   type Project,
 } from './content';
 import { useCovers } from './covers';
 import { useCertRoute, useDetailRoute } from './detail';
-import { lenis, useAnchorLinks, useMediaQuery, useReducedMotion, useSmoothScroll } from './motion';
+import { useAnchorLinks, useMediaQuery, useReducedMotion } from './motion';
 import {
   absUrl,
   certMeta,
@@ -37,24 +55,214 @@ import {
   SITE_NAME,
 } from './seo';
 
-const TABS = ['Profil', 'Karya', 'Tentang', 'Kontak'];
-const KARYA = 1;
-const TENTANG = 2;
-const KONTAK = 3;
+type SectionId = 'beranda' | 'karya' | 'tentang' | 'kontak';
+
 const ALL_WORKS = [...projects, ...archive];
 
-// Warna Stepper (inline var mengalahkan CSS kelas, jadi diberikan lewat prop style).
-const TAB_THEME = {
-  '--stepper-well': 'transparent',
-  '--stepper-tile': '#2a2132',
-  '--stepper-tile-edge': 'rgba(255, 255, 255, 0.1)',
-  '--stepper-tile-highlight': 'rgba(255, 255, 255, 0.06)',
-  '--stepper-tile-shadow': 'none',
-  '--stepper-ink': '#f4f1f5',
-  '--stepper-muted': 'rgba(244, 241, 245, 0.72)',
-  '--stepper-faint': 'rgba(244, 241, 245, 0.28)',
-  '--stepper-hover-fill': 'rgba(255, 255, 255, 0.04)',
-} as CSSProperties;
+const HELIX_PROJECTS: HelixProject[] = [
+  { src: '/works/smk-school-tour.webp', title: 'School Tour — SMK Telkom', slug: 'smk-telkom-purwokerto' },
+  { src: '/works/hytrack-antrean.webp', title: 'HyTrack', slug: 'hytrack' },
+  { src: '/works/sagara.webp', title: 'SAGARA Rumah Sunat', slug: 'sagara' },
+  { src: '/works/smk-beranda.webp', title: 'SMK Telkom Beranda', slug: 'smk-telkom-purwokerto' },
+  { src: '/experiments/artvault.webp', title: 'Artvault', slug: 'artvault' },
+  { src: '/experiments/ai-text-summarizer.webp', title: 'AI Text Summarizer', slug: 'ai-text-summarizer' },
+  { src: '/experiments/uang-jajan-tracker.webp', title: 'Uang Jajan Tracker', slug: 'uang-jajan-tracker' },
+  { src: '/works/smk-school-tour-mobile.webp', title: 'School Tour Mobile', slug: 'smk-telkom-purwokerto' },
+  { src: '/works/hytrack-antrean-mobile.webp', title: 'HyTrack Mobile', slug: 'hytrack' },
+  { src: '/works/sagara-mobile.webp', title: 'SAGARA Mobile', slug: 'sagara' },
+  { src: '/works/smk-school-tour.webp', title: 'School Tour', slug: 'smk-telkom-purwokerto' },
+  { src: '/works/hytrack-antrean.webp', title: 'HyTrack Tiket', slug: 'hytrack' },
+];
+
+const STACK_DETAILS: Record<
+  TechIconId,
+  { description: string; works?: { label: string; slug: string }[] }
+> = {
+  react: {
+    description:
+      'Membangun antarmuka interaktif, peta kampus School Tour, dan layar tiket pasien rawat jalan.',
+    works: [
+      { label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' },
+      { label: 'HyTrack', slug: 'hytrack' },
+    ],
+  },
+  nextjs: {
+    description:
+      'Routing halaman, katalog layanan, dan aplikasi web penuh dari desain Figma ke produksi.',
+    works: [
+      { label: 'SAGARA', slug: 'sagara' },
+      { label: 'Lensa', slug: 'lensa' },
+    ],
+  },
+  vite: {
+    description:
+      'Build cepat dan prerender statis untuk situs SMK Telkom Purwokerto serta portofolio ini.',
+    works: [{ label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' }],
+  },
+  tailwind: {
+    description:
+      'Styling responsif berbasis utilitas untuk tata letak lintas desktop dan ponsel.',
+    works: [
+      { label: 'SAGARA', slug: 'sagara' },
+      { label: 'Lensa', slug: 'lensa' },
+    ],
+  },
+  typescript: {
+    description:
+      'Pengetikan statis untuk alur pasien Laravel + Inertia, katalog layanan, dan state UI.',
+    works: [
+      { label: 'HyTrack', slug: 'hytrack' },
+      { label: 'SAGARA', slug: 'sagara' },
+      { label: 'Lensa', slug: 'lensa' },
+    ],
+  },
+  javascript: {
+    description:
+      'Interaksi Pointer Events untuk panning peta, navigasi keyboard, dan skrip pengujian browser.',
+    works: [{ label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' }],
+  },
+  supabase: {
+    description:
+      'Autentikasi akun, skema data, dan penyimpanan backend untuk proyek web dan CMS.',
+    works: [
+      { label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' },
+      { label: 'Lensa', slug: 'lensa' },
+    ],
+  },
+  postgresql: {
+    description:
+      'Basis data relasional di belakang Supabase untuk data konten, akun, dan entitas karya.',
+    works: [
+      { label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' },
+      { label: 'Lensa', slug: 'lensa' },
+    ],
+  },
+  'llm-apis': {
+    description:
+      'Asisten tanya jawab (STELA), pemilih jurusan (NextTel), cadangan penyedia, pembatas biaya, dan Groq API.',
+    works: [
+      { label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' },
+      { label: 'AI Text Summarizer', slug: 'ai-text-summarizer' },
+    ],
+  },
+  figma: {
+    description:
+      'Translasi desain peta, pin, komponen UI, dan tipografi dari Figma tim Flexbox ke kode.',
+    works: [
+      { label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' },
+      { label: 'SAGARA', slug: 'sagara' },
+    ],
+  },
+  git: {
+    description:
+      'Kolaborasi repo tim Flexbox (820/1.043 commit di SMK Telkom, 117/138 di HyTrack, 67/69 di SAGARA).',
+    works: [
+      { label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' },
+      { label: 'HyTrack', slug: 'hytrack' },
+      { label: 'SAGARA', slug: 'sagara' },
+    ],
+  },
+  nodejs: {
+    description:
+      'Tooling build, skrip uji browser lintas viewport (320–1920 px), dan QA Playwright.',
+    works: [
+      { label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' },
+      { label: 'SAGARA', slug: 'sagara' },
+    ],
+  },
+  'react-router': { description: 'Routing aplikasi web berbasis React.' },
+  html: { description: 'Struktur dokumen semantik dan aksesibilitas web.' },
+  css: { description: 'Tata letak responsif dan animasi antarmuka.' },
+  sql: { description: 'Kueri dan perancangan skema data relasional.' },
+  eslint: { description: 'Pemeriksaan konsistensi dan kualitas kode.' },
+};
+
+const STACK_ITEMS: StackItem[] = skills.flatMap(group =>
+  group.items.map(item => ({
+    id: item.id,
+    label: item.label,
+    category: group.area,
+    description: STACK_DETAILS[item.id]?.description || group.tools || group.area,
+    icon: <TechIcon id={item.id} />,
+    works: STACK_DETAILS[item.id]?.works ?? group.works.map(w => ({ label: w.label, slug: w.slug })),
+  }))
+);
+
+const ARC_ITEMS: ArcItem[] = [
+  {
+    image: '/works/smk-school-tour.webp',
+    title: 'School Tour — SMK Telkom',
+    caption: 'Peta kampus interaktif dengan 12 hotspot gedung, kontrol geser, dan navigasi keyboard.',
+    href: '/karya/smk-telkom-purwokerto',
+    slug: 'smk-telkom-purwokerto',
+  },
+  {
+    image: '/works/hytrack-antrean.webp',
+    title: 'HyTrack',
+    caption: 'Tiket antrean pasien rawat jalan dengan peringatan batas berangkat dan QR check-in.',
+    href: '/karya/hytrack',
+    slug: 'hytrack',
+  },
+  {
+    image: '/works/sagara.webp',
+    title: 'SAGARA Rumah Sunat',
+    caption: 'Katalog layanan dan paket khitan modern yang langsung terhubung ke konsultasi WhatsApp.',
+    href: '/karya/sagara',
+    slug: 'sagara',
+  },
+  {
+    image: '/works/smk-beranda.webp',
+    title: 'Beranda SMK Telkom',
+    caption: 'Antarmuka situs resmi SMK Telkom Purwokerto bersama tim Flexbox (820 dari 1.043 commit).',
+    href: '/karya/smk-telkom-purwokerto',
+    slug: 'smk-telkom-purwokerto',
+  },
+  {
+    image: '/experiments/artvault.webp',
+    title: 'Artvault',
+    caption: 'Komunitas perupa untuk unggah karya, penemuan, komisi, dan lomba seni.',
+    href: '/karya/artvault',
+    slug: 'artvault',
+  },
+  {
+    image: '/experiments/ai-text-summarizer.webp',
+    title: 'AI Text Summarizer',
+    caption: 'Peringkas teks panjang berbasis Groq API dengan pilihan singkat, sedang, atau panjang.',
+    href: '/karya/ai-text-summarizer',
+    slug: 'ai-text-summarizer',
+  },
+];
+
+function ArrowIcon({ direction = 'right' }: { direction?: 'right' | 'down' }) {
+  return (
+    <svg
+      className={`btn__arrow${direction === 'down' ? ' btn__arrow--down' : ''}`}
+      width="14"
+      height="14"
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+    >
+      {direction === 'down' ? (
+        <path
+          d="M8 3.25v9.5m0 0-3.75-3.75M8 12.75l3.75-3.75"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : (
+        <path
+          d="M3.25 8h9.5m0 0L9 4.25M12.75 8 9 11.75"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+    </svg>
+  );
+}
 
 function setMetaTag(attr: 'name' | 'property', key: string, value: string | null) {
   let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -72,72 +280,95 @@ function setMetaTag(attr: 'name' | 'property', key: string, value: string | null
 
 export default function App() {
   const reduced = useReducedMotion();
-  const finePointer = useMediaQuery('(hover: hover) and (pointer: fine)');
-  const wideScreen = useMediaQuery('(min-width: 768px)');
-  const desktopFog = finePointer && wideScreen;
-  useSmoothScroll(finePointer && !reduced);
+  const isMobile = useMediaQuery('(max-width: 959px)');
   useAnchorLinks(reduced);
-  const nameRef = useFitName();
   const srcs = useCovers(projects);
   const route = useDetailRoute();
   const certRoute = useCertRoute();
-  const featured = route.detail ? projects.indexOf(route.detail) : -1;
-  const [tab, setTab] = useState(
-    route.detail ? (route.fromTab === 0 ? 0 : KARYA) : certRoute.active ? TENTANG : 0
-  );
-  const [active, setActive] = useState(Math.max(featured, 0));
+
+  const [activeSection, setActiveSection] = useState<SectionId>('beranda');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
   const detailOriginRef = useRef<OriginSnapshot | null>(null);
+  const arcRef = useRef<ArcGalleryHandle | null>(null);
   const certReturnRef = useRef<{ scrollY: number; slug: string } | null>(null);
-  const restoreCertReturnRef = useRef(false);
+  const restoreCertRef = useRef(false);
   const wasCertActive = useRef(certRoute.active);
 
-  // URL studi kasus: dari Profil tetap di Profil; dibuka langsung atau dari Karya membawa ke tab Karya dan proyeknya.
+  // Tutup drawer mobile saat beralih ke desktop atau saat tombol Escape ditekan
   useEffect(() => {
-    if (!route.detail) return;
-    if (route.fromTab === 0) {
-      setTab(0);
-      return;
-    }
-    if (route.fromTab === TENTANG) {
-      setTab(TENTANG);
-      return;
-    }
-    setTab(KARYA);
-    if (featured >= 0) setActive(featured);
-  }, [route.detail, route.fromTab, featured]);
+    if (!isMobile) setMobileNavOpen(false);
+  }, [isMobile]);
 
-  // Kembali dari preview sertifikat (tombol halaman atau Back browser) selalu memulihkan tab Tentang.
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileNavOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileNavOpen]);
+
+  // Sinkronkan indikator aktif sidebar berdasarkan posisi scroll (Beranda -> Karya -> Tentang -> Kontak)
+  useEffect(() => {
+    if (certRoute.active) return;
+
+    const updateActive = () => {
+      const marker = window.innerHeight * 0.35;
+      const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 48;
+      if (nearBottom) {
+        setActiveSection('kontak');
+        return;
+      }
+
+      const karyaEl = document.getElementById('karya');
+      const tentangEl = document.getElementById('tentang');
+      const kontakEl = document.getElementById('kontak');
+
+      if (kontakEl && kontakEl.getBoundingClientRect().top <= marker) {
+        setActiveSection('kontak');
+      } else if (tentangEl && tentangEl.getBoundingClientRect().top <= marker) {
+        setActiveSection('tentang');
+      } else if (karyaEl && karyaEl.getBoundingClientRect().top <= marker) {
+        setActiveSection('karya');
+      } else {
+        setActiveSection('beranda');
+      }
+    };
+
+    updateActive();
+    window.addEventListener('scroll', updateActive, { passive: true });
+    window.addEventListener('resize', updateActive, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateActive);
+      window.removeEventListener('resize', updateActive);
+    };
+  }, [certRoute.active]);
+
+  // Pulihkan posisi scroll dan fokus tautan sertifikat saat kembali dari preview sertifikat
   useLayoutEffect(() => {
     if (wasCertActive.current && !certRoute.active) {
-      document.body.style.minHeight = '';
-      restoreCertReturnRef.current = true;
-      setTab(TENTANG);
+      restoreCertRef.current = true;
     }
     wasCertActive.current = certRoute.active;
   }, [certRoute.active]);
 
-  // Pulihkan posisi scroll dan fokus tautan sertifikat sebelum frame pertama dirender agar tidak melompat.
   useLayoutEffect(() => {
-    if (certRoute.active || tab !== TENTANG || !restoreCertReturnRef.current) return;
-    restoreCertReturnRef.current = false;
+    if (certRoute.active || !restoreCertRef.current) return;
+    restoreCertRef.current = false;
     const saved = certReturnRef.current;
     certReturnRef.current = null;
     if (!saved) return;
     const restore = () => {
-      if (lenis) {
-        lenis.resize();
-        lenis.scrollTo(saved.scrollY, { immediate: true });
-      } else {
-        window.scrollTo(0, saved.scrollY);
-      }
-      const link = document.querySelector<HTMLElement>(`a.trail__cert[data-cert="${saved.slug}"]`);
-      link?.focus({ preventScroll: true });
+      window.scrollTo(0, saved.scrollY);
+      document.querySelector<HTMLElement>(`a.trail__cert[data-cert="${saved.slug}"]`)?.focus({ preventScroll: true });
     };
     restore();
     requestAnimationFrame(restore);
-  }, [certRoute.active, tab]);
+  }, [certRoute.active]);
 
-  // Sinkronkan title, meta description, canonical, dan Open Graph saat membuka/menutup detail proyek atau sertifikat.
+  // Sinkronkan title, meta description, canonical, dan Open Graph
   useEffect(() => {
     const meta = certRoute.active
       ? certMeta(certRoute.item)
@@ -185,33 +416,9 @@ export default function App() {
     setMetaTag('name', 'twitter:image', imageHref);
   }, [route.detail, certRoute.active, certRoute.item]);
 
-  const links = contacts.filter(c => c.value && isValidLink(c.href));
-  const email = links.find(c => c.href.startsWith('mailto:'));
-  const github = links.find(c => c.href.includes('github.com'));
-  const external = (href: string) => (href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
-
-  const leadProject = projects[0];
-  const leadSrc = leadProject.image || srcs?.[0] || '';
-
-  // Panel baru bisa lebih pendek; ruang ini mencegah browser menggeser posisi bar tab.
-  const goTab = (index: number) => {
-    document.body.style.minHeight = window.scrollY > 0 ? `${window.scrollY + window.innerHeight}px` : '';
-    setTab(index);
-  };
-
-  const openWork = (index = active) => {
-    const panel = document.getElementById('panel')!;
-    if (panel.getBoundingClientRect().top < 0) {
-      if (lenis) lenis.scrollTo(0, { immediate: true });
-      else window.scrollTo(0, 0);
-    }
-    setActive(index);
-    goTab(KARYA);
-  };
-
   const openDetail = (targetProject: Project, trigger?: HTMLElement | null) => {
     detailOriginRef.current = captureOrigin(targetProject, trigger);
-    route.open(slug(targetProject), tab);
+    route.open(slug(targetProject));
   };
 
   const openDetailBySlug = (targetSlug: string, trigger?: HTMLElement | null) => {
@@ -221,278 +428,347 @@ export default function App() {
   };
 
   const openCert = (href: string) => {
-    document.body.style.minHeight = '';
     certReturnRef.current = { scrollY: window.scrollY, slug: certSlug(href) };
     certRoute.open(href);
-    if (lenis) lenis.scrollTo(0, { immediate: true });
-    else window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
   };
 
-  const detailBackLabel =
-    route.fromTab === 0 ? 'Kembali ke profil' : route.fromTab === TENTANG ? 'Kembali ke tentang' : 'Kembali ke karya';
+  const navigateToSection = (id: SectionId) => {
+    setMobileNavOpen(false);
+    certReturnRef.current = null;
+    if (certRoute.active) certRoute.close();
+    if (route.detail) route.close();
+
+    const scrollToTarget = () => {
+      if (id === 'beranda') {
+        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+        history.replaceState(null, '', '/');
+        return;
+      }
+      const target = document.getElementById(id);
+      if (target) {
+        target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+        target.focus({ preventScroll: true });
+        history.replaceState(null, '', `/#${id}`);
+      }
+    };
+
+    if (certRoute.active || route.detail) {
+      requestAnimationFrame(scrollToTarget);
+    } else {
+      scrollToTarget();
+    }
+  };
+
+  const verifiedLinks = contacts.filter(c => c.value && isValidLink(c.href));
+  const email = verifiedLinks.find(c => c.href.startsWith('mailto:'));
+  const github = verifiedLinks.find(c => c.href.includes('github.com'));
+  const external = (href: string) => (href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
+
+  const effectiveCollapsed = isMobile ? false : sidebarCollapsed;
 
   return (
     <>
-      <a className="skip" href="#panel">
+      <a className="skip" href="#konten">
         Langsung ke konten
       </a>
-      <header className="masthead">
-        <a
-          href="/"
-          className="masthead__brand"
-          onClick={e => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-            e.preventDefault();
-            if (certRoute.active) certRoute.close();
-            if (route.detail) route.close();
-            goTab(0);
+
+      {/* Tombol pembuka sidebar tunggal pada layar ponsel/tablet */}
+      {!mobileNavOpen && (
+        <LiquidGlass asChild variant="frosted" className="sidebar-mobile-trigger">
+          <button
+            type="button"
+            aria-label="Buka navigasi portofolio"
+            aria-expanded={mobileNavOpen}
+            onClick={() => setMobileNavOpen(true)}
+          >
+            <HugeiconsIcon icon={PanelLeftIcon} size={18} />
+          </button>
+        </LiquidGlass>
+      )}
+
+      {mobileNavOpen && (
+        <button
+          type="button"
+          className="sidebar-backdrop"
+          aria-label="Tutup navigasi"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+
+      {/* Satu-satunya sidebar navigasi portofolio (GlassSidebar) */}
+      <div className={cn('sidebar-dock', mobileNavOpen && 'sidebar-dock--open')}>
+        <GlassSidebar
+          aria-label="Navigasi portofolio"
+          collapsed={effectiveCollapsed}
+          onCollapsedChange={next => {
+            if (isMobile) setMobileNavOpen(false);
+            else setSidebarCollapsed(next);
           }}
         >
-          <img className="masthead__mark" src="/ribbon-r.svg" alt="" width={22} height={27} />
-          <span className="masthead__name masthead__name--full">{identity.fullName}</span>
-          <span className="masthead__name masthead__name--short">{identity.name}</span>
-        </a>
-        <nav className="masthead__links" aria-label="Tautan cepat">
-          {github && (
-            <a className="masthead__link" href={github.href} {...external(github.href)}>
-              GitHub <ExternalIcon />
-              <span className="sr-only"> (tab baru)</span>
-            </a>
-          )}
-          {email && (
-            <a className="masthead__link masthead__link--accent" href={email.href}>
-              Email
-            </a>
-          )}
-        </nav>
-      </header>
-
-      <main id="panel" tabIndex={-1} className="page">
-        {certRoute.active ? (
-          <CertificatePreview item={certRoute.item} onBack={certRoute.close} />
-        ) : (
-          <Stepper
-            className="panel"
-            step={tab + 1}
-            onStepChange={n => goTab(n - 1)}
-            tabsLabel="Bagian portofolio"
-            showFooter={false}
-            frame={false}
-            width="100%"
-            radius={14}
-            style={TAB_THEME}
-          >
-            <Step title={TABS[0]}>
-              <div className="profile">
-                <div className="profile__text">
-                  <h1 ref={nameRef} className="profile__name">
-                    {identity.name}.
-                  </h1>
-                  <p className="profile__focus">{identity.role}</p>
-                  <p className="profile__intro">{identity.intro}</p>
-                  <div className="profile__actions">
-                    <button type="button" className="cta cta--arrow" onClick={() => openWork(0)}>
-                      Lihat semua karya <span aria-hidden="true">→</span>
-                    </button>
-                    <button type="button" className="cta cta--ghost" onClick={() => goTab(KONTAK)}>
-                      Kontak
-                    </button>
-                  </div>
-                </div>
-
-                <div className="profile__stage">
-                  <FogField reduced={reduced} desktop={desktopFog} />
-                  <figure className="hero-work">
-                    <div className="hero-work__head">
-                      <span className="hero-work__label">Karya utama</span>
-                      {leadProject.roleTag && <span className="hero-work__role">{leadProject.roleTag}</span>}
-                    </div>
-
-                    <div className="hero-work__viewport">
-                      <picture>
-                        {leadProject.mobileImage && (
-                          <source media="(max-width: 767px)" srcSet={leadProject.mobileImage} />
-                        )}
-                        <img
-                          className="hero-work__img"
-                          src={leadSrc}
-                          alt={leadProject.alt || `Tampilan ${leadProject.title}`}
-                          data-project-thumb={slug(leadProject)}
-                        />
-                      </picture>
-                    </div>
-
-                    <figcaption className="hero-work__foot">
-                      <p className="hero-work__caption">{leadProject.heroCaption || leadProject.summary}</p>
-                      <a
-                        href={projectPath(leadProject)}
-                        data-project-cta={slug(leadProject)}
-                        className="hero-work__cta cta--arrow"
-                        onClick={e => {
-                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                          e.preventDefault();
-                          openDetail(leadProject, e.currentTarget);
-                        }}
-                      >
-                        Buka studi kasus <span aria-hidden="true">→</span>
-                        <span className="sr-only"> {leadProject.title}</span>
-                      </a>
-                    </figcaption>
-                  </figure>
-                </div>
+          <GlassSidebarHeader>
+            <GlassSidebarToggle />
+            {!effectiveCollapsed && (
+              <div className="sidebar-brand">
+                <span className="sidebar-brand__name">{identity.name}</span>
+                <span className="sidebar-brand__role">Frontend Dev</span>
               </div>
-            </Step>
+            )}
+          </GlassSidebarHeader>
 
-            <Step title={TABS[1]}>
-              <Work
-                active={active}
-                onActive={setActive}
-                srcs={srcs}
-                reduced={reduced}
-                onOpen={openDetail}
-              />
-            </Step>
+          <GlassSidebarGroup label="Navigasi">
+            <GlassSidebarItem
+              type="button"
+              icon={<HugeiconsIcon icon={Home01Icon} />}
+              active={!certRoute.active && !route.detail && activeSection === 'beranda'}
+              onClick={() => navigateToSection('beranda')}
+            >
+              Beranda
+            </GlassSidebarItem>
+            <GlassSidebarItem
+              type="button"
+              icon={<HugeiconsIcon icon={Layers01Icon} />}
+              badge={ALL_WORKS.length}
+              active={!certRoute.active && (Boolean(route.detail) || activeSection === 'karya')}
+              onClick={() => navigateToSection('karya')}
+            >
+              Karya
+            </GlassSidebarItem>
+            <GlassSidebarItem
+              type="button"
+              icon={<HugeiconsIcon icon={User02Icon} />}
+              active={certRoute.active || (!route.detail && activeSection === 'tentang')}
+              onClick={() => navigateToSection('tentang')}
+            >
+              Tentang
+            </GlassSidebarItem>
+            <GlassSidebarItem
+              type="button"
+              icon={<HugeiconsIcon icon={Mail01Icon} />}
+              active={!certRoute.active && !route.detail && activeSection === 'kontak'}
+              onClick={() => navigateToSection('kontak')}
+            >
+              Kontak
+            </GlassSidebarItem>
+          </GlassSidebarGroup>
 
-            <Step title={TABS[2]}>
-              <div className="about">
-                <h2 className="sr-only">Tentang</h2>
-                <div className="about__intro">
-                  <blockquote className="about__quote">
-                    <p>
-                      <span aria-hidden="true" className="about__mark">
-                        “
-                      </span>
-                      {identity.quote}
-                      <span aria-hidden="true" className="about__mark">
-                        ”
-                      </span>
-                    </p>
-                  </blockquote>
-                  <p className="about__text">{identity.about}</p>
-                </div>
-                <FadeContent reduced={reduced}>
-                  <section className="skills" aria-labelledby="skills-title">
-                    <h3 id="skills-title" className="eyebrow">
-                      Teknologi dan karya terkait
-                    </h3>
-                    <dl className="skills__list">
-                      {skills.map(k => (
-                        <div key={k.area}>
-                          <dt>{k.area}</dt>
-                          <dd>
-                            <ul className="skills__items">
-                              {k.items.map(item => (
-                                <li key={`${k.area}-${item.id}`} className="skills__item">
-                                  <TechIcon id={item.id} />
-                                  <span>{item.label}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </dd>
-                          {k.tools && <dd className="skills__desc">{k.tools}</dd>}
-                          {k.works.length > 0 && (
-                            <dd className="skills__example">
-                              <span className="skills__example-label">Dipakai di:</span>{' '}
-                              {k.works.map((w, i) => (
-                                <span key={`${k.area}-${w.slug}`}>
-                                  {i > 0 && ', '}
-                                  <a
-                                    className="skills__work-link"
-                                    href={projectPath(w.slug)}
-                                    onClick={e => {
-                                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                                      e.preventDefault();
-                                      openDetailBySlug(w.slug, e.currentTarget);
-                                    }}
-                                  >
-                                    {w.label}
-                                  </a>
-                                  {w.note && <span className="skills__work-note"> ({w.note})</span>}
-                                </span>
-                              ))}
-                            </dd>
-                          )}
-                        </div>
-                      ))}
-                    </dl>
-                  </section>
-                </FadeContent>
-                <FadeContent reduced={reduced} delay={60}>
-                  <div className="about__trails">
-                    <Trail id="trail-title" title="Jejak belajar" items={learning} onOpenCert={openCert} />
-                    <Trail id="achievements-title" title="Pencapaian" items={achievements} onOpenCert={openCert} />
-                  </div>
-                </FadeContent>
-              </div>
-            </Step>
+          <GlassSidebarFooter>
+            {github && (
+              <GlassSidebarItem
+                asChild
+                icon={<HugeiconsIcon icon={GithubIcon} />}
+                title={effectiveCollapsed ? 'GitHub' : undefined}
+              >
+                <a href={github.href} {...external(github.href)}>
+                  <span className={cn('flex-1 truncate', effectiveCollapsed && 'hidden')}>GitHub</span>
+                </a>
+              </GlassSidebarItem>
+            )}
+            {email && (
+              <GlassSidebarItem
+                asChild
+                icon={<HugeiconsIcon icon={Mail01Icon} />}
+                title={effectiveCollapsed ? 'Kirim email' : undefined}
+              >
+                <a href={email.href}>
+                  <span className={cn('flex-1 truncate', effectiveCollapsed && 'hidden')}>Kirim email</span>
+                </a>
+              </GlassSidebarItem>
+            )}
+          </GlassSidebarFooter>
+        </GlassSidebar>
+      </div>
 
-            <Step title={TABS[3]}>
-              <div className="contact">
-                <Closing />
-                <p className="contact__lead">Punya ide proyek web atau ingin berkolaborasi untuk lomba? Kirim email, yuk.</p>
-                {email || github ? (
-                  <>
-                    <div className="contact__actions">
-                      {email && (
-                        <a className="cta cta--arrow" href={email.href}>
-                          Kirim email <span aria-hidden="true">→</span>
-                        </a>
-                      )}
-                      {github && (
-                        <a className="cta cta--ghost cta--arrow" href={github.href} {...external(github.href)}>
-                          Lihat GitHub <ExternalIcon />
-                          <span className="sr-only"> (tab baru)</span>
-                        </a>
-                      )}
-                    </div>
-                    <ul className="contact__list">
-                      {links.map(c => (
-                        <li key={c.label}>
-                          <span className="label contact__label">
-                            <ContactIcon label={c.label} value={c.value} href={c.href} />
-                            <span>{c.label}</span>
-                          </span>
-                          <a className="contact__value" href={c.href} {...external(c.href)}>
-                            {c.value}
-                            {c.href.startsWith('http') && <span className="sr-only"> (tab baru)</span>}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                ) : (
-                  <p className="muted contact__empty">Detail kontak profesional sedang dilengkapi.</p>
-                )}
-                <FadeContent reduced={reduced}>
-                  <section className="services" aria-labelledby="services-title">
-                    <h2 id="services-title" className="services__title">
-                      Bantuan yang saya tawarkan
-                    </h2>
-                    <dl className="services__list">
-                      {services.map(v => (
-                        <div key={v.name}>
-                          <dt>{v.name}</dt>
-                          <dd>{v.text}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </section>
-                </FadeContent>
-              </div>
-            </Step>
-          </Stepper>
-        )}
+      <div className={cn('app-shell', sidebarCollapsed && 'app-shell--collapsed')}>
         {!certRoute.active && (
-          <DetailDialog
-            project={route.detail}
-            src={route.detail ? route.detail.image || srcs?.[projects.indexOf(route.detail)] : undefined}
-            reduced={reduced}
-            originRef={detailOriginRef}
-            backLabel={detailBackLabel}
-            onClose={route.close}
+          <HelixRibbonHero
+            className="rainer-helix"
+            height="100svh"
+            screens={2}
+            showNav={false}
+            showClosingGrid={false}
+            headlineStyle="clean"
+            greeting="Constantine Rainer"
+            name="Simanjuntak"
+            portrait={null}
+            projects={HELIX_PROJECTS}
+            brand={identity.name}
+            count={`Frontend Developer · ${ALL_WORKS.length} Karya`}
+            bio="Siswa PPLG & Frontend Developer — membangun School Tour SMK Telkom Purwokerto, HyTrack, dan SAGARA."
+            scrollHint="Gulir untuk lihat karya ↓"
+            background="#101114"
+            foreground="#f2f3f5"
+            heroForeground="#0b101b"
+            backdrop={<GradientWave isPlaying={!reduced} className="scale-[1.16]" />}
+            bottomFade
+            fontHref={null}
           />
         )}
+
+        <main id="konten" tabIndex={-1} className="page app-shell__body">
+        {certRoute.active ? (
+          <div className="container cert-shell">
+            <CertificatePreview item={certRoute.item} onBack={certRoute.close} />
+          </div>
+        ) : (
+          <>
+            {/* Karya pilihan — galeri lengkung WebGL penuh lebar */}
+            <section id="karya" tabIndex={-1} className="works works--arc" aria-labelledby="karya-title">
+              <ArcGallery
+                ref={arcRef}
+                items={ARC_ITEMS}
+                curve={1}
+                split={1}
+                parallax={1}
+                ratio={1.48}
+                wheelMode="horizontal"
+                accent="#f2f3f5"
+                ink="rgba(174, 180, 192, 0.88)"
+                titleWeight={600}
+                captionWeight={400}
+                stageClassName="h-[min(86svh,760px)] min-h-[540px]"
+                cursor={
+                  <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#f2f3f5] text-[12px] font-semibold text-[#101114] shadow-[0_16px_36px_-12px_rgba(0,0,0,0.75)]">
+                    Buka
+                  </span>
+                }
+                onSelectItem={(item, _index, el) => {
+                  if (item.slug) openDetailBySlug(item.slug, el);
+                }}
+              >
+                <div className="arc-head">
+                  <div className="container arc-head__inner">
+                    <div className="arc-head__copy">
+                      <p className="eyebrow">Karya pilihan</p>
+                      <h2 id="karya-title" className="section__title">
+                        Studi kasus utama.{' '}
+                        <span className="arc-head__hint">Seret atau geser untuk menjelajah.</span>
+                      </h2>
+                    </div>
+                    <div className="arc-head__controls">
+                      <button
+                        type="button"
+                        className="btn btn--glass arc-ctrl"
+                        aria-label="Karya sebelumnya"
+                        onClick={() => arcRef.current?.step(-1)}
+                      >
+                        <span aria-hidden="true">←</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--glass arc-ctrl"
+                        aria-label="Karya berikutnya"
+                        onClick={() => arcRef.current?.step(1)}
+                      >
+                        <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </ArcGallery>
+            </section>
+
+            <div className="container">
+            {/* Tentang singkat dengan data pengalaman, keahlian, dan sertifikat terverifikasi */}
+            <section id="tentang" tabIndex={-1} className="section about" aria-labelledby="tentang-title">
+              <header className="section__head">
+                <p className="eyebrow">Tentang</p>
+                <h2 id="tentang-title" className="section__title">
+                  “{identity.quote}”
+                </h2>
+              </header>
+
+              <div className="about__lead">
+                <p className="about__role">
+                  {identity.fullName} · {identity.role}
+                </p>
+                <p className="about__text">{identity.about}</p>
+              </div>
+
+              <div className="skills">
+                <StackScrollShowcase
+                  heading="Teknologi & Penerapan"
+                  hint="Arahkan kursor ke ikon untuk melihat penjelasan & karya terkait."
+                  items={STACK_ITEMS}
+                  onSelectWork={(workSlug, trigger) => openDetailBySlug(workSlug, trigger)}
+                />
+              </div>
+
+              <div className="about__trails">
+                <Trail id="trail-title" title="Jejak belajar" items={learning} onOpenCert={openCert} />
+                <Trail id="achievements-title" title="Pencapaian" items={achievements} onOpenCert={openCert} />
+              </div>
+            </section>
+
+            {/* Kontak dengan tautan publik terverifikasi */}
+            <section id="kontak" tabIndex={-1} className="section contact" aria-labelledby="kontak-title">
+              <header className="section__head">
+                <p className="eyebrow">Kontak</p>
+                <h2 id="kontak-title" className="section__title contact__title">
+                  Mari berbincang.
+                </h2>
+              </header>
+
+              <p className="contact__lead">
+                Punya ide proyek web atau ingin berkolaborasi untuk lomba? Kirim email atau lihat repositori publik saya.
+              </p>
+
+              <div className="contact__actions">
+                {email && (
+                  <a className="btn btn--primary" href={email.href}>
+                    <span>Kirim email</span>
+                    <ArrowIcon direction="right" />
+                  </a>
+                )}
+                {github && (
+                  <a className="btn btn--glass" href={github.href} {...external(github.href)}>
+                    <span>GitHub</span>
+                    <ExternalIcon />
+                    <span className="sr-only"> (tab baru)</span>
+                  </a>
+                )}
+              </div>
+
+              {verifiedLinks.length > 0 && (
+                <ul className="contact__list">
+                  {verifiedLinks.map(c => (
+                    <li key={c.label}>
+                      <span className="label contact__label">
+                        <ContactIcon label={c.label} value={c.value} href={c.href} />
+                        <span>{c.label}</span>
+                      </span>
+                      <a className="contact__value" href={c.href} {...external(c.href)}>
+                        {c.value}
+                        {c.href.startsWith('http') && <span className="sr-only"> (tab baru)</span>}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            </div>
+          </>
+        )}
       </main>
+
+        <footer className="site-footer app-shell__body">
+        <div className="container site-footer__inner">
+          <span>{identity.fullName}</span>
+          <span>Purwokerto · 2026</span>
+        </div>
+      </footer>
+      </div>
+
+      {!certRoute.active && (
+        <DetailDialog
+          project={route.detail}
+          src={route.detail ? route.detail.image || srcs?.[projects.indexOf(route.detail)] : undefined}
+          reduced={reduced}
+          originRef={detailOriginRef}
+          backLabel="Kembali"
+          onClose={route.close}
+        />
+      )}
     </>
   );
 }
