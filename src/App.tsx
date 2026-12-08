@@ -16,7 +16,11 @@ import HelixRibbonHero, { type HelixProject } from '@/components/ui/helix-ribbon
 import { GradientWave } from '@/components/ui/gradient-wave';
 import { ArcGallery, type ArcGalleryHandle, type ArcItem } from '@/components/ui/arc-gallery';
 import { StackScrollShowcase, type StackItem } from '@/components/ui/text-scroll-animation';
-import { SqueezeCarousel, type SqueezeSlide } from '@/components/ui/carousel-squeeze';
+import Trail from './components/Trail';
+import TumbleDeckShowcase, {
+  type TumbleCard,
+  type TumbleDeckShowcaseHandle,
+} from '@/components/ui/tumble-deck-showcase';
 import {
   GlassSidebar,
   GlassSidebarFooter,
@@ -60,74 +64,93 @@ type SectionId = 'beranda' | 'karya' | 'tentang' | 'kontak';
 
 const ALL_WORKS = [...projects, ...archive];
 
-function toSqueezeSlides(
-  items: Learning[],
-  category: string,
-  tone: 'light' | 'blue',
-  onOpenCert: (href: string) => void
-): SqueezeSlide[] {
-  const bg =
-    tone === 'blue'
-      ? 'linear-gradient(135deg, #f7f9fc 0%, #edf2f7 55%, #dbeafe 100%)'
-      : 'linear-gradient(135deg, #ffffff 0%, #f7f9fc 62%, #e0f2fe 100%)';
+const PLAIN_LEARNING: Learning[] = learning.map(({ cert: _cert, ...rest }) => rest);
+const PLAIN_ACHIEVEMENTS: Learning[] = achievements.map(({ cert: _cert, ...rest }) => rest);
 
-  return items.map(item => {
-    const cert = item.cert;
-    const isWebp = Boolean(cert && !cert.href.toLowerCase().endsWith('.pdf'));
+const CERTIFICATE_ITEMS = [...learning, ...achievements].filter(
+  (item): item is Learning & { cert: NonNullable<Learning['cert']> } => Boolean(item.cert)
+);
 
-    return {
-      id: `${category}-${item.title}`,
-      meta: `${item.date} · ${item.org}`,
-      title: `${item.title}.`,
-      description: item.concrete,
-      ...(isWebp && cert
-        ? {
-            image: cert.href,
-            imageAlt: `Sertifikat ${item.title} (${item.org}, ${item.date})`,
-            overlay: (
-              <span className="rounded-full border border-(--glass-border) bg-(--glass-elevated) px-3 py-1 text-[11px] font-medium text-(--text) shadow-sm backdrop-blur-md">
-                {item.date} · Sertifikat
-              </span>
-            ),
-          }
-        : {
-            background: bg,
-            content: (
-              <>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold tracking-[0.08em] uppercase text-(--accent-active)">
-                    {category} · {item.date}
-                  </span>
-                  {cert && (
-                    <span className="rounded-full bg-(--ambient-blue) px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.06em] uppercase text-(--interactive)">
-                      Dokumen PDF
-                    </span>
-                  )}
-                </div>
-                <div className="mt-auto grid gap-1.5">
-                  <span className="text-[12.5px] font-medium text-(--text-secondary)">{item.org}</span>
-                  <span className="text-[clamp(1.05rem,2vw,1.35rem)] leading-[1.2] font-semibold tracking-[-0.02em] text-(--text)">
-                    {item.title}
-                  </span>
-                </div>
-              </>
-            ),
-          }),
-      ...(cert
-        ? {
-            action: 'Lihat sertifikat',
-            actionCertSlug: certSlug(cert.href),
-            href: certPath(cert.href),
-            onAction: e => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-              e.preventDefault();
-              onOpenCert(cert.href);
-            },
-          }
-        : {}),
-    };
-  });
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
+
+function wrapLines(text: string, maxChars: number, maxLines: number): string[] {
+  const words = text.split(/\s+/);
+  const lines: string[] = [];
+  let current = '';
+  for (const word of words) {
+    const next = current ? `${current} ${word}` : word;
+    if (next.length <= maxChars) {
+      current = next;
+    } else {
+      if (current) lines.push(current);
+      current = word;
+      if (lines.length === maxLines - 1) break;
+    }
+  }
+  if (current && lines.length < maxLines) lines.push(current);
+  return lines;
+}
+
+function createPdfCertCoverSvg(item: Learning): string {
+  const titleLines = wrapLines(item.title, 34, 2);
+  const summaryLines = wrapLines(item.concrete, 58, 3);
+  const orgLines = wrapLines(item.org, 48, 2);
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 870 600" width="870" height="600">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="58%" stop-color="#f7f9fc"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="870" height="600" rx="20" fill="url(#bg)"/>
+  <rect x="24" y="24" width="822" height="552" rx="14" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="64" y="64" width="72" height="5" rx="2.5" fill="url(#ribbon)"/>
+  <text x="64" y="102" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="700" letter-spacing="2.4" fill="#0284c7">SERTIFIKAT PENCAPAIAN · PDF</text>
+  <text x="806" y="102" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="600" fill="#64748b">${escapeXml(item.date)}</text>
+  ${titleLines
+    .map(
+      (line, idx) =>
+        `<text x="64" y="${198 + idx * 54}" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="40" font-weight="700" fill="#101828">${escapeXml(line)}</text>`
+    )
+    .join('\n  ')}
+  ${orgLines
+    .map(
+      (line, idx) =>
+        `<text x="64" y="${308 + idx * 28}" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="600" fill="#0369a1">${escapeXml(line)}</text>`
+    )
+    .join('\n  ')}
+  <line x1="64" y1="382" x2="806" y2="382" stroke="#e2e8f0" stroke-width="1.5"/>
+  ${summaryLines
+    .map(
+      (line, idx) =>
+        `<text x="64" y="${432 + idx * 32}" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="400" fill="#526174">${escapeXml(line)}</text>`
+    )
+    .join('\n  ')}
+  <text x="64" y="544" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="15" font-weight="600" fill="#64748b">Constantine Rainer Simanjuntak</text>
+  <rect x="642" y="518" width="164" height="36" rx="18" fill="#dbeafe"/>
+  <text x="724" y="541" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#0369a1">Dokumen terverifikasi</text>
+</svg>`;
+
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+const CERT_TUMBLE_CARDS: TumbleCard[] = CERTIFICATE_ITEMS.map(item => ({
+  src: item.cert.href.toLowerCase().endsWith('.pdf') ? createPdfCertCoverSvg(item) : item.cert.href,
+  alt: `Sertifikat ${item.title} (${item.org}, ${item.date})`,
+}));
 
 const HELIX_PROJECTS: HelixProject[] = [
   { src: '/works/smk-school-tour.webp', title: 'School Tour — SMK Telkom', slug: 'smk-telkom-purwokerto' },
@@ -303,7 +326,7 @@ const ARC_ITEMS: ArcItem[] = [
   },
 ];
 
-function ArrowIcon({ direction = 'right' }: { direction?: 'right' | 'down' }) {
+function ArrowIcon({ direction = 'right' }: { direction?: 'left' | 'right' | 'down' }) {
   return (
     <svg
       className={`btn__arrow${direction === 'down' ? ' btn__arrow--down' : ''}`}
@@ -316,6 +339,14 @@ function ArrowIcon({ direction = 'right' }: { direction?: 'right' | 'down' }) {
       {direction === 'down' ? (
         <path
           d="M8 3.25v9.5m0 0-3.75-3.75M8 12.75l3.75-3.75"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : direction === 'left' ? (
+        <path
+          d="M12.75 8h-9.5m0 0L7 4.25M3.25 8 7 11.75"
           stroke="currentColor"
           strokeWidth="1.6"
           strokeLinecap="round"
@@ -362,9 +393,12 @@ export default function App() {
 
   const detailOriginRef = useRef<OriginSnapshot | null>(null);
   const arcRef = useRef<ArcGalleryHandle | null>(null);
+  const certDeckRef = useRef<TumbleDeckShowcaseHandle | null>(null);
+  const [activeCertIdx, setActiveCertIdx] = useState(0);
   const certReturnRef = useRef<{ scrollY: number; slug: string } | null>(null);
   const restoreCertRef = useRef(false);
   const wasCertActive = useRef(certRoute.active);
+  const activeCertItem = CERTIFICATE_ITEMS[activeCertIdx] ?? CERTIFICATE_ITEMS[0];
 
   // Tutup drawer mobile saat beralih ke desktop atau saat tombol Escape ditekan
   useEffect(() => {
@@ -769,34 +803,84 @@ export default function App() {
               </div>
 
               <div className="about__trails">
-                <section aria-labelledby="trail-title">
-                  <SqueezeCarousel
-                    slides={toSqueezeSlides(learning, 'Jejak belajar', 'light', openCert)}
-                    defaultIndex={1}
-                    label="Jejak belajar"
-                    height="clamp(190px, 24cqi, 270px)"
-                    header={
-                      <h3 id="trail-title" className="eyebrow">
-                        Jejak belajar
-                      </h3>
-                    }
-                  />
-                </section>
-
-                <section aria-labelledby="achievements-title">
-                  <SqueezeCarousel
-                    slides={toSqueezeSlides(achievements, 'Pencapaian', 'blue', openCert)}
-                    defaultIndex={2}
-                    label="Pencapaian"
-                    height="clamp(190px, 24cqi, 270px)"
-                    header={
-                      <h3 id="achievements-title" className="eyebrow">
-                        Pencapaian
-                      </h3>
-                    }
-                  />
-                </section>
+                <Trail id="trail-title" title="Jejak belajar" items={PLAIN_LEARNING} />
+                <Trail id="achievements-title" title="Pencapaian" items={PLAIN_ACHIEVEMENTS} />
               </div>
+
+              <section className="cert-deck" aria-labelledby="sertifikat-title">
+                <div className="cert-deck__head">
+                  <div>
+                    <p className="eyebrow">Sertifikat</p>
+                    <h3 id="sertifikat-title" className="cert-deck__title">
+                      Bukti belajar &amp; pencapaian
+                    </h3>
+                    <p className="cert-deck__hint">
+                      Klik, seret kartu, atau gunakan panah untuk membalik sertifikat.
+                    </p>
+                  </div>
+                  <div className="arc-ctrls" role="group" aria-label="Navigasi sertifikat">
+                    <button
+                      type="button"
+                      className="btn btn--glass arc-ctrl"
+                      aria-label="Sertifikat sebelumnya"
+                      onClick={() => certDeckRef.current?.step(-1)}
+                    >
+                      <ArrowIcon direction="left" />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--glass arc-ctrl"
+                      aria-label="Sertifikat berikutnya"
+                      onClick={() => certDeckRef.current?.step(1)}
+                    >
+                      <ArrowIcon direction="right" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="cert-deck__stage">
+                  <TumbleDeckShowcase
+                    ref={certDeckRef}
+                    cards={CERT_TUMBLE_CARDS}
+                    height="clamp(340px, 46vh, 450px)"
+                    aspect={1.45}
+                    depth={5}
+                    scrollPerCard={220}
+                    wheelMode="horizontal"
+                    imagePosition="center"
+                    ariaLabel="Tumpukan kartu sertifikat"
+                    onIndexChange={setActiveCertIdx}
+                  />
+                </div>
+
+                {activeCertItem && (
+                  <LiquidGlass asChild variant="frosted" className="cert-deck__footer">
+                    <div className="cert-deck__footer-inner">
+                      <div className="cert-deck__info">
+                        <p className="cert-deck__meta">
+                          {activeCertIdx + 1} / {CERTIFICATE_ITEMS.length} · {activeCertItem.date} ·{' '}
+                          {activeCertItem.org}
+                        </p>
+                        <h4 className="cert-deck__active-title">{activeCertItem.title}</h4>
+                        <p className="cert-deck__desc">{activeCertItem.concrete}</p>
+                      </div>
+                      <a
+                        className="btn btn--primary cert-deck__cta"
+                        href={certPath(activeCertItem.cert.href)}
+                        data-cert={certSlug(activeCertItem.cert.href)}
+                        onClick={e => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                          e.preventDefault();
+                          openCert(activeCertItem.cert.href);
+                        }}
+                      >
+                        <span>Lihat sertifikat</span>
+                        <ArrowIcon direction="right" />
+                      </a>
+                    </div>
+                  </LiquidGlass>
+                )}
+              </section>
             </section>
 
             {/* Kontak dengan tautan publik terverifikasi */}
