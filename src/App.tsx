@@ -12,11 +12,11 @@ import CertificatePreview from './components/CertificatePreview';
 import ContactIcon from './components/ContactIcon';
 import ExternalIcon from './components/ExternalIcon';
 import TechIcon, { type TechIconId } from './components/TechIcon';
-import Trail from './components/Trail';
 import HelixRibbonHero, { type HelixProject } from '@/components/ui/helix-ribbon-hero';
 import { GradientWave } from '@/components/ui/gradient-wave';
 import { ArcGallery, type ArcGalleryHandle, type ArcItem } from '@/components/ui/arc-gallery';
 import { StackScrollShowcase, type StackItem } from '@/components/ui/text-scroll-animation';
+import { SqueezeCarousel, type SqueezeSlide } from '@/components/ui/carousel-squeeze';
 import {
   GlassSidebar,
   GlassSidebarFooter,
@@ -38,6 +38,7 @@ import {
   projects,
   skills,
   slug,
+  type Learning,
   type Project,
 } from './content';
 import { useCovers } from './covers';
@@ -58,6 +59,75 @@ import {
 type SectionId = 'beranda' | 'karya' | 'tentang' | 'kontak';
 
 const ALL_WORKS = [...projects, ...archive];
+
+function toSqueezeSlides(
+  items: Learning[],
+  category: string,
+  tone: 'light' | 'blue',
+  onOpenCert: (href: string) => void
+): SqueezeSlide[] {
+  const bg =
+    tone === 'blue'
+      ? 'linear-gradient(135deg, #f7f9fc 0%, #edf2f7 55%, #dbeafe 100%)'
+      : 'linear-gradient(135deg, #ffffff 0%, #f7f9fc 62%, #e0f2fe 100%)';
+
+  return items.map(item => {
+    const cert = item.cert;
+    const isWebp = Boolean(cert && !cert.href.toLowerCase().endsWith('.pdf'));
+
+    return {
+      id: `${category}-${item.title}`,
+      meta: `${item.date} · ${item.org}`,
+      title: `${item.title}.`,
+      description: item.concrete,
+      ...(isWebp && cert
+        ? {
+            image: cert.href,
+            imageAlt: `Sertifikat ${item.title} (${item.org}, ${item.date})`,
+            overlay: (
+              <span className="rounded-full border border-(--glass-border) bg-(--glass-elevated) px-3 py-1 text-[11px] font-medium text-(--text) shadow-sm backdrop-blur-md">
+                {item.date} · Sertifikat
+              </span>
+            ),
+          }
+        : {
+            background: bg,
+            content: (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold tracking-[0.08em] uppercase text-(--accent-active)">
+                    {category} · {item.date}
+                  </span>
+                  {cert && (
+                    <span className="rounded-full bg-(--ambient-blue) px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.06em] uppercase text-(--interactive)">
+                      Dokumen PDF
+                    </span>
+                  )}
+                </div>
+                <div className="mt-auto grid gap-1.5">
+                  <span className="text-[12.5px] font-medium text-(--text-secondary)">{item.org}</span>
+                  <span className="text-[clamp(1.05rem,2vw,1.35rem)] leading-[1.2] font-semibold tracking-[-0.02em] text-(--text)">
+                    {item.title}
+                  </span>
+                </div>
+              </>
+            ),
+          }),
+      ...(cert
+        ? {
+            action: 'Lihat sertifikat',
+            actionCertSlug: certSlug(cert.href),
+            href: certPath(cert.href),
+            onAction: e => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              onOpenCert(cert.href);
+            },
+          }
+        : {}),
+    };
+  });
+}
 
 const HELIX_PROJECTS: HelixProject[] = [
   { src: '/works/smk-school-tour.webp', title: 'School Tour — SMK Telkom', slug: 'smk-telkom-purwokerto' },
@@ -362,7 +432,7 @@ export default function App() {
     if (!saved) return;
     const restore = () => {
       window.scrollTo(0, saved.scrollY);
-      document.querySelector<HTMLElement>(`a.trail__cert[data-cert="${saved.slug}"]`)?.focus({ preventScroll: true });
+      document.querySelector<HTMLElement>(`[data-cert="${saved.slug}"]`)?.focus({ preventScroll: true });
     };
     restore();
     requestAnimationFrame(restore);
@@ -699,8 +769,33 @@ export default function App() {
               </div>
 
               <div className="about__trails">
-                <Trail id="trail-title" title="Jejak belajar" items={learning} onOpenCert={openCert} />
-                <Trail id="achievements-title" title="Pencapaian" items={achievements} onOpenCert={openCert} />
+                <section aria-labelledby="trail-title">
+                  <SqueezeCarousel
+                    slides={toSqueezeSlides(learning, 'Jejak belajar', 'light', openCert)}
+                    defaultIndex={1}
+                    label="Jejak belajar"
+                    height="clamp(190px, 24cqi, 270px)"
+                    header={
+                      <h3 id="trail-title" className="eyebrow">
+                        Jejak belajar
+                      </h3>
+                    }
+                  />
+                </section>
+
+                <section aria-labelledby="achievements-title">
+                  <SqueezeCarousel
+                    slides={toSqueezeSlides(achievements, 'Pencapaian', 'blue', openCert)}
+                    defaultIndex={2}
+                    label="Pencapaian"
+                    height="clamp(190px, 24cqi, 270px)"
+                    header={
+                      <h3 id="achievements-title" className="eyebrow">
+                        Pencapaian
+                      </h3>
+                    }
+                  />
+                </section>
               </div>
             </section>
 

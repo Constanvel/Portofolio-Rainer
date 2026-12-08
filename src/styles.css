@@ -756,10 +756,11 @@
 
 .about__trails {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 32px 44px;
-  margin-top: 40px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(44px, 6vw, 64px);
+  margin-top: clamp(44px, 6vw, 64px);
+  padding-top: clamp(32px, 4.5vw, 48px);
+  border-top: 1px solid var(--line);
 }
 
 .trail__list {
