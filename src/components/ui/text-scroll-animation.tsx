@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import ReactLenis from "lenis/react";
 import React, { useEffect, useRef, useState } from "react";
+import { LiquidGlass } from "@/components/ui/glass-sidebar-utils/liquid-glass";
 import { cn } from "@/lib/utils";
 
 type CharacterProps = {
@@ -229,27 +230,30 @@ function StackTile({
   const tileRef = useRef<HTMLDivElement | null>(null);
   const lastPointerType = useRef<string>("mouse");
   const [align, setAlign] = useState<"left" | "center" | "right">("center");
+  const [placement, setPlacement] = useState<"bottom" | "top">("bottom");
 
   const rowCols = 6;
   const colIndex = index % rowCols;
   const rowCenter = (Math.min(rowCols, total) - 1) / 2;
   const distanceFromCenter = colIndex - rowCenter;
 
-  const x = useTransform(scrollYProgress, [0, 0.78], [reduced ? 0 : distanceFromCenter * 46, 0]);
-  const rotate = useTransform(scrollYProgress, [0, 0.78], [reduced ? 0 : distanceFromCenter * 18, 0]);
-  const y = useTransform(scrollYProgress, [0, 0.78], [reduced ? 0 : Math.abs(distanceFromCenter) * 18 + 14, 0]);
-  const scale = useTransform(scrollYProgress, [0, 0.78], [reduced ? 1 : 0.82, 1]);
-  const opacity = useTransform(scrollYProgress, [0, 0.55], [reduced ? 1 : 0.35, 1]);
+  // Subtle, understated scroll settle without exaggerated rotation
+  const x = useTransform(scrollYProgress, [0, 0.75], [reduced ? 0 : distanceFromCenter * 22, 0]);
+  const y = useTransform(scrollYProgress, [0, 0.75], [reduced ? 0 : Math.abs(distanceFromCenter) * 8 + 10, 0]);
+  const opacity = useTransform(scrollYProgress, [0, 0.6], [reduced ? 1 : 0.45, 1]);
 
-  const measureAlign = () => {
+  const measurePosition = () => {
     const el = tileRef.current;
     if (!el || typeof window === "undefined") return;
     const rect = el.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const vw = window.innerWidth;
-    if (centerX < 170) setAlign("left");
-    else if (vw - centerX < 170) setAlign("right");
+    if (centerX < 180) setAlign("left");
+    else if (vw - centerX < 180) setAlign("right");
     else setAlign("center");
+
+    const spaceBelow = window.innerHeight - rect.bottom;
+    setPlacement(spaceBelow >= 200 || rect.top < 220 ? "bottom" : "top");
   };
 
   const alignClass =
@@ -262,11 +266,11 @@ function StackTile({
   return (
     <motion.div
       ref={tileRef}
-      className={cn("relative flex flex-col items-center will-change-transform", active ? "z-30" : "z-10")}
-      style={{ x, rotate, y, scale, opacity, transformOrigin: "center" }}
+      className={cn("relative flex flex-col items-stretch will-change-transform", active ? "z-30" : "z-10")}
+      style={{ x, y, opacity }}
       onPointerEnter={(e) => {
         if (e.pointerType !== "mouse") return;
-        measureAlign();
+        measurePosition();
         onActivate();
       }}
       onPointerLeave={(e) => {
@@ -283,7 +287,7 @@ function StackTile({
         }}
         onFocus={(e) => {
           if (!e.currentTarget.matches(":focus-visible")) return;
-          measureAlign();
+          measurePosition();
           onActivate();
         }}
         onBlur={(e) => {
@@ -292,28 +296,29 @@ function StackTile({
           }
         }}
         onClick={() => {
-          measureAlign();
+          measurePosition();
           if (lastPointerType.current === "mouse") onActivate();
           else onToggle();
         }}
-        className={cn(
-          "group flex w-[106px] cursor-pointer flex-col items-center gap-2 rounded-2xl border px-2 py-3.5 text-center transition-[background-color,border-color,transform,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-[#8aa4ff]",
+        style={
           active
-            ? "border-[#8aa4ff]/65 bg-[#1f2330] text-[#f2f3f5] shadow-[0_12px_30px_-10px_rgba(138,164,255,0.28)] -translate-y-0.5"
-            : "border-white/10 bg-[#191b20] text-[#aeb4c0] hover:border-white/25 hover:bg-[#1e212a] hover:text-[#f2f3f5]",
+            ? {
+                backgroundColor: "var(--glass-highlight)",
+                boxShadow: "var(--glass-rim)",
+              }
+            : undefined
+        }
+        className={cn(
+          "group relative flex h-[76px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] px-2.5 text-center transition-[opacity,background-color] duration-200 outline-none focus-visible:ring-[3px] focus-visible:ring-white/25",
+          active
+            ? "text-(--glass-foreground) opacity-100"
+            : "text-(--glass-foreground) opacity-75 hover:bg-(--glass-highlight)/50 hover:opacity-100",
         )}
       >
-        <span
-          className={cn(
-            "flex h-10 w-10 items-center justify-center rounded-xl border transition-colors duration-200 [&_svg]:h-6 [&_svg]:w-6",
-            active
-              ? "border-[#8aa4ff]/35 bg-[#8aa4ff]/12 text-[#8aa4ff]"
-              : "border-white/8 bg-[#14161b] text-[#f2f3f5] group-hover:text-[#8aa4ff]",
-          )}
-        >
+        <span className="flex items-center justify-center [&_svg]:h-5 [&_svg]:w-5">
           {item.icon}
         </span>
-        <span className="w-full whitespace-nowrap text-[12px] font-medium tracking-[-0.01em] text-[#f2f3f5]">
+        <span className="w-full truncate text-[12.5px] font-medium tracking-[-0.01em]">
           {item.label}
         </span>
       </button>
@@ -323,18 +328,26 @@ function StackTile({
           <motion.div
             id={`stack-tip-${item.id}`}
             role="tooltip"
-            initial={reduced ? { opacity: 1 } : { opacity: 0, y: 6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.98 }}
-            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className={cn("absolute bottom-full z-40 pb-2.5", alignClass)}
+            initial={reduced ? { opacity: 1 } : { opacity: 0, y: placement === "bottom" ? -4 : 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: placement === "bottom" ? -2 : 2 }}
+            transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
+            className={cn(
+              "absolute z-40",
+              placement === "bottom" ? "top-full pt-2" : "bottom-full pb-2",
+              alignClass,
+            )}
           >
-            <div className="w-[264px] max-w-[calc(100vw-36px)] rounded-2xl border border-[#8aa4ff]/30 bg-[#181b22]/96 p-3.5 text-left shadow-[0_18px_42px_-12px_rgba(0,0,0,0.75)] backdrop-blur-xl">
+            <LiquidGlass
+              variant="frosted"
+              tint="oklch(0.13 0.008 260 / 96%)"
+              className="w-[268px] max-w-[calc(100vw-36px)] rounded-[18px] p-3.5 text-left text-(--glass-foreground)"
+            >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-semibold tracking-[-0.01em] text-[#f2f3f5]">
                   {item.label}
                 </span>
-                <span className="rounded-full bg-[#8aa4ff]/14 px-2 py-0.5 text-[10px] font-semibold tracking-[0.04em] uppercase text-[#8aa4ff]">
+                <span className="rounded-full bg-(--glass-highlight) px-2 py-0.5 text-[10px] font-medium tracking-[0.03em] text-[#f2f3f5]/85">
                   {item.category}
                 </span>
               </div>
@@ -344,8 +357,8 @@ function StackTile({
               </p>
 
               {item.works && item.works.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-white/8 pt-2">
-                  <span className="text-[11px] font-medium text-[#aeb4c0]/80">Dipakai di:</span>
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2">
+                  <span className="text-[11px] text-[#aeb4c0]/80">Dipakai di:</span>
                   {item.works.map((work) => (
                     <a
                       key={`${item.id}-${work.slug}`}
@@ -357,14 +370,14 @@ function StackTile({
                         e.preventDefault();
                         onSelectWork(work.slug, e.currentTarget);
                       }}
-                      className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] font-medium text-[#8aa4ff] transition-colors hover:border-[#8aa4ff]/50 hover:bg-[#8aa4ff]/14"
+                      className="rounded-full bg-(--glass-highlight)/65 px-2.5 py-0.5 text-[11px] font-medium text-[#f2f3f5] transition-colors hover:bg-(--glass-highlight)"
                     >
                       {work.label}
                     </a>
                   ))}
                 </div>
               )}
-            </div>
+            </LiquidGlass>
           </motion.div>
         )}
       </AnimatePresence>
@@ -373,12 +386,12 @@ function StackTile({
 }
 
 /**
- * Stack-only adaptation of Skiper31 (CharacterV3 scroll convergence + Bracket framing),
- * tailored for dark portfolios with interactive hover/focus tooltips on each stack item.
+ * Refined glassmorphism stack showcase aligned with GlassSidebar's material,
+ * monochromatic palette, specular rim, and hover/active states.
  */
 const StackScrollShowcase = ({
   heading = "Teknologi & Penerapan",
-  hint = "Arahkan kursor ke ikon untuk melihat penjelasan & proyek terkait.",
+  hint = "Arahkan kursor atau ketuk ikon untuk melihat detail penerapan.",
   items,
   onSelectWork,
   className,
@@ -389,7 +402,7 @@ const StackScrollShowcase = ({
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
-    offset: ["start 92%", "center 58%"],
+    offset: ["start 92%", "center 60%"],
   });
 
   useEffect(() => {
@@ -406,40 +419,40 @@ const StackScrollShowcase = ({
   return (
     <div
       ref={containerRef}
-      className={cn("relative py-8", className)}
+      className={cn("relative", className)}
       onKeyDown={(e) => {
         if (e.key === "Escape") setActiveId(null);
       }}
     >
-      <div className="flex flex-col items-center gap-2 text-center">
-        <div className="flex items-center justify-center gap-3 text-[clamp(1.15rem,2.1vw,1.5rem)] font-medium tracking-[-0.02em] text-[#f2f3f5]">
-          <Bracket className="h-9 text-[#8aa4ff]" />
-          <span>{heading}</span>
-          <Bracket className="h-9 scale-x-[-1] text-[#8aa4ff]" />
-        </div>
+      <div className="flex flex-col gap-1">
+        <h3 className="text-[1.05rem] font-semibold tracking-[-0.015em] text-[#f2f3f5]">
+          {heading}
+        </h3>
         <p className="text-[0.88rem] text-[#aeb4c0]">{hint}</p>
       </div>
 
-      <div
-        className="mx-auto mt-9 flex max-w-[740px] flex-wrap items-center justify-center gap-3.5 sm:gap-4"
-        style={{ perspective: "600px" }}
+      <LiquidGlass
+        variant="frosted"
+        className="mt-4 overflow-visible rounded-[22px] p-2 text-(--glass-foreground)"
       >
-        {items.map((item, index) => (
-          <StackTile
-            key={item.id}
-            item={item}
-            index={index}
-            total={items.length}
-            scrollYProgress={scrollYProgress}
-            active={activeId === item.id}
-            reduced={reduced}
-            onActivate={() => setActiveId(item.id)}
-            onDeactivate={() => setActiveId((prev) => (prev === item.id ? null : prev))}
-            onToggle={() => setActiveId((prev) => (prev === item.id ? null : item.id))}
-            onSelectWork={onSelectWork}
-          />
-        ))}
-      </div>
+        <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          {items.map((item, index) => (
+            <StackTile
+              key={item.id}
+              item={item}
+              index={index}
+              total={items.length}
+              scrollYProgress={scrollYProgress}
+              active={activeId === item.id}
+              reduced={reduced}
+              onActivate={() => setActiveId(item.id)}
+              onDeactivate={() => setActiveId((prev) => (prev === item.id ? null : prev))}
+              onToggle={() => setActiveId((prev) => (prev === item.id ? null : item.id))}
+              onSelectWork={onSelectWork}
+            />
+          ))}
+        </div>
+      </LiquidGlass>
     </div>
   );
 };
