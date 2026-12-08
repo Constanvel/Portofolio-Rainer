@@ -428,6 +428,60 @@
   color: var(--text);
 }
 
+/* ───────── Karya Pilihan (ArcGallery WebGL Penuh Lebar + Arsip) ───────── */
+.works--arc {
+  scroll-margin-top: calc(var(--header-h) + 8px);
+  padding: clamp(28px, 4vh, 48px) 0 clamp(48px, 7vh, 84px);
+  border-bottom: 1px solid var(--line);
+}
+
+.arc-head {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 10;
+  padding-top: clamp(20px, 3.6vh, 40px);
+  pointer-events: none;
+}
+
+.arc-head__inner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.arc-head__copy {
+  display: grid;
+  gap: 6px;
+}
+
+.arc-head__hint {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.arc-head__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.arc-ctrl {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1rem;
+}
+
+.works__archive-wrap {
+  margin-top: clamp(28px, 4vh, 48px);
+  padding-top: clamp(32px, 4.5vh, 52px);
+  border-top: 1px solid var(--line);
+}
+
 /* ───────── Karya Pilihan (Vertikal: Screenshot Lebar di Kiri, Ringkasan di Kanan) ───────── */
 .project-list {
   display: grid;

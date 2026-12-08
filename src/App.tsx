@@ -16,6 +16,7 @@ import TechIcon from './components/TechIcon';
 import Trail from './components/Trail';
 import HelixRibbonHero, { type HelixProject } from '@/components/ui/helix-ribbon-hero';
 import { GradientWave } from '@/components/ui/gradient-wave';
+import { ArcGallery, type ArcGalleryHandle, type ArcItem } from '@/components/ui/arc-gallery';
 import {
   GlassSidebar,
   GlassSidebarFooter,
@@ -71,6 +72,51 @@ const HELIX_PROJECTS: HelixProject[] = [
   { src: '/works/sagara-mobile.webp', title: 'SAGARA Mobile', slug: 'sagara' },
   { src: '/works/smk-school-tour.webp', title: 'School Tour', slug: 'smk-telkom-purwokerto' },
   { src: '/works/hytrack-antrean.webp', title: 'HyTrack Tiket', slug: 'hytrack' },
+];
+
+const ARC_ITEMS: ArcItem[] = [
+  {
+    image: '/works/smk-school-tour.webp',
+    title: 'School Tour — SMK Telkom',
+    caption: 'Peta kampus interaktif dengan 12 hotspot gedung, kontrol geser, dan navigasi keyboard.',
+    href: '/karya/smk-telkom-purwokerto',
+    slug: 'smk-telkom-purwokerto',
+  },
+  {
+    image: '/works/hytrack-antrean.webp',
+    title: 'HyTrack',
+    caption: 'Tiket antrean pasien rawat jalan dengan peringatan batas berangkat dan QR check-in.',
+    href: '/karya/hytrack',
+    slug: 'hytrack',
+  },
+  {
+    image: '/works/sagara.webp',
+    title: 'SAGARA Rumah Sunat',
+    caption: 'Katalog layanan dan paket khitan modern yang langsung terhubung ke konsultasi WhatsApp.',
+    href: '/karya/sagara',
+    slug: 'sagara',
+  },
+  {
+    image: '/works/smk-beranda.webp',
+    title: 'Beranda SMK Telkom',
+    caption: 'Antarmuka situs resmi SMK Telkom Purwokerto bersama tim Flexbox (820 dari 1.043 commit).',
+    href: '/karya/smk-telkom-purwokerto',
+    slug: 'smk-telkom-purwokerto',
+  },
+  {
+    image: '/experiments/artvault.webp',
+    title: 'Artvault',
+    caption: 'Komunitas perupa untuk unggah karya, penemuan, komisi, dan lomba seni.',
+    href: '/karya/artvault',
+    slug: 'artvault',
+  },
+  {
+    image: '/experiments/ai-text-summarizer.webp',
+    title: 'AI Text Summarizer',
+    caption: 'Peringkas teks panjang berbasis Groq API dengan pilihan singkat, sedang, atau panjang.',
+    href: '/karya/ai-text-summarizer',
+    slug: 'ai-text-summarizer',
+  },
 ];
 
 function ArrowIcon({ direction = 'right' }: { direction?: 'right' | 'down' }) {
@@ -131,6 +177,7 @@ export default function App() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const detailOriginRef = useRef<OriginSnapshot | null>(null);
+  const arcRef = useRef<ArcGalleryHandle | null>(null);
   const certReturnRef = useRef<{ scrollY: number; slug: string } | null>(null);
   const restoreCertRef = useRef(false);
   const wasCertActive = useRef(certRoute.active);
@@ -304,7 +351,6 @@ export default function App() {
   const github = verifiedLinks.find(c => c.href.includes('github.com'));
   const external = (href: string) => (href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
 
-  const featuredProjects = projects.filter(p => Boolean(p.image));
   const effectiveCollapsed = isMobile ? false : sidebarCollapsed;
 
   return (
@@ -453,110 +499,68 @@ export default function App() {
             <CertificatePreview item={certRoute.item} onBack={certRoute.close} />
           </div>
         ) : (
-          <div className="container">
-            {/* Karya pilihan tersusun vertikal satu per satu */}
-            <section id="karya" tabIndex={-1} className="section works" aria-labelledby="karya-title">
-              <header className="section__head">
-                <p className="eyebrow">Karya pilihan</p>
-                <h2 id="karya-title" className="section__title">
-                  Studi kasus utama
-                </h2>
-              </header>
-
-              <div className="project-list">
-                {featuredProjects.map((project, index) => {
-                  const id = slug(project);
-                  const imgSrc = project.image || srcs?.[index] || '';
-                  const displayTitle = index === 0 ? 'School Tour — SMK Telkom Purwokerto' : project.title;
-
-                  return (
-                    <article key={project.title} className="project-row">
-                      <a
-                        href={projectPath(project)}
-                        className="project-media work-media"
-                        tabIndex={-1}
-                        aria-hidden="true"
-                        onClick={e => {
-                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                          e.preventDefault();
-                          openDetail(project, e.currentTarget);
-                        }}
+          <>
+            {/* Karya pilihan — galeri lengkung WebGL penuh lebar */}
+            <section id="karya" tabIndex={-1} className="works works--arc" aria-labelledby="karya-title">
+              <ArcGallery
+                ref={arcRef}
+                items={ARC_ITEMS}
+                curve={1}
+                split={1}
+                parallax={1}
+                ratio={1.48}
+                wheelMode="horizontal"
+                accent="#f2f3f5"
+                ink="rgba(174, 180, 192, 0.88)"
+                titleWeight={600}
+                captionWeight={400}
+                stageClassName="h-[min(86svh,760px)] min-h-[540px]"
+                cursor={
+                  <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#f2f3f5] text-[12px] font-semibold text-[#101114] shadow-[0_16px_36px_-12px_rgba(0,0,0,0.75)]">
+                    Buka
+                  </span>
+                }
+                onSelectItem={(item, _index, el) => {
+                  if (item.slug) openDetailBySlug(item.slug, el);
+                }}
+              >
+                <div className="arc-head">
+                  <div className="container arc-head__inner">
+                    <div className="arc-head__copy">
+                      <p className="eyebrow">Karya pilihan</p>
+                      <h2 id="karya-title" className="section__title">
+                        Studi kasus utama.{' '}
+                        <span className="arc-head__hint">Seret atau geser untuk menjelajah.</span>
+                      </h2>
+                    </div>
+                    <div className="arc-head__controls">
+                      <button
+                        type="button"
+                        className="btn btn--glass arc-ctrl"
+                        aria-label="Karya sebelumnya"
+                        onClick={() => arcRef.current?.step(-1)}
                       >
-                        <img
-                          src={imgSrc}
-                          alt=""
-                          loading={index === 0 ? 'eager' : 'lazy'}
-                          data-project-thumb={id}
-                        />
-                      </a>
+                        <span aria-hidden="true">←</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--glass arc-ctrl"
+                        aria-label="Karya berikutnya"
+                        onClick={() => arcRef.current?.step(1)}
+                      >
+                        <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </ArcGallery>
 
-                      <div className="project-body">
-                        <p className="project-meta">
-                          <span className="project-meta__index">0{index + 1}</span>
-                          {project.roleTag && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span>{project.roleTag}</span>
-                            </>
-                          )}
-                          <span aria-hidden="true">·</span>
-                          <span>{project.period}</span>
-                        </p>
-
-                        <h3 className="project-title">{displayTitle}</h3>
-                        <p className="project-summary">{project.summary}</p>
-
-                        <div className="project-contrib">
-                          <span className="label">Kontribusi</span>
-                          <p>{project.contribution}</p>
-                        </div>
-
-                        {project.tags && (
-                          <p className="project-stack" aria-label={`Teknologi ${project.title}`}>
-                            {project.tags.join(' · ')}
-                          </p>
-                        )}
-
-                        <div className="project-actions">
-                          <a
-                            href={projectPath(project)}
-                            data-project-cta={id}
-                            className="btn btn--primary"
-                            onClick={e => {
-                              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                              e.preventDefault();
-                              openDetail(project, e.currentTarget);
-                            }}
-                          >
-                            <span>Buka studi kasus</span>
-                            <ArrowIcon direction="right" />
-                            <span className="sr-only"> {project.title}</span>
-                          </a>
-
-                          {isValidLink(project.demoUrl) && (
-                            <a
-                              href={project.demoUrl}
-                              className="btn btn--glass"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              <span>Demo</span>
-                              <ExternalIcon />
-                              <span className="sr-only"> {project.title} (tab baru)</span>
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-
-              <div className="works__archive">
+              <div className="container works__archive-wrap">
                 <Archive onOpen={openDetail} />
               </div>
             </section>
 
+            <div className="container">
             {/* Tentang singkat dengan data pengalaman, keahlian, dan sertifikat terverifikasi */}
             <section id="tentang" tabIndex={-1} className="section about" aria-labelledby="tentang-title">
               <header className="section__head">
@@ -669,7 +673,8 @@ export default function App() {
                 </ul>
               )}
             </section>
-          </div>
+            </div>
+          </>
         )}
       </main>
 
