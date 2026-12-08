@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { achievements, archive, learning, projects, slug, type Learning, type Project } from './content';
+import { isFaceId, type FaceId } from './faces';
 import { certPath, certSlug, projectPath } from './seo';
 
 const PATH_PREFIX = '/karya/';
 const HASH_PREFIX = '#karya/';
 const CERT_PREFIX = '/sertifikat/';
 const ALL_WORKS = [...projects, ...archive];
-const ALL_CERTS = [...learning, ...achievements].filter((item): item is Learning & { cert: NonNullable<Learning['cert']> } => Boolean(item.cert));
+const ALL_CERTS = [...learning, ...achievements].filter(
+  (item): item is Learning & { cert: NonNullable<Learning['cert']> } => Boolean(item.cert)
+);
 
 const findBySlug = (id: string): Project | null => ALL_WORKS.find(p => slug(p) === id) ?? null;
 
@@ -37,16 +40,25 @@ const certFromUrl = (): CertRouteState => {
   return { active: true, slug: id || null, item };
 };
 
-/** Studi kasus yang terbuka = URL (/karya/<slug>), jadi tombol Back browser menutupnya dan tautan langsung bekerja. */
+export type DetailOriginKind = 'cube' | 'index' | 'archive' | 'about';
+
+/** Studi kasus yang terbuka = URL (/karya/<slug>), jadi tombol Back browser menutupnya dan memulihkan sisi kubus. */
 export function useDetailRoute() {
   const [detail, setDetail] = useState(fromUrl);
-  const [fromTab, setFromTab] = useState<number | null>(() =>
-    typeof history.state?.fromTab === 'number' ? history.state.fromTab : null
+  const [fromFace, setFromFace] = useState<FaceId | null>(() =>
+    isFaceId(history.state?.fromFace) ? history.state.fromFace : null
   );
+  const [fromOrigin, setFromOrigin] = useState<DetailOriginKind | null>(() =>
+    typeof history.state?.fromOrigin === 'string' ? (history.state.fromOrigin as DetailOriginKind) : null
+  );
+
   useEffect(() => {
     const sync = () => {
       setDetail(fromUrl());
-      setFromTab(typeof history.state?.fromTab === 'number' ? history.state.fromTab : null);
+      setFromFace(isFaceId(history.state?.fromFace) ? history.state.fromFace : null);
+      setFromOrigin(
+        typeof history.state?.fromOrigin === 'string' ? (history.state.fromOrigin as DetailOriginKind) : null
+      );
     };
     window.addEventListener('popstate', sync);
     window.addEventListener('hashchange', sync);
@@ -55,29 +67,37 @@ export function useDetailRoute() {
       window.removeEventListener('hashchange', sync);
     };
   }, []);
+
   return {
     detail,
-    fromTab,
-    open(id: string, originTab?: number) {
+    fromFace,
+    fromOrigin,
+    open(id: string, face: FaceId, origin: DetailOriginKind = 'cube') {
       const target = projectPath(id);
+      const nextState = { detail: true, fromFace: face, fromOrigin: origin };
       if (location.pathname !== target) {
-        history.pushState({ detail: true, fromTab: originTab }, '', target);
+        history.pushState(nextState, '', target);
+      } else {
+        history.replaceState(nextState, '', target);
       }
-      setFromTab(typeof originTab === 'number' ? originTab : null);
+      setFromFace(face);
+      setFromOrigin(origin);
       setDetail(findBySlug(id));
     },
     close() {
-      if (history.state?.detail) history.back();
-      else {
+      if (history.state?.detail) {
+        history.back();
+      } else {
         history.replaceState(null, '', '/');
-        setFromTab(null);
+        setFromFace(null);
+        setFromOrigin(null);
         setDetail(null);
       }
     },
   };
 }
 
-/** Rute preview sertifikat (/sertifikat/<slug>) dengan dukungan kembali ke tab Tentang, posisi scroll, dan fokus. */
+/** Rute preview sertifikat (/sertifikat/<slug>) dengan dukungan kembali ke sisi Tentang. */
 export function useCertRoute() {
   const [cert, setCert] = useState<CertRouteState>(certFromUrl);
   useEffect(() => {
@@ -90,7 +110,7 @@ export function useCertRoute() {
     open(href: string) {
       const target = certPath(href);
       if (location.pathname !== target) {
-        history.pushState({ cert: true, certSlug: certSlug(href) }, '', target);
+        history.pushState({ cert: true, certSlug: certSlug(href), fromFace: 'top' }, '', target);
       }
       setCert(certFromUrl());
     },
