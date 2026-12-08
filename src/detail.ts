@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { achievements, archive, learning, projects, slug, type Learning, type Project } from './content';
-import { isFaceId, type FaceId } from './faces';
 import { certPath, certSlug, projectPath } from './seo';
 
 const PATH_PREFIX = '/karya/';
@@ -40,26 +39,12 @@ const certFromUrl = (): CertRouteState => {
   return { active: true, slug: id || null, item };
 };
 
-export type DetailOriginKind = 'cube' | 'index' | 'archive' | 'about';
-
-/** Studi kasus yang terbuka = URL (/karya/<slug>), jadi tombol Back browser menutupnya dan memulihkan sisi kubus. */
+/** Rute studi kasus (/karya/<slug>): mendukung URL langsung, reload, dan tombol Kembali browser. */
 export function useDetailRoute() {
   const [detail, setDetail] = useState(fromUrl);
-  const [fromFace, setFromFace] = useState<FaceId | null>(() =>
-    isFaceId(history.state?.fromFace) ? history.state.fromFace : null
-  );
-  const [fromOrigin, setFromOrigin] = useState<DetailOriginKind | null>(() =>
-    typeof history.state?.fromOrigin === 'string' ? (history.state.fromOrigin as DetailOriginKind) : null
-  );
 
   useEffect(() => {
-    const sync = () => {
-      setDetail(fromUrl());
-      setFromFace(isFaceId(history.state?.fromFace) ? history.state.fromFace : null);
-      setFromOrigin(
-        typeof history.state?.fromOrigin === 'string' ? (history.state.fromOrigin as DetailOriginKind) : null
-      );
-    };
+    const sync = () => setDetail(fromUrl());
     window.addEventListener('popstate', sync);
     window.addEventListener('hashchange', sync);
     return () => {
@@ -70,18 +55,13 @@ export function useDetailRoute() {
 
   return {
     detail,
-    fromFace,
-    fromOrigin,
-    open(id: string, face: FaceId, origin: DetailOriginKind = 'cube') {
+    open(id: string) {
       const target = projectPath(id);
-      const nextState = { detail: true, fromFace: face, fromOrigin: origin };
       if (location.pathname !== target) {
-        history.pushState(nextState, '', target);
+        history.pushState({ detail: true, slug: id }, '', target);
       } else {
-        history.replaceState(nextState, '', target);
+        history.replaceState({ detail: true, slug: id }, '', target);
       }
-      setFromFace(face);
-      setFromOrigin(origin);
       setDetail(findBySlug(id));
     },
     close() {
@@ -89,15 +69,13 @@ export function useDetailRoute() {
         history.back();
       } else {
         history.replaceState(null, '', '/');
-        setFromFace(null);
-        setFromOrigin(null);
         setDetail(null);
       }
     },
   };
 }
 
-/** Rute preview sertifikat (/sertifikat/<slug>) dengan dukungan kembali ke sisi Tentang. */
+/** Rute preview sertifikat (/sertifikat/<slug>) dengan dukungan kembali ke bagian Tentang. */
 export function useCertRoute() {
   const [cert, setCert] = useState<CertRouteState>(certFromUrl);
   useEffect(() => {
@@ -110,7 +88,7 @@ export function useCertRoute() {
     open(href: string) {
       const target = certPath(href);
       if (location.pathname !== target) {
-        history.pushState({ cert: true, certSlug: certSlug(href), fromFace: 'top' }, '', target);
+        history.pushState({ cert: true, certSlug: certSlug(href) }, '', target);
       }
       setCert(certFromUrl());
     },
