@@ -1,13 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import Stepper, { Step } from './components/Stepper/Stepper';
-import Work, { captureOrigin, DetailDialog, type OriginSnapshot } from './components/Work';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import OpeningStory from './components/OpeningStory';
+import ProjectsFlow from './components/ProjectsFlow';
+import { captureOrigin, DetailDialog, type OriginSnapshot } from './components/Work';
 import Closing from './components/Closing';
 import ContactIcon from './components/ContactIcon';
 import ExternalIcon from './components/ExternalIcon';
 import TechIcon from './components/TechIcon';
 import CertificatePreview from './components/CertificatePreview';
 import FadeContent from './components/FadeContent/FadeContent';
-import { FogField, useFitName } from './components/FogField';
 import Trail from './components/Trail';
 import {
   achievements,
@@ -23,8 +23,8 @@ import {
   type Project,
 } from './content';
 import { useCovers } from './covers';
-import { useCertRoute, useDetailRoute } from './detail';
-import { lenis, useAnchorLinks, useMediaQuery, useReducedMotion, useSmoothScroll } from './motion';
+import { useCertRoute, useDetailRoute, type ReturnSection } from './detail';
+import { useActiveSection, useAnchorLinks, useReducedMotion } from './motion';
 import {
   absUrl,
   certMeta,
@@ -37,24 +37,8 @@ import {
   SITE_NAME,
 } from './seo';
 
-const TABS = ['Profil', 'Karya', 'Tentang', 'Kontak'];
-const KARYA = 1;
-const TENTANG = 2;
-const KONTAK = 3;
 const ALL_WORKS = [...projects, ...archive];
-
-// Warna Stepper (inline var mengalahkan CSS kelas, jadi diberikan lewat prop style).
-const TAB_THEME = {
-  '--stepper-well': 'transparent',
-  '--stepper-tile': '#2a2132',
-  '--stepper-tile-edge': 'rgba(255, 255, 255, 0.1)',
-  '--stepper-tile-highlight': 'rgba(255, 255, 255, 0.06)',
-  '--stepper-tile-shadow': 'none',
-  '--stepper-ink': '#f4f1f5',
-  '--stepper-muted': 'rgba(244, 241, 245, 0.72)',
-  '--stepper-faint': 'rgba(244, 241, 245, 0.28)',
-  '--stepper-hover-fill': 'rgba(255, 255, 255, 0.04)',
-} as CSSProperties;
+const NAV_SECTIONS = ['karya', 'tentang', 'kontak'] as const;
 
 function setMetaTag(attr: 'name' | 'property', key: string, value: string | null) {
   let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -72,70 +56,87 @@ function setMetaTag(attr: 'name' | 'property', key: string, value: string | null
 
 export default function App() {
   const reduced = useReducedMotion();
-  const finePointer = useMediaQuery('(hover: hover) and (pointer: fine)');
-  const wideScreen = useMediaQuery('(min-width: 768px)');
-  const desktopFog = finePointer && wideScreen;
-  useSmoothScroll(finePointer && !reduced);
   useAnchorLinks(reduced);
-  const nameRef = useFitName();
+  const activeSection = useActiveSection(NAV_SECTIONS);
   const srcs = useCovers(projects);
   const route = useDetailRoute();
   const certRoute = useCertRoute();
-  const featured = route.detail ? projects.indexOf(route.detail) : -1;
-  const [tab, setTab] = useState(
-    route.detail ? (route.fromTab === 0 ? 0 : KARYA) : certRoute.active ? TENTANG : 0
-  );
-  const [active, setActive] = useState(Math.max(featured, 0));
+
   const detailOriginRef = useRef<OriginSnapshot | null>(null);
   const certReturnRef = useRef<{ scrollY: number; slug: string } | null>(null);
   const restoreCertReturnRef = useRef(false);
   const wasCertActive = useRef(certRoute.active);
+  const pendingAnchorRef = useRef<string | null>(null);
+  const progressBarRef = useRef<HTMLSpanElement>(null);
 
-  // URL studi kasus: dari Profil tetap di Profil; dibuka langsung atau dari Karya membawa ke tab Karya dan proyeknya.
+  // Indikator garis progres scroll tipis di bawah header (GPU-composited scaleX, tanpa scroll hijacking).
   useEffect(() => {
-    if (!route.detail) return;
-    if (route.fromTab === 0) {
-      setTab(0);
+    const bar = progressBarRef.current;
+    if (!bar) return;
+    if (reduced || certRoute.active) {
+      bar.style.transform = 'scaleX(0)';
       return;
     }
-    if (route.fromTab === TENTANG) {
-      setTab(TENTANG);
-      return;
-    }
-    setTab(KARYA);
-    if (featured >= 0) setActive(featured);
-  }, [route.detail, route.fromTab, featured]);
 
-  // Kembali dari preview sertifikat (tombol halaman atau Back browser) selalu memulihkan tab Tentang.
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const ratio = Math.min(1, Math.max(0, window.scrollY / max));
+      bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    };
+    const schedule = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, [reduced, certRoute.active]);
+
+  // Kembali dari preview sertifikat (tombol halaman atau Back browser) memulihkan posisi scroll dan fokus Tentang.
   useLayoutEffect(() => {
     if (wasCertActive.current && !certRoute.active) {
-      document.body.style.minHeight = '';
       restoreCertReturnRef.current = true;
-      setTab(TENTANG);
     }
     wasCertActive.current = certRoute.active;
   }, [certRoute.active]);
 
-  // Pulihkan posisi scroll dan fokus tautan sertifikat sebelum frame pertama dirender agar tidak melompat.
   useLayoutEffect(() => {
-    if (certRoute.active || tab !== TENTANG || !restoreCertReturnRef.current) return;
+    if (certRoute.active || !restoreCertReturnRef.current) return;
     restoreCertReturnRef.current = false;
+
+    const anchorId = pendingAnchorRef.current;
+    pendingAnchorRef.current = null;
+    if (anchorId) {
+      certReturnRef.current = null;
+      const target = anchorId === 'top' ? null : document.getElementById(anchorId);
+      if (target) {
+        target.scrollIntoView({ behavior: 'auto', block: 'start' });
+        target.focus({ preventScroll: true });
+      } else {
+        window.scrollTo(0, 0);
+      }
+      return;
+    }
+
     const saved = certReturnRef.current;
     certReturnRef.current = null;
     if (!saved) return;
+
     const restore = () => {
-      if (lenis) {
-        lenis.resize();
-        lenis.scrollTo(saved.scrollY, { immediate: true });
-      } else {
-        window.scrollTo(0, saved.scrollY);
-      }
+      window.scrollTo(0, saved.scrollY);
       const link = document.querySelector<HTMLElement>(`a.trail__cert[data-cert="${saved.slug}"]`);
       link?.focus({ preventScroll: true });
     };
     restore();
     requestAnimationFrame(restore);
-  }, [certRoute.active, tab]);
+  }, [certRoute.active]);
 
   // Sinkronkan title, meta description, canonical, dan Open Graph saat membuka/menutup detail proyek atau sertifikat.
   useEffect(() => {
@@ -191,171 +192,129 @@ export default function App() {
   const external = (href: string) => (href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
 
   const leadProject = projects[0];
+  const hytrackProject = projects[1];
+  const sagaraProject = projects[2];
+
   const leadSrc = leadProject.image || srcs?.[0] || '';
+  const hytrackSrc = hytrackProject.image || srcs?.[1] || '';
+  const sagaraSrc = sagaraProject.image || srcs?.[2] || '';
 
-  // Panel baru bisa lebih pendek; ruang ini mencegah browser menggeser posisi bar tab.
-  const goTab = (index: number) => {
-    document.body.style.minHeight = window.scrollY > 0 ? `${window.scrollY + window.innerHeight}px` : '';
-    setTab(index);
-  };
-
-  const openWork = (index = active) => {
-    const panel = document.getElementById('panel')!;
-    if (panel.getBoundingClientRect().top < 0) {
-      if (lenis) lenis.scrollTo(0, { immediate: true });
-      else window.scrollTo(0, 0);
-    }
-    setActive(index);
-    goTab(KARYA);
-  };
-
-  const openDetail = (targetProject: Project, trigger?: HTMLElement | null) => {
+  const openDetail = (targetProject: Project, trigger?: HTMLElement | null, section: ReturnSection = 'karya') => {
     detailOriginRef.current = captureOrigin(targetProject, trigger);
-    route.open(slug(targetProject), tab);
+    route.open(slug(targetProject), section);
   };
 
-  const openDetailBySlug = (targetSlug: string, trigger?: HTMLElement | null) => {
+  const openDetailBySlug = (targetSlug: string, trigger?: HTMLElement | null, section: ReturnSection = 'tentang') => {
     const target = ALL_WORKS.find(w => slug(w) === targetSlug);
     if (!target) return;
-    openDetail(target, trigger);
+    openDetail(target, trigger, section);
   };
 
   const openCert = (href: string) => {
-    document.body.style.minHeight = '';
     certReturnRef.current = { scrollY: window.scrollY, slug: certSlug(href) };
     certRoute.open(href);
-    if (lenis) lenis.scrollTo(0, { immediate: true });
-    else window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+  };
+
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (route.detail) {
+      e.preventDefault();
+      route.close();
+      requestAnimationFrame(() => {
+        if (sectionId === 'top') window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+        else document.getElementById(sectionId)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      });
+      return;
+    }
+    if (certRoute.active) {
+      e.preventDefault();
+      pendingAnchorRef.current = sectionId;
+      certRoute.close();
+    }
   };
 
   const detailBackLabel =
-    route.fromTab === 0 ? 'Kembali ke profil' : route.fromTab === TENTANG ? 'Kembali ke tentang' : 'Kembali ke karya';
+    route.fromSection === 'hero'
+      ? 'Kembali ke beranda'
+      : route.fromSection === 'tentang'
+        ? 'Kembali ke tentang'
+        : 'Kembali ke karya';
 
   return (
     <>
       <a className="skip" href="#panel">
         Langsung ke konten
       </a>
+
       <header className="masthead">
-        <a
-          href="/"
-          className="masthead__brand"
-          onClick={e => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-            e.preventDefault();
-            if (certRoute.active) certRoute.close();
-            if (route.detail) route.close();
-            goTab(0);
-          }}
-        >
-          <img className="masthead__mark" src="/ribbon-r.svg" alt="" width={22} height={27} />
-          <span className="masthead__name masthead__name--full">{identity.fullName}</span>
-          <span className="masthead__name masthead__name--short">{identity.name}</span>
-        </a>
-        <nav className="masthead__links" aria-label="Tautan cepat">
-          {github && (
-            <a className="masthead__link" href={github.href} {...external(github.href)}>
-              GitHub <ExternalIcon />
-              <span className="sr-only"> (tab baru)</span>
+        <div className="masthead__inner">
+          <a href="#top" className="masthead__brand" onClick={e => handleNavClick(e, 'top')}>
+            <img className="masthead__mark" src="/ribbon-r.svg" alt="" width={20} height={24} />
+            <span className="masthead__name masthead__name--full">{identity.fullName}</span>
+            <span className="masthead__name masthead__name--short">{identity.name}</span>
+          </a>
+
+          <nav className="masthead__nav" aria-label="Navigasi halaman">
+            <a
+              href="#karya"
+              className="masthead__link"
+              data-active={!certRoute.active && activeSection === 'karya' ? '' : undefined}
+              onClick={e => handleNavClick(e, 'karya')}
+            >
+              Karya
             </a>
-          )}
-          {email && (
-            <a className="masthead__link masthead__link--accent" href={email.href}>
-              Email
+            <a
+              href="#tentang"
+              className="masthead__link"
+              data-active={certRoute.active || activeSection === 'tentang' ? '' : undefined}
+              onClick={e => handleNavClick(e, 'tentang')}
+            >
+              Tentang
             </a>
-          )}
-        </nav>
+            <a
+              href="#kontak"
+              className="masthead__link"
+              data-active={!certRoute.active && activeSection === 'kontak' ? '' : undefined}
+              onClick={e => handleNavClick(e, 'kontak')}
+            >
+              Kontak
+            </a>
+            {github && (
+              <a className="masthead__link masthead__link--ext" href={github.href} {...external(github.href)}>
+                GitHub <ExternalIcon />
+                <span className="sr-only"> (tab baru)</span>
+              </a>
+            )}
+          </nav>
+        </div>
+        <span ref={progressBarRef} className="masthead__progress" aria-hidden="true" />
       </header>
 
       <main id="panel" tabIndex={-1} className="page">
         {certRoute.active ? (
-          <CertificatePreview item={certRoute.item} onBack={certRoute.close} />
+          <div className="cert-shell">
+            <CertificatePreview item={certRoute.item} onBack={certRoute.close} />
+          </div>
         ) : (
-          <Stepper
-            className="panel"
-            step={tab + 1}
-            onStepChange={n => goTab(n - 1)}
-            tabsLabel="Bagian portofolio"
-            showFooter={false}
-            frame={false}
-            width="100%"
-            radius={14}
-            style={TAB_THEME}
-          >
-            <Step title={TABS[0]}>
-              <div className="profile">
-                <div className="profile__text">
-                  <h1 ref={nameRef} className="profile__name">
-                    {identity.name}.
-                  </h1>
-                  <p className="profile__focus">{identity.role}</p>
-                  <p className="profile__intro">{identity.intro}</p>
-                  <div className="profile__actions">
-                    <button type="button" className="cta cta--arrow" onClick={() => openWork(0)}>
-                      Lihat semua karya <span aria-hidden="true">→</span>
-                    </button>
-                    <button type="button" className="cta cta--ghost" onClick={() => goTab(KONTAK)}>
-                      Kontak
-                    </button>
-                  </div>
-                </div>
+          <>
+            <OpeningStory project={leadProject} src={leadSrc} reduced={reduced} onOpen={openDetail} />
 
-                <div className="profile__stage">
-                  <FogField reduced={reduced} desktop={desktopFog} />
-                  <figure className="hero-work">
-                    <div className="hero-work__head">
-                      <span className="hero-work__label">Karya utama</span>
-                      {leadProject.roleTag && <span className="hero-work__role">{leadProject.roleTag}</span>}
-                    </div>
+            <ProjectsFlow
+              hytrack={hytrackProject}
+              sagara={sagaraProject}
+              hytrackSrc={hytrackSrc}
+              sagaraSrc={sagaraSrc}
+              reduced={reduced}
+              onOpen={openDetail}
+            />
 
-                    <div className="hero-work__viewport">
-                      <picture>
-                        {leadProject.mobileImage && (
-                          <source media="(max-width: 767px)" srcSet={leadProject.mobileImage} />
-                        )}
-                        <img
-                          className="hero-work__img"
-                          src={leadSrc}
-                          alt={leadProject.alt || `Tampilan ${leadProject.title}`}
-                          data-project-thumb={slug(leadProject)}
-                        />
-                      </picture>
-                    </div>
+            <section id="tentang" tabIndex={-1} className="chapter chapter--about" aria-labelledby="about-heading">
+              <p id="about-heading" className="chapter-code">
+                04 / Tentang
+              </p>
 
-                    <figcaption className="hero-work__foot">
-                      <p className="hero-work__caption">{leadProject.heroCaption || leadProject.summary}</p>
-                      <a
-                        href={projectPath(leadProject)}
-                        data-project-cta={slug(leadProject)}
-                        className="hero-work__cta cta--arrow"
-                        onClick={e => {
-                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                          e.preventDefault();
-                          openDetail(leadProject, e.currentTarget);
-                        }}
-                      >
-                        Buka studi kasus <span aria-hidden="true">→</span>
-                        <span className="sr-only"> {leadProject.title}</span>
-                      </a>
-                    </figcaption>
-                  </figure>
-                </div>
-              </div>
-            </Step>
-
-            <Step title={TABS[1]}>
-              <Work
-                active={active}
-                onActive={setActive}
-                srcs={srcs}
-                reduced={reduced}
-                onOpen={openDetail}
-              />
-            </Step>
-
-            <Step title={TABS[2]}>
-              <div className="about">
-                <h2 className="sr-only">Tentang</h2>
+              <FadeContent reduced={reduced} duration={420} distance={10}>
                 <div className="about__intro">
                   <blockquote className="about__quote">
                     <p>
@@ -370,118 +329,132 @@ export default function App() {
                   </blockquote>
                   <p className="about__text">{identity.about}</p>
                 </div>
-                <FadeContent reduced={reduced}>
-                  <section className="skills" aria-labelledby="skills-title">
-                    <h3 id="skills-title" className="eyebrow">
-                      Teknologi dan karya terkait
-                    </h3>
-                    <dl className="skills__list">
-                      {skills.map(k => (
-                        <div key={k.area}>
-                          <dt>{k.area}</dt>
-                          <dd>
-                            <ul className="skills__items">
-                              {k.items.map(item => (
-                                <li key={`${k.area}-${item.id}`} className="skills__item">
-                                  <TechIcon id={item.id} />
-                                  <span>{item.label}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </dd>
-                          {k.tools && <dd className="skills__desc">{k.tools}</dd>}
-                          {k.works.length > 0 && (
-                            <dd className="skills__example">
-                              <span className="skills__example-label">Dipakai di:</span>{' '}
-                              {k.works.map((w, i) => (
-                                <span key={`${k.area}-${w.slug}`}>
-                                  {i > 0 && ', '}
-                                  <a
-                                    className="skills__work-link"
-                                    href={projectPath(w.slug)}
-                                    onClick={e => {
-                                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                                      e.preventDefault();
-                                      openDetailBySlug(w.slug, e.currentTarget);
-                                    }}
-                                  >
-                                    {w.label}
-                                  </a>
-                                  {w.note && <span className="skills__work-note"> ({w.note})</span>}
-                                </span>
-                              ))}
-                            </dd>
-                          )}
-                        </div>
-                      ))}
-                    </dl>
-                  </section>
-                </FadeContent>
-                <FadeContent reduced={reduced} delay={60}>
-                  <div className="about__trails">
-                    <Trail id="trail-title" title="Jejak belajar" items={learning} onOpenCert={openCert} />
-                    <Trail id="achievements-title" title="Pencapaian" items={achievements} onOpenCert={openCert} />
-                  </div>
-                </FadeContent>
-              </div>
-            </Step>
+              </FadeContent>
 
-            <Step title={TABS[3]}>
-              <div className="contact">
-                <Closing />
-                <p className="contact__lead">Punya ide proyek web atau ingin berkolaborasi untuk lomba? Kirim email, yuk.</p>
-                {email || github ? (
-                  <>
-                    <div className="contact__actions">
-                      {email && (
-                        <a className="cta cta--arrow" href={email.href}>
-                          Kirim email <span aria-hidden="true">→</span>
+              <FadeContent reduced={reduced} duration={420} distance={10}>
+                <section className="skills" aria-labelledby="skills-title">
+                  <h2 id="skills-title" className="chapter-code">
+                    Teknologi dan karya terkait
+                  </h2>
+                  <dl className="skills__list">
+                    {skills.map(k => (
+                      <div key={k.area}>
+                        <dt>{k.area}</dt>
+                        <dd>
+                          <ul className="skills__items">
+                            {k.items.map(item => (
+                              <li key={`${k.area}-${item.id}`} className="skills__item">
+                                <TechIcon id={item.id} />
+                                <span>{item.label}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </dd>
+                        {k.tools && <dd className="skills__desc">{k.tools}</dd>}
+                        {k.works.length > 0 && (
+                          <dd className="skills__example">
+                            <span className="skills__example-label">Dipakai di:</span>{' '}
+                            {k.works.map((w, i) => (
+                              <span key={`${k.area}-${w.slug}`}>
+                                {i > 0 && ', '}
+                                <a
+                                  className="skills__work-link"
+                                  href={projectPath(w.slug)}
+                                  onClick={e => {
+                                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                                    e.preventDefault();
+                                    openDetailBySlug(w.slug, e.currentTarget, 'tentang');
+                                  }}
+                                >
+                                  {w.label}
+                                </a>
+                                {w.note && <span className="skills__work-note"> ({w.note})</span>}
+                              </span>
+                            ))}
+                          </dd>
+                        )}
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              </FadeContent>
+
+              <FadeContent reduced={reduced} duration={420} distance={10} delay={40}>
+                <div className="about__trails">
+                  <Trail id="trail-title" title="Jejak belajar" items={learning} onOpenCert={openCert} />
+                  <Trail id="achievements-title" title="Pencapaian" items={achievements} onOpenCert={openCert} />
+                </div>
+              </FadeContent>
+            </section>
+
+            <section id="kontak" tabIndex={-1} className="chapter chapter--contact" aria-labelledby="contact-heading">
+              <p className="chapter-code">05 / Kontak</p>
+              <Closing id="contact-heading" />
+              <p className="contact__lead">Punya ide proyek web atau ingin berkolaborasi untuk lomba? Kirim email, yuk.</p>
+
+              {email || github ? (
+                <>
+                  <div className="contact__actions">
+                    {email && (
+                      <a className="cta cta--arrow" href={email.href}>
+                        Kirim email <span aria-hidden="true">→</span>
+                      </a>
+                    )}
+                    {github && (
+                      <a className="cta cta--ghost cta--arrow" href={github.href} {...external(github.href)}>
+                        Lihat GitHub <ExternalIcon />
+                        <span className="sr-only"> (tab baru)</span>
+                      </a>
+                    )}
+                  </div>
+
+                  <ul className="contact__list">
+                    {links.map(c => (
+                      <li key={c.label}>
+                        <span className="label contact__label">
+                          <ContactIcon label={c.label} value={c.value} href={c.href} />
+                          <span>{c.label}</span>
+                        </span>
+                        <a className="contact__value" href={c.href} {...external(c.href)}>
+                          {c.value}
+                          {c.href.startsWith('http') && <span className="sr-only"> (tab baru)</span>}
                         </a>
-                      )}
-                      {github && (
-                        <a className="cta cta--ghost cta--arrow" href={github.href} {...external(github.href)}>
-                          Lihat GitHub <ExternalIcon />
-                          <span className="sr-only"> (tab baru)</span>
-                        </a>
-                      )}
-                    </div>
-                    <ul className="contact__list">
-                      {links.map(c => (
-                        <li key={c.label}>
-                          <span className="label contact__label">
-                            <ContactIcon label={c.label} value={c.value} href={c.href} />
-                            <span>{c.label}</span>
-                          </span>
-                          <a className="contact__value" href={c.href} {...external(c.href)}>
-                            {c.value}
-                            {c.href.startsWith('http') && <span className="sr-only"> (tab baru)</span>}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                ) : (
-                  <p className="muted contact__empty">Detail kontak profesional sedang dilengkapi.</p>
-                )}
-                <FadeContent reduced={reduced}>
-                  <section className="services" aria-labelledby="services-title">
-                    <h2 id="services-title" className="services__title">
-                      Bantuan yang saya tawarkan
-                    </h2>
-                    <dl className="services__list">
-                      {services.map(v => (
-                        <div key={v.name}>
-                          <dt>{v.name}</dt>
-                          <dd>{v.text}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </section>
-                </FadeContent>
-              </div>
-            </Step>
-          </Stepper>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="muted contact__empty">Detail kontak profesional sedang dilengkapi.</p>
+              )}
+
+              <FadeContent reduced={reduced} duration={420} distance={8}>
+                <section className="services" aria-labelledby="services-title">
+                  <h3 id="services-title" className="services__title">
+                    Bantuan yang saya tawarkan
+                  </h3>
+                  <dl className="services__list">
+                    {services.map(v => (
+                      <div key={v.name}>
+                        <dt>{v.name}</dt>
+                        <dd>{v.text}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              </FadeContent>
+            </section>
+
+            <footer className="site-footer">
+              <p className="site-footer__id">
+                {identity.fullName} · SMK Telkom Purwokerto
+              </p>
+              <a className="site-footer__top" href="#top">
+                Kembali ke atas <span aria-hidden="true">↑</span>
+              </a>
+            </footer>
+          </>
         )}
+
         {!certRoute.active && (
           <DetailDialog
             project={route.detail}

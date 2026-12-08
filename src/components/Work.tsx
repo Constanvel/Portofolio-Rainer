@@ -1,13 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
-import Archive from './Archive';
 import ExternalIcon from './ExternalIcon';
-import SpotlightCard from './SpotlightCard/SpotlightCard';
-import FadeContent from './FadeContent/FadeContent';
-import { isValidLink, projects, slug, type CaseStudy, type DesignDecision, type Project } from '../content';
-import { lenis } from '../motion';
-import { projectPath } from '../seo';
-
-export const pad = (n: number) => String(n).padStart(2, '0');
+import { isValidLink, slug, type CaseStudy, type DesignDecision, type Project } from '../content';
 
 export interface OriginSnapshot {
   slug: string;
@@ -39,7 +32,7 @@ const findThumb = (id: string) => document.querySelector<HTMLImageElement>(`img[
 export function captureOrigin(targetProject: Project, trigger?: HTMLElement | null): OriginSnapshot {
   const id = slug(targetProject);
   const thumb = findThumb(id);
-  const box = thumb?.closest<HTMLElement>('.archive__thumb, .work-media, .hero-work__viewport') ?? thumb;
+  const box = thumb?.closest<HTMLElement>('.opening__frame, .tour-flow__media, .showcase__frame, .archive__thumb') ?? thumb;
   const rect = box ? box.getBoundingClientRect() : null;
   return {
     slug: id,
@@ -47,7 +40,7 @@ export function captureOrigin(targetProject: Project, trigger?: HTMLElement | nu
     scrollY: window.scrollY,
     thumbRect: rect && isRectVisible(rect) ? rect : null,
     thumbSrc: thumb?.currentSrc || thumb?.getAttribute('src') || null,
-    thumbRadius: box ? getComputedStyle(box).borderRadius : '8px',
+    thumbRadius: box ? getComputedStyle(box).borderRadius : '10px',
     thumbReady: Boolean(thumb && thumb.complete && thumb.naturalWidth > 0),
   };
 }
@@ -250,12 +243,7 @@ export function DetailDialog({
     const id = slug(closedProject);
     const origin = originRef.current?.slug === id ? originRef.current : null;
     if (origin && Number.isFinite(origin.scrollY)) {
-      if (lenis) {
-        lenis.resize();
-        lenis.scrollTo(origin.scrollY, { immediate: true });
-      } else {
-        window.scrollTo(0, origin.scrollY);
-      }
+      window.scrollTo(0, origin.scrollY);
     }
     const trigger = origin?.trigger;
     const target = trigger?.isConnected ? trigger : document.querySelector<HTMLElement>(`[data-project-cta="${id}"]`);
@@ -265,7 +253,7 @@ export function DetailDialog({
   useEffect(() => {
     return () => {
       cancelTransitions();
-      lenis?.start();
+      document.documentElement.style.overflow = '';
     };
   }, []);
 
@@ -285,7 +273,7 @@ export function DetailDialog({
       setClosing(false);
       if (!dialog.open) dialog.showModal();
       dialog.scrollTop = 0;
-      lenis?.stop();
+      document.documentElement.style.overflow = 'hidden';
       dialog.querySelector<HTMLElement>('.detail__close')?.focus({ preventScroll: true });
 
       if (reduced) return;
@@ -381,7 +369,7 @@ export function DetailDialog({
       if (dialog.open) dialog.close();
       setClosing(false);
       setRendered(null);
-      lenis?.start();
+      document.documentElement.style.overflow = '';
       restoreFocus(closingProject);
     };
 
@@ -421,7 +409,7 @@ export function DetailDialog({
       const dy = targetRect.top - heroRect.top;
       const sx = targetRect.width / heroRect.width;
       const sy = targetRect.height / heroRect.height;
-      const targetRadius = getComputedStyle(targetThumb).borderRadius || '8px';
+      const targetRadius = getComputedStyle(targetThumb).borderRadius || '10px';
 
       heroImg.style.opacity = '0';
       hiddenHeroRef.current = heroImg;
@@ -473,7 +461,6 @@ export function DetailDialog({
       className="detail"
       data-closing={closing || undefined}
       aria-labelledby="detail-title"
-      data-lenis-prevent
       onCancel={e => {
         e.preventDefault();
         requestClose();
@@ -549,167 +536,5 @@ export function DetailDialog({
         </div>
       )}
     </dialog>
-  );
-}
-
-/**
- * Tab Karya: hierarki ukuran yang jelas antara studi kasus utama (School Tour)
- * dan 2 karya pendamping (HyTrack & SAGARA), diikuti Arsip karya.
- */
-export default function Work({
-  active,
-  onActive,
-  srcs,
-  reduced,
-  onOpen,
-}: {
-  active: number;
-  onActive: (index: number) => void;
-  srcs: string[] | null;
-  reduced: boolean;
-  onOpen: (project: Project, trigger?: HTMLElement | null) => void;
-}) {
-  const lead = projects[0];
-  const secondary = projects.slice(1);
-  const srcFor = (p: Project, i: number) => p.image || srcs?.[i] || '';
-  const altFor = (p: Project) => p.alt || `Tampilan ${p.title}`;
-
-  const handleOpen = (e: React.MouseEvent<HTMLAnchorElement>, target: Project, index: number) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    e.preventDefault();
-    onActive(index);
-    onOpen(target, e.currentTarget);
-  };
-
-  return (
-    <div className="work">
-      <h2 className="sr-only">Karya unggulan</h2>
-
-      {/* Karya utama: studi kasus School Tour */}
-      <SpotlightCard className="lead-work" data-highlighted={active === 0 || undefined}>
-        <div className="lead-work__grid">
-          <div className="work-media work-media--map">
-            <picture>
-              {lead.mobileImage && <source media="(max-width: 767px)" srcSet={lead.mobileImage} />}
-              <img
-                src={srcFor(lead, 0)}
-                alt={altFor(lead)}
-                data-project-thumb={slug(lead)}
-              />
-            </picture>
-          </div>
-
-          <div className="lead-work__body">
-            <div className="lead-work__top">
-              <p className="work-meta">
-                {lead.roleTag && <span className="work-meta__role">{lead.roleTag}</span>}
-                <span className="work-meta__sep" aria-hidden="true">·</span>
-                <span>{lead.period}</span>
-              </p>
-              <h3 className="work-title">{lead.title}</h3>
-              <p className="work__summary">{lead.summary}</p>
-            </div>
-
-            <div className="work__contribution">
-              <span className="label">Kontribusi saya</span>
-              <p>{lead.contribution}</p>
-            </div>
-
-            {lead.tags && (
-              <p className="work-stack" aria-label="Teknologi utama">
-                {lead.tags.join(' · ')}
-              </p>
-            )}
-
-            <div className="lead-work__actions">
-              <a
-                href={projectPath(lead)}
-                data-project-cta={slug(lead)}
-                className="cta cta--small cta--arrow"
-                onClick={e => handleOpen(e, lead, 0)}
-              >
-                Buka studi kasus <span aria-hidden="true">→</span>
-                <span className="sr-only"> {lead.title}</span>
-              </a>
-              {isValidLink(lead.demoUrl) && (
-                <a className="work-ext" href={lead.demoUrl} target="_blank" rel="noopener noreferrer">
-                  Lihat demo <ExternalIcon />
-                  <span className="sr-only"> {lead.title} (tab baru)</span>
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
-      </SpotlightCard>
-
-      {/* Karya pendamping: HyTrack & SAGARA */}
-      <div className="work-grid">
-        {secondary.map((p, idx) => {
-          const index = idx + 1;
-          const id = slug(p);
-          return (
-            <SpotlightCard
-              key={p.title}
-              className="work-card"
-              data-highlighted={active === index || undefined}
-            >
-              <a
-                href={projectPath(p)}
-                className="work-media work-media--interactive"
-                tabIndex={-1}
-                aria-hidden="true"
-                onClick={e => handleOpen(e, p, index)}
-              >
-                <img
-                  src={srcFor(p, index)}
-                  alt=""
-                  data-project-thumb={id}
-                  style={p.focus ? { objectPosition: p.focus } : undefined}
-                />
-              </a>
-
-              <div className="work-card__body">
-                <p className="work-meta">
-                  {p.roleTag && <span className="work-meta__role">{p.roleTag}</span>}
-                  <span className="work-meta__sep" aria-hidden="true">·</span>
-                  <span>{p.period}</span>
-                </p>
-                <h3 className="work-card__title">{p.title}</h3>
-                <p className="work-card__summary">{p.summary}</p>
-                <p className="work-card__contrib">{p.contribution}</p>
-
-                {p.tags && (
-                  <p className="work-stack" aria-label={`Teknologi ${p.title}`}>
-                    {p.tags.join(' · ')}
-                  </p>
-                )}
-
-                <div className="work-card__actions">
-                  <a
-                    href={projectPath(p)}
-                    data-project-cta={id}
-                    className="work-card__cta cta--arrow"
-                    onClick={e => handleOpen(e, p, index)}
-                  >
-                    Buka detail <span aria-hidden="true">→</span>
-                    <span className="sr-only"> {p.title}</span>
-                  </a>
-                  {isValidLink(p.demoUrl) && (
-                    <a className="work-ext" href={p.demoUrl} target="_blank" rel="noopener noreferrer">
-                      Demo <ExternalIcon />
-                      <span className="sr-only"> {p.title} (tab baru)</span>
-                    </a>
-                  )}
-                </div>
-              </div>
-            </SpotlightCard>
-          );
-        })}
-      </div>
-
-      <FadeContent reduced={reduced}>
-        <Archive onOpen={onOpen} />
-      </FadeContent>
-    </div>
   );
 }

@@ -114,6 +114,10 @@ function injectHeadTags(
   if (opts.canonical) extras.push(`    <meta property="og:url" content="${esc(opts.canonical)}" />`);
   if (imageUrl) {
     extras.push(`    <meta property="og:image" content="${esc(imageUrl)}" />`);
+    if (opts.meta.image === '/works/smk-school-tour.webp') {
+      extras.push(`    <meta property="og:image:width" content="1440" />`);
+      extras.push(`    <meta property="og:image:height" content="900" />`);
+    }
     extras.push(`    <meta property="og:image:alt" content="${esc(opts.meta.imageAlt)}" />`);
   }
   extras.push(`    <meta name="twitter:card" content="summary_large_image" />`);
