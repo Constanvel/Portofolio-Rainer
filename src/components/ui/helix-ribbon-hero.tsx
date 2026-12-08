@@ -467,15 +467,16 @@ export default function HelixRibbonHero({
       countEl.style.transform = hasPortrait ? "translateX(" + px(-cT * 30) + ")" : "translateY(" + px(cT * 18) + ")"
 
       // helix
-      const hxT = directHandoff ? seg(p, 0.04, 0.98) : seg(p, PHASE.helix[0], PHASE.helix[1])
+      const hxT = directHandoff ? seg(p, 0.04, 1.0) : seg(p, PHASE.helix[0], PHASE.helix[1])
       const hx = { rise: easeSine(hxT) * 0.35 + hxT * 0.65, spin: -0.85 * Math.PI + hxT * 2.1 * Math.PI, t: hxT }
-      if (calm || hx.t <= 0 || hx.t >= 1) {
+      if (calm || hx.t <= 0 || (!directHandoff && hx.t >= 1)) {
         group.style.visibility = "hidden"
       } else {
         group.style.visibility = "visible"
         const span = (L.pitch * ((n - 1) * L.dTheta)) / (Math.PI * 2)
-        const reach = H / 2 + span / 2 + L.ch * 1.6
-        const rise = reach - hx.rise * 2 * reach
+        const riseStart = H / 2 + span / 2 + L.ch * (directHandoff ? 0.65 : 1.6)
+        const riseEnd = directHandoff ? -span / 2 - H * 0.16 : -riseStart
+        const rise = riseStart + (riseEnd - riseStart) * hx.rise
         const phi = hx.spin
         const screwY = -(L.pitch * phi) / (Math.PI * 2)
         const centre = -(span / 2) + screwY
