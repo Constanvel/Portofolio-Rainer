@@ -15,6 +15,7 @@ import ExternalIcon from './components/ExternalIcon';
 import TechIcon from './components/TechIcon';
 import Trail from './components/Trail';
 import HelixRibbonHero, { type HelixProject } from '@/components/ui/helix-ribbon-hero';
+import { GradientWave } from '@/components/ui/gradient-wave';
 import {
   GlassSidebar,
   GlassSidebarFooter,
@@ -425,17 +426,20 @@ export default function App() {
             height="100svh"
             screens={4}
             showNav={false}
-            greeting="Hey, I'm"
-            name="Rainer."
-            portrait="/ribbon-r.svg"
-            portraitAlt="Monogram pita logam Rainer"
+            headlineStyle="clean"
+            greeting="Constantine Rainer"
+            name="Simanjuntak"
+            portrait={null}
             projects={HELIX_PROJECTS}
             brand={identity.name}
-            count={`( ${ALL_WORKS.length} karya )`}
-            bio="Constantine Rainer Simanjuntak — Frontend Developer & siswa PPLG yang membangun School Tour SMK Telkom Purwokerto, HyTrack, dan SAGARA."
-            scrollHint="Gulir ke bawah"
+            count={`Frontend Developer · ${ALL_WORKS.length} Karya`}
+            bio="Siswa PPLG & Frontend Developer — membangun School Tour SMK Telkom Purwokerto, HyTrack, dan SAGARA."
+            scrollHint="Gulir untuk lihat karya ↓"
             background="#101114"
             foreground="#f2f3f5"
+            heroForeground="#0b101b"
+            backdrop={<GradientWave isPlaying={!reduced} className="scale-[1.16]" />}
+            bottomFade
             fontHref={null}
             onSelectProject={(project, _index, el) => {
               if (project.slug) openDetailBySlug(project.slug, el);
@@ -443,7 +447,7 @@ export default function App() {
           />
         )}
 
-        <main id="konten" tabIndex={-1} className="page">
+        <main id="konten" tabIndex={-1} className="page app-shell__body">
         {certRoute.active ? (
           <div className="container cert-shell">
             <CertificatePreview item={certRoute.item} onBack={certRoute.close} />
@@ -669,7 +673,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="site-footer">
+        <footer className="site-footer app-shell__body">
         <div className="container site-footer__inner">
           <span>{identity.fullName}</span>
           <span>Purwokerto · 2026</span>
