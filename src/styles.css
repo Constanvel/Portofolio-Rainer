@@ -826,6 +826,7 @@
   margin-top: clamp(44px, 6vw, 64px);
   padding-top: clamp(32px, 4.5vw, 48px);
   border-top: 1px solid var(--line);
+  overflow-x: clip;
 }
 
 .cert-deck__head {
@@ -851,12 +852,15 @@
 }
 
 .cert-deck__stage {
-  margin-top: 20px;
-  border-radius: 20px;
-  border: 1px solid var(--glass-border);
-  background: linear-gradient(180deg, rgba(247, 249, 252, 0.72) 0%, rgba(224, 242, 254, 0.28) 100%);
-  box-shadow: var(--glass-shadow);
-  overflow: hidden;
+  margin-top: 12px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.cert-deck__stage .td-root {
+  overflow: visible !important;
 }
 
 .cert-deck__footer {
