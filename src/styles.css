@@ -4,46 +4,57 @@
 @theme inline {
   --color-background: var(--bg);
   --color-foreground: var(--text);
-  --color-ring: var(--accent);
+  --color-ring: var(--accent-active);
 }
 
 :root {
-  --bg: #101114;
-  --surface: #191b20;
-  --surface-deep: #14161b;
-  --surface-hover: #21242c;
-  --text: #f2f3f5;
-  --muted: #aeb4c0;
-  --accent: #f2f3f5;
-  --accent-soft: rgba(242, 243, 245, 0.06);
-  --line: rgba(242, 243, 245, 0.1);
-  --line-strong: rgba(242, 243, 245, 0.18);
+  /* Background & Surface */
+  --bg: #ffffff;
+  --bg-secondary: #f7f9fc;
+  --surface: #f7f9fc;
+  --surface-elevated: #edf2f7;
+  --surface-deep: #edf2f7;
+  --surface-hover: #e0f2fe;
+  --ambient-blue: #e0f2fe;
+
+  /* Typography */
+  --text: #101828;
+  --text-secondary: #526174;
+  --muted: #64748b;
+  --interactive: #0369a1;
+
+  /* Accent & Interaction */
+  --accent: #38bdf8;
+  --accent-active: #0284c7;
+  --accent-soft: #e0f2fe;
+  --selected-bg: #dbeafe;
+  --line: #e2e8f0;
+  --line-strong: rgba(148, 163, 184, 0.36);
+
+  /* Layout & Motion */
   --header-h: 24px;
   --sidebar-offset: 272px;
   --container: 1120px;
   --gutter: clamp(18px, 4vw, 44px);
   --font-sans: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --glass-tint: oklch(1 0 0 / 14%);
-  --glass-tint-frosted: oklch(1 0 0 / 42%);
-  --glass-modal: oklch(0.14 0.008 260 / 92%);
-  --glass-rim: inset 1px 1px 0 -0.5px oklch(1 0 0 / 85%), inset -1px -1px 0 -0.5px oklch(1 0 0 / 55%), inset 0 0 0 0.5px oklch(1 0 0 / 40%), inset 0 0 12px -4px oklch(1 0 0 / 60%);
-  --glass-shadow: 0 1px 2px oklch(0 0 0 / 6%), 0 10px 32px -8px oklch(0 0 0 / 22%);
-  --glass-foreground: oklch(0.18 0.004 286);
-  --glass-highlight: oklch(1 0 0 / 62%);
-  --glass-ring: rgba(242, 243, 245, 0.42);
-  color-scheme: dark;
-}
 
-.dark {
-  --glass-tint: oklch(0.16 0.008 260 / 38%);
-  --glass-tint-frosted: oklch(0.14 0.008 260 / 70%);
-  --glass-modal: oklch(0.14 0.008 260 / 92%);
-  --glass-rim: inset 1px 1px 0 -0.5px oklch(1 0 0 / 45%), inset -1px -1px 0 -0.5px oklch(1 0 0 / 22%), inset 0 0 0 0.5px oklch(1 0 0 / 16%), inset 0 0 12px -4px oklch(1 0 0 / 22%);
-  --glass-shadow: 0 1px 2px oklch(0 0 0 / 24%), 0 12px 36px -8px oklch(0 0 0 / 55%);
-  --glass-foreground: oklch(0.98 0 0);
-  --glass-highlight: oklch(1 0 0 / 18%);
-  --glass-ring: rgba(242, 243, 245, 0.42);
+  /* Light Glassmorphism */
+  --glass-tint: rgba(255, 255, 255, 0.65);
+  --glass-tint-frosted: rgba(255, 255, 255, 0.72);
+  --glass-elevated: rgba(255, 255, 255, 0.85);
+  --glass-modal: rgba(255, 255, 255, 0.90);
+  --glass-tooltip: rgba(255, 255, 255, 0.97);
+  --glass-border: rgba(148, 163, 184, 0.28);
+  --glass-rim: inset 1px 1px 0 -0.5px rgba(255, 255, 255, 0.92), inset -1px -1px 0 -0.5px rgba(255, 255, 255, 0.58), inset 0 0 0 1px var(--glass-border), inset 0 0 12px -4px rgba(255, 255, 255, 0.78);
+  --glass-shadow: 0 8px 32px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --glass-foreground: #101828;
+  --glass-highlight: rgba(255, 255, 255, 0.88);
+  --glass-hover: rgba(224, 242, 254, 0.58);
+  --glass-selected: rgba(219, 234, 254, 0.78);
+  --glass-ring: rgba(2, 132, 199, 0.38);
+
+  color-scheme: light;
 }
 
 @layer base {
@@ -107,14 +118,13 @@
 }
 
 ::selection {
-  background: rgba(242, 243, 245, 0.88);
-  color: var(--bg);
+  background: var(--selected-bg);
+  color: var(--text);
 }
 
 :focus-visible {
-  outline: 2px solid var(--glass-ring);
+  outline: 2px solid var(--accent-active);
   outline-offset: 3px;
-  border-radius: 6px;
 }
 
 [tabindex='-1']:focus {
@@ -141,7 +151,7 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(242, 243, 245, 0.56);
+  color: var(--accent-active);
 }
 
 .skip {
@@ -172,9 +182,9 @@
   transition: transform 150ms var(--ease-out);
 }
 
-/* ───────── Single Floating Glass Sidebar + App Shell ───────── */
+/* ───────── Single Floating Light Glass Sidebar + App Shell ───────── */
 .liquid-glass {
-  background-color: rgba(25, 27, 32, 0.94);
+  background-color: var(--glass-elevated);
 }
 
 @supports (backdrop-filter: blur(20px)) {
@@ -184,8 +194,8 @@
   }
 
   .liquid-glass--pill {
-    -webkit-backdrop-filter: blur(12px) saturate(140%);
-    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
   }
 }
 
@@ -277,7 +287,9 @@
     position: fixed;
     inset: 0;
     z-index: 49;
-    background: rgba(8, 9, 12, 0.62);
+    background: rgba(15, 23, 42, 0.18);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
     border: 0;
     padding: 0;
   }
@@ -333,51 +345,49 @@
   transform: translateY(2px);
 }
 
-/* Tombol utama: kontras solid tinggi dengan shadow halus yang selaras */
+/* Tombol utama: kontras solid tinggi dengan shadow ringan */
 .btn--primary {
   border: 0;
   background: var(--text);
   color: var(--bg);
-  box-shadow: var(--glass-shadow);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
 }
 
 .btn--primary:hover {
-  background: #ffffff;
+  background: #1e293b;
 }
 
-/* Tombol sekunder: memakai material glass yang sama dengan sidebar & tooltip */
+/* Tombol sekunder: memakai material light glass yang sama dengan sidebar & tooltip */
 .btn--glass {
   border: 0;
   background-color: var(--glass-tint);
-  box-shadow: var(--glass-rim), 0 1px 2px oklch(0 0 0 / 20%);
-  color: var(--glass-foreground);
-  opacity: 0.9;
+  box-shadow: var(--glass-rim), var(--glass-shadow);
+  color: var(--text);
 }
 
 @supports (backdrop-filter: blur(12px)) {
   .btn--glass {
-    -webkit-backdrop-filter: blur(18px) saturate(155%);
-    backdrop-filter: blur(18px) saturate(155%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
   }
 }
 
 .btn--glass:hover {
-  background-color: var(--glass-highlight);
-  color: #ffffff;
-  opacity: 1;
+  background-color: var(--glass-hover);
+  color: var(--text);
 }
 
 .btn--glass:hover .ext-icon {
   transform: translate(1.5px, -1.5px);
 }
 
-/* ───────── Helix Ribbon Hero + Gradient Wave (selaras dengan palet grafit portofolio) ───────── */
+/* ───────── Helix Ribbon Hero + Gradient Wave (Arctic White) ───────── */
 .rainer-helix {
   border-bottom: 0;
 }
 
 .rainer-helix .hrh-nav {
-  border-bottom: 1px solid rgba(242, 243, 245, 0.06);
+  border-bottom: 1px solid var(--line);
 }
 
 .rainer-helix .hrh-port {
@@ -391,22 +401,21 @@
 }
 
 .rainer-helix .hrh-count {
-  color: rgba(11, 16, 27, 0.78);
+  color: var(--text-secondary);
 }
 
 .rainer-helix .hrh-bio {
-  color: rgba(242, 243, 245, 0.88);
+  color: var(--text);
 }
 
 .rainer-helix .hrh-hint {
-  color: rgba(242, 243, 245, 0.78);
+  color: var(--text-secondary);
 }
 
 .rainer-helix .hrh-nav a:focus-visible,
 .rainer-helix .hrh-card:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-active);
   outline-offset: 3px;
-  border-radius: 6px;
 }
 
 /* ───────── Struktur Bagian Vertikal ───────── */
@@ -434,7 +443,7 @@
   color: var(--text);
 }
 
-/* ───────── Karya Pilihan (ArcGallery WebGL Penuh Lebar + Arsip) ───────── */
+/* ───────── Karya Pilihan (ArcGallery WebGL Penuh Lebar) ───────── */
 .works--arc {
   position: relative;
   z-index: 2;
@@ -467,7 +476,7 @@
 }
 
 .arc-head__hint {
-  color: var(--muted);
+  color: var(--text-secondary);
   font-weight: 400;
 }
 
@@ -712,14 +721,15 @@
   margin-top: 4px;
   font-size: 0.88rem;
   font-weight: 550;
-  color: var(--accent);
+  color: var(--interactive);
   text-decoration: underline;
-  text-decoration-color: rgba(138, 164, 255, 0.4);
+  text-decoration-color: rgba(3, 105, 161, 0.35);
   text-underline-offset: 4px;
 }
 
 .archive__link:hover {
-  text-decoration-color: var(--accent);
+  color: var(--accent-active);
+  text-decoration-color: var(--accent-active);
 }
 
 /* ───────── Tentang ───────── */
@@ -736,7 +746,7 @@
 }
 
 .about__text {
-  color: var(--muted);
+  color: var(--text-secondary);
   font-size: 0.98rem;
 }
 
@@ -784,7 +794,7 @@
 .trail__concrete {
   margin-top: 4px;
   font-size: 0.9rem;
-  color: var(--muted);
+  color: var(--text-secondary);
 }
 
 .trail__cert {
@@ -795,9 +805,9 @@
   margin-top: 4px;
   font-size: 0.88rem;
   font-weight: 550;
-  color: var(--text);
+  color: var(--interactive);
   text-decoration: underline;
-  text-decoration-color: rgba(242, 243, 245, 0.3);
+  text-decoration-color: rgba(3, 105, 161, 0.35);
   text-underline-offset: 4px;
   transition:
     color 160ms var(--ease-out),
@@ -805,11 +815,11 @@
 }
 
 .trail__cert:hover {
-  color: #ffffff;
-  text-decoration-color: rgba(242, 243, 245, 0.85);
+  color: var(--accent-active);
+  text-decoration-color: var(--accent-active);
 }
 
-/* ───────── Kontak & Footer (Material Glass Konsisten dengan Sidebar) ───────── */
+/* ───────── Kontak & Footer (Light Glass Material Konsisten dengan Sidebar) ───────── */
 .contact__title {
   font-size: clamp(2rem, 4vw, 3rem);
 }
@@ -817,7 +827,7 @@
 .contact__lead {
   max-width: 48ch;
   font-size: 1.02rem;
-  color: var(--muted);
+  color: var(--text-secondary);
 }
 
 .contact__actions {
@@ -847,19 +857,16 @@
   padding: 10px 14px;
   border-radius: 14px;
   text-decoration: none;
-  color: var(--glass-foreground);
-  opacity: 0.82;
+  color: var(--text);
   transition:
     background-color 180ms var(--ease-out),
-    box-shadow 180ms var(--ease-out),
-    opacity 180ms var(--ease-out);
+    box-shadow 180ms var(--ease-out);
 }
 
 .contact__row:hover,
 .contact__row:focus-visible {
-  background-color: var(--glass-highlight);
+  background-color: var(--glass-hover);
   box-shadow: var(--glass-rim);
-  opacity: 1;
 }
 
 .contact__label {
@@ -876,10 +883,14 @@
 }
 
 .contact__value {
-  color: var(--text);
+  color: var(--interactive);
   font-size: 0.94rem;
   font-weight: 500;
   overflow-wrap: anywhere;
+}
+
+.contact__row:hover .contact__value {
+  color: var(--accent-active);
 }
 
 .contact__arrow {
@@ -891,7 +902,7 @@
 }
 
 .contact__row:hover .contact__arrow {
-  color: #ffffff;
+  color: var(--accent-active);
   transform: translateX(2px);
 }
 
@@ -910,7 +921,7 @@
   color: var(--muted);
 }
 
-/* ───────── Dialog Studi Kasus (Material Frosted Glass Konsisten) ───────── */
+/* ───────── Dialog Studi Kasus (Light Frosted Glass Konsisten) ───────── */
 .detail {
   width: min(1020px, calc(100vw - 24px));
   max-height: calc(100svh - 28px);
@@ -924,9 +935,9 @@
 }
 
 .detail::backdrop {
-  background: rgba(8, 9, 12, 0.72);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: rgba(15, 23, 42, 0.24);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   transition: opacity 200ms var(--ease-out);
 }
 
@@ -952,18 +963,18 @@
   border: 0;
   border-radius: 24px;
   background-color: var(--glass-modal);
-  box-shadow: var(--glass-rim), var(--glass-shadow);
+  box-shadow: var(--glass-rim), 0 24px 64px rgba(15, 23, 42, 0.12);
 }
 
 @supports (backdrop-filter: blur(20px)) {
   .detail__inner {
-    -webkit-backdrop-filter: blur(28px) saturate(165%);
-    backdrop-filter: blur(28px) saturate(165%);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    backdrop-filter: blur(28px) saturate(160%);
   }
 }
 
 .detail__inner > p {
-  color: var(--muted);
+  color: var(--text-secondary);
 }
 
 .detail__close {
@@ -976,29 +987,26 @@
   border: 0;
   border-radius: 999px;
   background-color: var(--glass-tint);
-  box-shadow: var(--glass-rim), 0 1px 2px oklch(0 0 0 / 20%);
-  color: var(--glass-foreground);
+  box-shadow: var(--glass-rim), var(--glass-shadow);
+  color: var(--text);
   font-size: 0.88rem;
   font-weight: 500;
   cursor: pointer;
-  opacity: 0.9;
   transition:
     background-color 160ms var(--ease-out),
-    color 160ms var(--ease-out),
-    opacity 160ms var(--ease-out);
+    color 160ms var(--ease-out);
 }
 
 @supports (backdrop-filter: blur(10px)) {
   .detail__close {
-    -webkit-backdrop-filter: blur(18px) saturate(155%);
-    backdrop-filter: blur(18px) saturate(155%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
   }
 }
 
 .detail__close:hover {
-  background-color: var(--glass-highlight);
-  color: #ffffff;
-  opacity: 1;
+  background-color: var(--glass-hover);
+  color: var(--text);
 }
 
 .detail__head {
@@ -1011,7 +1019,7 @@
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(242, 243, 245, 0.56);
+  color: var(--accent-active);
 }
 
 .detail__title {
@@ -1030,7 +1038,7 @@
 }
 
 .detail__lead {
-  color: var(--muted);
+  color: var(--text-secondary);
 }
 
 .detail__shots {
@@ -1048,8 +1056,8 @@
   width: 100%;
   aspect-ratio: 1.6;
   object-fit: contain;
-  border-radius: 10px;
-  background: var(--surface-deep);
+  border-radius: 12px;
+  background: var(--surface);
   border: 1px solid var(--line);
 }
 
@@ -1060,12 +1068,12 @@
 .detail__points {
   display: grid;
   gap: 6px;
-  color: var(--muted);
+  color: var(--text-secondary);
 }
 
 .detail__points li::before {
   content: '• ';
-  color: rgba(242, 243, 245, 0.56);
+  color: var(--accent-active);
 }
 
 .detail__extra figcaption {
@@ -1085,8 +1093,8 @@
   align-items: center;
   gap: 8px;
   padding: 8px 0;
-  border-bottom: 1px solid rgba(242, 243, 245, 0.28);
-  color: var(--text);
+  border-bottom: 1px solid rgba(3, 105, 161, 0.3);
+  color: var(--interactive);
   font-weight: 500;
   text-decoration: none;
   transition:
@@ -1095,8 +1103,8 @@
 }
 
 .links a:hover {
-  color: #ffffff;
-  border-color: rgba(242, 243, 245, 0.85);
+  color: var(--accent-active);
+  border-color: var(--accent-active);
 }
 
 .case {
@@ -1111,10 +1119,9 @@
 
 .case__highlight {
   padding: 18px 20px;
-  border: 0;
+  border: 1px solid rgba(56, 189, 248, 0.25);
   border-radius: 16px;
-  background-color: var(--glass-tint);
-  box-shadow: var(--glass-rim);
+  background-color: rgba(224, 242, 254, 0.55);
 }
 
 .case__highlight .label {
@@ -1171,7 +1178,7 @@
 .case__marker {
   position: absolute;
   transform: translate(-50%, -50%);
-  box-shadow: 0 0 0 3px rgba(242, 243, 245, 0.22), 0 6px 14px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.32), 0 6px 14px rgba(15, 23, 42, 0.22);
 }
 
 .case__markers {
@@ -1203,12 +1210,12 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(242, 243, 245, 0.56);
+  color: var(--accent-active);
 }
 
 .case__facts dd {
   margin: 0;
-  color: var(--muted);
+  color: var(--text-secondary);
 }
 
 .case__facts ul {
@@ -1224,15 +1231,15 @@
 }
 
 .case__source a {
-  color: var(--text);
+  color: var(--interactive);
   text-decoration: underline;
-  text-decoration-color: rgba(242, 243, 245, 0.3);
+  text-decoration-color: rgba(3, 105, 161, 0.35);
   text-underline-offset: 4px;
 }
 
 .case__source a:hover {
-  color: #ffffff;
-  text-decoration-color: rgba(242, 243, 245, 0.85);
+  color: var(--accent-active);
+  text-decoration-color: var(--accent-active);
 }
 
 .decision-block__list {
@@ -1305,7 +1312,7 @@
 .cert-preview__meta {
   margin-top: 6px;
   font-size: 0.9rem;
-  color: var(--accent);
+  color: var(--text-secondary);
 }
 
 .cert-preview__concrete {
@@ -1315,9 +1322,9 @@
 }
 
 .cert-preview__stage {
-  border-radius: 10px;
-  border: 1px solid var(--line-strong);
-  background: var(--surface-deep);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
   padding: clamp(8px, 1.5vw, 16px);
 }
 
@@ -1367,7 +1374,7 @@
   border-radius: 999px;
   background: var(--text);
   color: var(--bg);
-  box-shadow: var(--glass-shadow);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
@@ -1377,20 +1384,18 @@
 }
 
 .cta:hover {
-  background: #ffffff;
+  background: #1e293b;
 }
 
 .cta--ghost {
   background-color: var(--glass-tint);
-  box-shadow: var(--glass-rim), 0 1px 2px oklch(0 0 0 / 20%);
-  color: var(--glass-foreground);
-  opacity: 0.9;
+  box-shadow: var(--glass-rim), var(--glass-shadow);
+  color: var(--text);
 }
 
 .cta--ghost:hover {
-  background-color: var(--glass-highlight);
-  color: #ffffff;
-  opacity: 1;
+  background-color: var(--glass-hover);
+  color: var(--text);
 }
 
 /* ───────── Tablet & Ponsel (768px & 360px) ───────── */
