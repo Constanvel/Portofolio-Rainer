@@ -71,7 +71,7 @@ function GlassSidebar({
                 aria-hidden
                 shadow={false}
                 bezel={10}
-                tint="var(--glass-highlight)"
+                tint="var(--glass-selected)"
                 className="pointer-events-none absolute rounded-[14px] transition-[top,height,width,left] duration-400 ease-[cubic-bezier(0.34,1.25,0.64,1)]"
                 style={{
                   left: rect.left,
@@ -159,8 +159,8 @@ function GlassSidebarItem({
       aria-current={active ? "page" : undefined}
       title={collapsed && typeof children === "string" ? children : undefined}
       className={cn(
-        "relative z-10 flex h-10 w-full cursor-pointer items-center gap-3 rounded-[14px] px-[11px] text-left text-[14px] font-medium tracking-[-0.01em] whitespace-nowrap opacity-75 transition-[opacity,background-color] outline-none hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/40 aria-[current=page]:opacity-100 [&_svg]:size-[18px] [&_svg]:shrink-0",
-        !active && "hover:bg-(--glass-highlight)/50",
+        "relative z-10 flex h-10 w-full cursor-pointer items-center gap-3 rounded-[14px] px-[11px] text-left text-[14px] font-medium tracking-[-0.01em] whitespace-nowrap opacity-80 transition-[opacity,background-color] outline-none hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-(--glass-ring) aria-[current=page]:opacity-100 [&_svg]:size-[18px] [&_svg]:shrink-0",
+        !active && "hover:bg-(--glass-hover)",
         collapsed && "justify-center px-0",
         className,
       )}
@@ -180,7 +180,7 @@ function GlassSidebarItem({
         </span>
       )}
       {badge != null && !collapsed ? (
-        <span className="rounded-full bg-(--glass-highlight) px-1.5 text-[11px] font-semibold tabular-nums">
+        <span className="rounded-full bg-(--selected-bg) px-1.5 text-[11px] font-semibold text-(--interactive) tabular-nums">
           {badge}
         </span>
       ) : null}
@@ -213,7 +213,7 @@ function GlassSidebarToggle({
       aria-label={collapsed ? "Buka sidebar" : "Lipat sidebar"}
       onClick={() => setCollapsed(!collapsed)}
       className={cn(
-        "relative z-10 grid size-11 shrink-0 cursor-pointer place-items-center rounded-[14px] opacity-70 transition-[opacity,background-color] outline-none hover:bg-(--glass-highlight)/50 hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/40 [&_svg]:size-[18px]",
+        "relative z-10 grid size-11 shrink-0 cursor-pointer place-items-center rounded-[14px] opacity-75 transition-[opacity,background-color] outline-none hover:bg-(--glass-hover) hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-(--glass-ring) [&_svg]:size-[18px]",
         // The 18px icon sits 13px inside the 44px box. Expanded headers add
         // px-2, so pull the toggle to the content edge to line its icon up
         // with item icons (px-[11px]); collapsed headers are already

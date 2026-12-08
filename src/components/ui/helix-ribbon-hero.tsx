@@ -165,7 +165,7 @@ const CSS = [
   ".hrh-line{position:absolute;left:0;top:0;white-space:nowrap;color:var(--hrh-hero-fg,var(--hrh-fg));font-family:Anton,Impact,'Arial Narrow',sans-serif;font-weight:400;line-height:1;letter-spacing:-0.005em;text-transform:uppercase}",
   ".hrh-root[data-headline=clean] .hrh-line{font-family:'Geist','Inter Tight',ui-sans-serif,system-ui,sans-serif;font-weight:700;letter-spacing:-0.045em;text-transform:none}",
   ".hrh-ch{display:inline-block}",
-  ".hrh-port{position:absolute;left:0;top:0;overflow:hidden;background:#191b20}",
+  ".hrh-port{position:absolute;left:0;top:0;overflow:hidden;background:var(--surface,#f7f9fc)}",
   ".hrh-root:not([data-ready=true]) .hrh-view,.hrh-root:not([data-ready=true]) .hrh-count,.hrh-root:not([data-ready=true]) .hrh-fade{visibility:hidden}",
   ".hrh-root[data-ready=true] .hrh-ch{animation:hrh-rise .7s cubic-bezier(.2,.75,.2,1) both}",
   ".hrh-root[data-ready=true] .hrh-port{animation:hrh-port .8s cubic-bezier(.2,.75,.2,1) .32s both}",
@@ -184,13 +184,13 @@ const CSS = [
   ".hrh-card{position:absolute;left:0;top:0;opacity:0}",
   ".hrh-card[data-interactive=true]{cursor:pointer}",
   ".hrh-card[data-interactive=true]:hover .hrh-cap{opacity:.72 !important}",
-  ".hrh-card-img{position:relative;overflow:hidden;background:#191b20}",
+  ".hrh-card-img{position:relative;overflow:hidden;background:var(--surface,#f7f9fc)}",
   ".hrh-card-img img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}",
   ".hrh-cap{display:flex;justify-content:space-between;gap:8px;padding-top:10px;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;line-height:1}",
   "@keyframes hrh-rise{from{transform:translateY(60%);filter:blur(12px);opacity:0}60%{opacity:1}to{transform:none;filter:blur(0);opacity:1}}",
   "@keyframes hrh-port{from{clip-path:inset(0 0 100% 0);filter:blur(8px)}to{clip-path:inset(0 0 0 0);filter:blur(0)}}",
   "@keyframes hrh-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}",
-  "@media (max-width:719px){.hrh-links{display:none}}",
+  "@media (max-width:719px){.hrh-links{display:none}.hrh-foot{flex-direction:column;align-items:flex-start;gap:10px}.hrh-bio{max-width:100%}}",
   "@media (prefers-reduced-motion:reduce){.hrh-root[data-ready=true] .hrh-ch,.hrh-root[data-ready=true] .hrh-port,.hrh-root[data-ready=true] .hrh-fade{animation:none}}",
 ].join("\n")
 
@@ -489,7 +489,7 @@ export default function HelixRibbonHero({
           const a = i * L.dTheta + (j + 0.5) * (L.dTheta / S) + phi
           const c = k % 2 ? -Math.cos(a) : Math.cos(a)
           if (c < -0.05) continue
-          const b = 0.66 + 0.34 * Math.max(0, c)
+          const b = 0.78 + 0.22 * Math.max(0, c)
           if (force || Math.abs(b - shade[k]) > 0.015) {
             shade[k] = b
             slices[k].style.filter = "brightness(" + b.toFixed(3) + ")"

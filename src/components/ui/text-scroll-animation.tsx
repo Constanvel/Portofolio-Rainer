@@ -303,16 +303,16 @@ function StackTile({
         style={
           active
             ? {
-                backgroundColor: "var(--glass-highlight)",
+                backgroundColor: "var(--glass-selected)",
                 boxShadow: "var(--glass-rim)",
               }
             : undefined
         }
         className={cn(
-          "group relative flex h-[76px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] px-2.5 text-center transition-[opacity,background-color] duration-200 outline-none focus-visible:ring-[3px] focus-visible:ring-white/25",
+          "group relative flex h-[76px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] px-2.5 text-center transition-[opacity,background-color] duration-200 outline-none focus-visible:ring-[3px] focus-visible:ring-(--glass-ring)",
           active
-            ? "text-(--glass-foreground) opacity-100"
-            : "text-(--glass-foreground) opacity-75 hover:bg-(--glass-highlight)/50 hover:opacity-100",
+            ? "text-(--text) opacity-100"
+            : "text-(--text) opacity-80 hover:bg-(--glass-hover) hover:opacity-100",
         )}
       >
         <span className="flex items-center justify-center [&_svg]:h-5 [&_svg]:w-5">
@@ -340,25 +340,25 @@ function StackTile({
           >
             <LiquidGlass
               variant="frosted"
-              tint="oklch(0.13 0.008 260 / 96%)"
-              className="w-[268px] max-w-[calc(100vw-36px)] rounded-[18px] p-3.5 text-left text-(--glass-foreground)"
+              tint="var(--glass-tooltip)"
+              className="w-[268px] max-w-[calc(100vw-36px)] rounded-[18px] p-3.5 text-left text-(--text)"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-semibold tracking-[-0.01em] text-[#f2f3f5]">
+                <span className="text-[13px] font-semibold tracking-[-0.01em] text-(--text)">
                   {item.label}
                 </span>
-                <span className="rounded-full bg-(--glass-highlight) px-2 py-0.5 text-[10px] font-medium tracking-[0.03em] text-[#f2f3f5]/85">
+                <span className="rounded-full bg-(--surface-elevated) px-2 py-0.5 text-[10px] font-medium tracking-[0.03em] text-(--text-secondary)">
                   {item.category}
                 </span>
               </div>
 
-              <p className="mt-1.5 text-[12.5px] leading-[1.52] text-[#aeb4c0]">
+              <p className="mt-1.5 text-[12.5px] leading-[1.52] text-(--text-secondary)">
                 {item.description}
               </p>
 
               {item.works && item.works.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2">
-                  <span className="text-[11px] text-[#aeb4c0]/80">Dipakai di:</span>
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-(--line) pt-2">
+                  <span className="text-[11px] text-(--muted)">Dipakai di:</span>
                   {item.works.map((work) => (
                     <a
                       key={`${item.id}-${work.slug}`}
@@ -370,7 +370,7 @@ function StackTile({
                         e.preventDefault();
                         onSelectWork(work.slug, e.currentTarget);
                       }}
-                      className="rounded-full bg-(--glass-highlight)/65 px-2.5 py-0.5 text-[11px] font-medium text-[#f2f3f5] transition-colors hover:bg-(--glass-highlight)"
+                      className="rounded-full bg-(--ambient-blue) px-2.5 py-0.5 text-[11px] font-medium text-(--interactive) transition-colors hover:bg-(--selected-bg) hover:text-(--accent-active)"
                     >
                       {work.label}
                     </a>
@@ -425,10 +425,10 @@ const StackScrollShowcase = ({
       }}
     >
       <div className="flex flex-col gap-1">
-        <h3 className="text-[1.05rem] font-semibold tracking-[-0.015em] text-[#f2f3f5]">
+        <h3 className="text-[1.05rem] font-semibold tracking-[-0.015em] text-(--text)">
           {heading}
         </h3>
-        <p className="text-[0.88rem] text-[#aeb4c0]">{hint}</p>
+        <p className="text-[0.88rem] text-(--text-secondary)">{hint}</p>
       </div>
 
       <LiquidGlass
