@@ -12,9 +12,15 @@ export interface CubeFaceMeta {
   order: number;
   positionLabel: string;
   title: string;
-  context: string;
+  /** Kontribusi singkat atau konteks terverifikasi yang tampil di luar kanvas. */
+  summary: string;
+  /** Label peran atau periode singkat di atas/samping ringkasan. */
+  metaLabel: string;
   ctaLabel: string;
   ctaAriaLabel: string;
+  /** Aset gambar utama untuk pratinjau cepat, fallback WebGL, dan sambungan transisi. */
+  previewImage?: string;
+  previewAlt?: string;
   action: FaceAction;
   /** Normal sisi di koordinat lokal kubus. */
   normal: readonly [number, number, number];
@@ -26,8 +32,8 @@ const sagara = projects[2];
 const primaryEmail = contacts.find(c => c.href.startsWith('mailto:') && isValidLink(c.href));
 
 /**
- * Satu sumber kebenaran untuk keenam sisi kubus "Arsip Enam Sisi".
- * Judul, konteks, aset, dan tujuan CTA diturunkan langsung dari src/content.ts.
+ * Satu sumber kebenaran untuk keenam sisi "Galeri Spasial Rainer".
+ * Seluruh judul, kontribusi terverifikasi, media, dan rute diturunkan langsung dari src/content.ts.
  */
 export const CUBE_FACES: readonly CubeFaceMeta[] = [
   {
@@ -35,9 +41,13 @@ export const CUBE_FACES: readonly CubeFaceMeta[] = [
     order: 0,
     positionLabel: 'Depan',
     title: 'School Tour',
-    context: schoolTour.shortTitle || schoolTour.title,
+    metaLabel: `${schoolTour.shortTitle || schoolTour.title} · ${schoolTour.period}`,
+    summary:
+      'Peta kampus interaktif SMK Telkom Purwokerto — saya membangun mayoritas frontend situs ini bersama tim Flexbox dari desain Figma tim.',
     ctaLabel: 'Buka studi kasus',
     ctaAriaLabel: `Buka studi kasus ${schoolTour.title}`,
+    previewImage: schoolTour.image,
+    previewAlt: schoolTour.alt,
     action: {
       kind: 'project',
       project: schoolTour,
@@ -51,9 +61,12 @@ export const CUBE_FACES: readonly CubeFaceMeta[] = [
     order: 1,
     positionLabel: 'Kanan',
     title: hytrack.title,
-    context: 'Tiket antrean B-014 · berangkat & check-in',
+    metaLabel: `Tiket & check-in · ${hytrack.period}`,
+    summary: hytrack.contribution,
     ctaLabel: 'Buka studi kasus',
     ctaAriaLabel: `Buka studi kasus ${hytrack.title}`,
+    previewImage: hytrack.image,
+    previewAlt: hytrack.alt,
     action: {
       kind: 'project',
       project: hytrack,
@@ -66,10 +79,14 @@ export const CUBE_FACES: readonly CubeFaceMeta[] = [
     id: 'back',
     order: 2,
     positionLabel: 'Belakang',
-    title: 'Arsip',
-    context: `${archive.length} proyek eksplorasi · Lensa hingga AI Summarizer`,
+    title: 'Arsip Karya',
+    metaLabel: `${archive.length} proyek eksplorasi`,
+    summary:
+      'Eksperimen mandiri dan proyek tim: Lensa, Artvault, Uang Jajan Tracker, serta AI Text Summarizer.',
     ctaLabel: 'Lihat arsip',
     ctaAriaLabel: 'Lihat arsip lengkap proyek eksplorasi',
+    previewImage: archive[1]?.image,
+    previewAlt: archive[1]?.alt,
     action: {
       kind: 'sheet',
       sheet: 'archive',
@@ -81,9 +98,12 @@ export const CUBE_FACES: readonly CubeFaceMeta[] = [
     order: 3,
     positionLabel: 'Kiri',
     title: sagara.shortTitle || sagara.title,
-    context: 'Rumah Sunat Modern · Layanan ke konsultasi',
+    metaLabel: `Rumah Sunat Modern · ${sagara.period}`,
+    summary: sagara.contribution,
     ctaLabel: 'Buka studi kasus',
     ctaAriaLabel: `Buka studi kasus ${sagara.title}`,
+    previewImage: sagara.image,
+    previewAlt: sagara.alt,
     action: {
       kind: 'project',
       project: sagara,
@@ -97,7 +117,8 @@ export const CUBE_FACES: readonly CubeFaceMeta[] = [
     order: 4,
     positionLabel: 'Atas',
     title: 'Tentang',
-    context: `“${identity.quote}”`,
+    metaLabel: identity.role,
+    summary: `“${identity.quote}” — ${identity.intro}`,
     ctaLabel: 'Buka profil',
     ctaAriaLabel: 'Buka profil ringkas, keahlian, dan sertifikat',
     action: {
@@ -111,7 +132,10 @@ export const CUBE_FACES: readonly CubeFaceMeta[] = [
     order: 5,
     positionLabel: 'Bawah',
     title: 'Kontak',
-    context: primaryEmail ? primaryEmail.value : identity.fullName,
+    metaLabel: identity.fullName,
+    summary: primaryEmail
+      ? `Terbuka untuk kolaborasi proyek web dan lomba. Hubungi lewat ${primaryEmail.value} atau GitHub.`
+      : 'Terbuka untuk kolaborasi proyek web dan lomba.',
     ctaLabel: 'Buka kontak',
     ctaAriaLabel: 'Buka informasi kontak terverifikasi',
     action: {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { CubeEngineHandle } from '../cube/cubeEngine';
 import { getFaceMeta, type FaceId } from '../faces';
 import CubePoster from './CubePoster';
@@ -7,6 +7,12 @@ export interface CubeCommand {
   face: FaceId;
   seq: number;
   immediate?: boolean;
+}
+
+export interface CubeStageHandle {
+  prepareTransition: (face: FaceId) => Promise<DOMRect | null>;
+  returnFromTransition: (face: FaceId, immediate?: boolean) => void;
+  isWebGLReady: () => boolean;
 }
 
 interface CubeStageProps {
@@ -20,18 +26,13 @@ interface CubeStageProps {
 }
 
 /**
- * Panggung kubus 3D satu canvas dengan lazy-load Three.js, poster awal sepadan,
- * kontrol keyboard terfokus di luar canvas, dan fallback HTML bila WebGL gagal.
+ * Panggung kubus keramik terbuka satu canvas dengan lazy-load Three.js,
+ * pratinjau cepat seketika, transisi panel ke studi kasus, dan fallback HTML tanpa WebGL.
  */
-export default function CubeStage({
-  activeFace,
-  command,
-  paused,
-  reducedMotion,
-  onFaceSettled,
-  onStepFace,
-  onJumpFace,
-}: CubeStageProps) {
+const CubeStage = forwardRef<CubeStageHandle, CubeStageProps>(function CubeStage(
+  { activeFace, command, paused, reducedMotion, onFaceSettled, onStepFace, onJumpFace },
+  ref
+) {
   const hostRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<CubeEngineHandle | null>(null);
   const settledCbRef = useRef(onFaceSettled);
@@ -43,8 +44,26 @@ export default function CubeStage({
 
   const [webglReady, setWebglReady] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
+  const webglReadyRef = useRef(false);
+  webglReadyRef.current = webglReady && !webglFailed;
 
-  // Muat modul Three.js secara lazy dan inisialisasi satu canvas WebGL
+  useImperativeHandle(
+    ref,
+    () => ({
+      async prepareTransition(face: FaceId) {
+        if (!webglReadyRef.current || !engineRef.current) return null;
+        return engineRef.current.prepareTransition(face);
+      },
+      returnFromTransition(face: FaceId, immediate = false) {
+        engineRef.current?.returnFromTransition(face, immediate);
+      },
+      isWebGLReady() {
+        return webglReadyRef.current;
+      },
+    }),
+    []
+  );
+
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -52,7 +71,6 @@ export default function CubeStage({
     let cancelled = false;
     let handle: CubeEngineHandle | null = null;
 
-    // Deteksi cepat dukungan WebGL sebelum mengunduh & membangun scene
     const probe = document.createElement('canvas');
     const gl = probe.getContext('webgl2') || probe.getContext('webgl');
     if (!gl) {
@@ -90,17 +108,14 @@ export default function CubeStage({
     };
   }, []);
 
-  // Sinkronkan status jeda saat modal/panel terbuka
   useEffect(() => {
     engineRef.current?.setPaused(paused);
   }, [paused]);
 
-  // Sinkronkan prefers-reduced-motion secara dinamis
   useEffect(() => {
     engineRef.current?.setReducedMotion(reducedMotion);
   }, [reducedMotion]);
 
-  // Jalankan perintah putar terprogram (tombol arah, keyboard, Indeks karya, tombol Back)
   useEffect(() => {
     if (!command) return;
     if (webglFailed) {
@@ -133,7 +148,7 @@ export default function CubeStage({
       className="stage__viewport"
       role="region"
       aria-roledescription="kubus 3D interaktif"
-      aria-label={`Arsip Enam Sisi — sisi aktif ${activeMeta.title} (${activeMeta.order + 1} dari 6). Gunakan tombol panah untuk berpindah sisi.`}
+      aria-label={`Galeri Spasial Rainer — sisi aktif ${activeMeta.title} (${activeMeta.order + 1} dari 6). Gunakan tombol panah untuk memutar kubus.`}
       tabIndex={0}
       onKeyDown={onKeyDown}
       data-active-face={activeFace}
@@ -144,4 +159,6 @@ export default function CubeStage({
       <CubePoster face={activeFace} hidden={webglReady && !webglFailed} fallbackMode={webglFailed} />
     </div>
   );
-}
+});
+
+export default CubeStage;

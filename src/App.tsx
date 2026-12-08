@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import CertificatePreview from './components/CertificatePreview';
-import CubeStage, { type CubeCommand } from './components/CubeStage';
+import CubeStage, { type CubeCommand, type CubeStageHandle } from './components/CubeStage';
 import { AboutSheet, ArchiveSheet, ContactSheet, IndexSheet } from './components/StageSheets';
 import { captureOrigin, DetailDialog, type OriginSnapshot } from './components/Work';
 import { archive, identity, projects, slug, type Project } from './content';
 import { useCovers } from './covers';
 import { useCertRoute, useDetailRoute, type DetailOriginKind } from './detail';
-import { faceForProject, getFaceMeta, stepFace, type FaceId } from './faces';
+import { CUBE_FACES, faceForProject, getFaceMeta, stepFace, type FaceId } from './faces';
 import { useReducedMotion } from './motion';
 import {
   absUrl,
@@ -53,7 +53,9 @@ export default function App() {
   const [activeFace, setActiveFace] = useState<FaceId>(initialFace);
   const [command, setCommand] = useState<CubeCommand | null>(null);
   const [openSheet, setOpenSheet] = useState<ActiveSheet>(null);
+  const [transitioning, setTransitioning] = useState(false);
 
+  const stageRef = useRef<CubeStageHandle | null>(null);
   const intendedFaceRef = useRef<FaceId>(initialFace);
   const commandSeqRef = useRef(0);
   const detailOriginRef = useRef<OriginSnapshot | null>(null);
@@ -61,6 +63,7 @@ export default function App() {
   const indexBtnRef = useRef<HTMLButtonElement>(null);
   const ctaRef = useRef<HTMLElement | null>(null);
   const wasCertActive = useRef(certRoute.active);
+  const wasDetailActive = useRef(Boolean(route.detail));
   const certReturnSlugRef = useRef<string | null>(null);
   const prevSheetRef = useRef<ActiveSheet>(null);
 
@@ -72,10 +75,11 @@ export default function App() {
 
   const stepBy = useCallback(
     (delta: 1 | -1) => {
+      if (transitioning) return;
       const next = stepFace(intendedFaceRef.current, delta);
       jumpToFace(next, false);
     },
-    [jumpToFace]
+    [jumpToFace, transitioning]
   );
 
   const handleFaceSettled = useCallback((face: FaceId) => {
@@ -83,17 +87,25 @@ export default function App() {
     setActiveFace(face);
   }, []);
 
-  // URL studi kasus langsung atau popstate: posisikan kubus pada sisi yang sesuai
+  // URL studi kasus langsung atau tombol Back: sinkronkan sisi kubus dan pulihkan pose galeri saat kembali
   useEffect(() => {
-    if (!route.detail) return;
-    const targetFace = route.fromFace ?? faceForProject(route.detail);
-    if (intendedFaceRef.current !== targetFace || activeFace !== targetFace) {
-      setActiveFace(targetFace);
-      jumpToFace(targetFace, true);
+    const isDetailNow = Boolean(route.detail);
+    if (route.detail) {
+      const targetFace = route.fromFace ?? faceForProject(route.detail);
+      if (intendedFaceRef.current !== targetFace || activeFace !== targetFace) {
+        setActiveFace(targetFace);
+        jumpToFace(targetFace, true);
+      }
+    } else if (wasDetailActive.current) {
+      // Kembali dari studi kasus: pulihkan sisi & pose 3/4 galeri sebelumnya
+      const restored = intendedFaceRef.current;
+      stageRef.current?.returnFromTransition(restored, reduced);
+      setTransitioning(false);
     }
-  }, [route.detail, route.fromFace, activeFace, jumpToFace]);
+    wasDetailActive.current = isDetailNow;
+  }, [route.detail, route.fromFace, activeFace, jumpToFace, reduced]);
 
-  // Kembali dari preview sertifikat (/sertifikat/<slug>) memulihkan sisi Atas (Tentang) dan membuka panel Tentang
+  // Kembali dari preview sertifikat (/sertifikat/<slug>) memulihkan sisi Atas (Tentang) & panel Tentang
   useLayoutEffect(() => {
     if (wasCertActive.current && !certRoute.active) {
       setActiveFace('top');
@@ -103,7 +115,6 @@ export default function App() {
     wasCertActive.current = certRoute.active;
   }, [certRoute.active, jumpToFace]);
 
-  // Pulihkan fokus tautan sertifikat setelah kembali dari preview sertifikat
   useEffect(() => {
     if (certRoute.active || openSheet !== 'about' || !certReturnSlugRef.current) return;
     const slugToFocus = certReturnSlugRef.current;
@@ -113,7 +124,6 @@ export default function App() {
     });
   }, [certRoute.active, openSheet]);
 
-  // Pulihkan fokus ke pemicu saat menutup panel Indeks / Arsip / Tentang / Kontak
   useEffect(() => {
     const prev = prevSheetRef.current;
     prevSheetRef.current = openSheet;
@@ -130,7 +140,7 @@ export default function App() {
     }
   }, [openSheet, route.detail, certRoute.active]);
 
-  // Sinkronkan title, meta description, canonical, dan Open Graph untuk halaman aktif
+  // Sinkronkan title, meta description, canonical, dan Open Graph
   useEffect(() => {
     const meta = certRoute.active
       ? certMeta(certRoute.item)
@@ -178,21 +188,46 @@ export default function App() {
     setMetaTag('name', 'twitter:image', imageHref);
   }, [route.detail, certRoute.active, certRoute.item]);
 
-  const openDetail = (targetProject: Project, origin: DetailOriginKind, trigger?: HTMLElement | null) => {
+  const openDetail = async (targetProject: Project, origin: DetailOriginKind, trigger?: HTMLElement | null) => {
+    if (transitioning) return;
     const originFace: FaceId = origin === 'cube' ? activeFace : faceForProject(targetProject);
+    const projectSlug = slug(targetProject);
+
+    // Transisi dari panel 3D aktif ke studi kasus: gerakkan panel keluar, sejajarkan dengan layar, lalu sambungkan FLIP
+    if (origin === 'cube' && !reduced && stageRef.current?.isWebGLReady()) {
+      setTransitioning(true);
+      const projectedRect = await stageRef.current.prepareTransition(originFace);
+      setTransitioning(false);
+
+      if (projectedRect) {
+        const imgSrc = targetProject.image || srcs?.[projects.indexOf(targetProject)] || null;
+        detailOriginRef.current = {
+          slug: projectSlug,
+          trigger: trigger ?? ctaRef.current,
+          scrollY: window.scrollY,
+          thumbRect: projectedRect,
+          thumbSrc: imgSrc,
+          thumbRadius: '10px',
+          thumbReady: Boolean(imgSrc),
+        };
+        route.open(projectSlug, originFace, origin);
+        return;
+      }
+    }
+
     detailOriginRef.current = captureOrigin(targetProject, trigger);
     setOpenSheet(null);
     if (originFace !== activeFace) {
       setActiveFace(originFace);
       jumpToFace(originFace, true);
     }
-    route.open(slug(targetProject), originFace, origin);
+    route.open(projectSlug, originFace, origin);
   };
 
   const openDetailBySlug = (targetSlug: string, origin: DetailOriginKind, trigger?: HTMLElement | null) => {
     const target = ALL_WORKS.find(w => slug(w) === targetSlug);
     if (!target) return;
-    openDetail(target, origin, trigger);
+    void openDetail(target, origin, trigger);
   };
 
   const openModalSheet = (sheet: Exclude<ActiveSheet, null>, trigger?: HTMLElement | null) => {
@@ -209,22 +244,23 @@ export default function App() {
 
   const activeMeta = getFaceMeta(activeFace);
   const stagePaused = Boolean(openSheet || route.detail || certRoute.active);
+  const isLongTitle = activeMeta.title.length > 10;
 
   const detailBackLabel =
     route.fromOrigin === 'archive'
       ? 'Kembali ke arsip'
       : route.fromOrigin === 'about'
         ? 'Kembali ke tentang'
-        : 'Kembali ke kubus';
+        : 'Kembali ke galeri';
 
   return (
     <>
-      <a className="skip" href="#stage">
-        Langsung ke panggung kubus
+      <a className="skip" href="#galeri">
+        Langsung ke galeri karya
       </a>
 
       <div className="shell">
-        <header className="stage-top">
+        <header className="gallery-top">
           <a
             href="/"
             className="brand"
@@ -237,8 +273,8 @@ export default function App() {
               jumpToFace('front', false);
             }}
           >
-            <h1 className="brand__name">{identity.name}.</h1>
-            <p className="brand__role">Frontend developer</p>
+            <span className="brand__name">{identity.name}</span>
+            <span className="brand__role">Frontend developer</span>
           </a>
 
           <button
@@ -253,15 +289,99 @@ export default function App() {
           </button>
         </header>
 
-        <main id="stage" tabIndex={-1} className="stage">
+        <main id="galeri" tabIndex={-1} className="gallery">
           {certRoute.active ? (
             <div className="cert-shell">
               <CertificatePreview item={certRoute.item} onBack={certRoute.close} />
             </div>
           ) : (
-            <>
-              <div className="stage__center">
+            <div className="gallery-grid">
+              {/* Kolom informasi karya (kiri di desktop, bawah kontrol di ponsel — HTML terbaca di luar kanvas) */}
+              <section className="gallery-info" aria-label="Informasi sisi aktif" aria-live="polite" aria-atomic="true">
+                <div className="face-meta">
+                  <span className="face-meta__count" aria-label={`Sisi ${activeMeta.order + 1} dari 6`}>
+                    0{activeMeta.order + 1} / 06
+                  </span>
+                  <span className="face-meta__sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="face-meta__label">{activeMeta.metaLabel}</span>
+                </div>
+
+                <h1 className={`face-title${isLongTitle ? ' face-title--compact' : ''}`}>{activeMeta.title}</h1>
+
+                <p className="face-summary">{activeMeta.summary}</p>
+
+                <div className="face-cta">
+                  {activeMeta.action.kind === 'project' ? (
+                    <a
+                      ref={el => {
+                        ctaRef.current = el;
+                      }}
+                      href={activeMeta.action.href}
+                      data-project-cta={activeMeta.action.slug}
+                      className="primary-btn"
+                      aria-label={activeMeta.ctaAriaLabel}
+                      aria-busy={transitioning || undefined}
+                      onClick={e => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                        e.preventDefault();
+                        if (activeMeta.action.kind === 'project') {
+                          void openDetail(activeMeta.action.project, 'cube', e.currentTarget);
+                        }
+                      }}
+                    >
+                      <span>{activeMeta.ctaLabel}</span>
+                      <span className="primary-btn__arrow" aria-hidden="true">
+                        →
+                      </span>
+                    </a>
+                  ) : (
+                    <button
+                      ref={el => {
+                        ctaRef.current = el;
+                      }}
+                      type="button"
+                      className="primary-btn"
+                      aria-label={activeMeta.ctaAriaLabel}
+                      onClick={e => {
+                        if (activeMeta.action.kind === 'sheet') {
+                          openModalSheet(activeMeta.action.sheet, e.currentTarget);
+                        }
+                      }}
+                    >
+                      <span>{activeMeta.ctaLabel}</span>
+                      <span className="primary-btn__arrow" aria-hidden="true">
+                        →
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                <nav className="face-dots" aria-label="Pilih sisi kubus">
+                  {CUBE_FACES.map(face => {
+                    const active = face.id === activeFace;
+                    return (
+                      <button
+                        key={face.id}
+                        type="button"
+                        className={`face-dot${active ? ' face-dot--active' : ''}`}
+                        aria-current={active ? 'true' : undefined}
+                        aria-label={`${face.title} (sisi ${face.positionLabel})`}
+                        onClick={() => jumpToFace(face.id, false)}
+                      >
+                        <span className="face-dot__pill" aria-hidden="true" />
+                        <span className="sr-only">{face.title}</span>
+                      </button>
+                    );
+                  })}
+                </nav>
+              </section>
+
+              {/* Objek 3D kubus keramik terbuka (kanan di desktop, pertama di ponsel) */}
+              <div className="gallery-object">
                 <CubeStage
+                  ref={stageRef}
                   activeFace={activeFace}
                   command={command}
                   paused={stagePaused}
@@ -272,83 +392,27 @@ export default function App() {
                 />
               </div>
 
-              <section className="stage-hud" aria-label="Informasi dan navigasi sisi aktif">
-                <div className="face-info" aria-live="polite" aria-atomic="true">
-                  <h2 className="face-info__title">{activeMeta.title}</h2>
-                  <p className="face-info__context">{activeMeta.context}</p>
-                </div>
-
-                <div className="stage-nav" role="group" aria-label="Kontrol rotasi enam sisi">
-                  <button
-                    type="button"
-                    className="nav-arrow"
-                    aria-label="Sisi sebelumnya"
-                    onClick={() => stepBy(-1)}
-                  >
-                    <span aria-hidden="true">←</span>
-                  </button>
-                  <div className="stage-hint">
-                    <span className="stage-hint__text">Geser untuk memutar</span>
-                    <span className="stage-hint__count" aria-label={`Sisi ${activeMeta.order + 1} dari 6`}>
-                      0{activeMeta.order + 1} / 06
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className="nav-arrow"
-                    aria-label="Sisi berikutnya"
-                    onClick={() => stepBy(1)}
-                  >
-                    <span aria-hidden="true">→</span>
-                  </button>
-                </div>
-
-                <div className="stage-cta">
-                  {activeMeta.action.kind === 'project' ? (
-                    <a
-                      ref={el => {
-                        ctaRef.current = el;
-                      }}
-                      href={activeMeta.action.href}
-                      data-project-cta={activeMeta.action.slug}
-                      className="pill-cta"
-                      aria-label={activeMeta.ctaAriaLabel}
-                      onClick={e => {
-                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                        e.preventDefault();
-                        if (activeMeta.action.kind === 'project') {
-                          openDetail(activeMeta.action.project, 'cube', e.currentTarget);
-                        }
-                      }}
-                    >
-                      <span>{activeMeta.ctaLabel}</span>
-                      <span className="pill-cta__arrow" aria-hidden="true">
-                        →
-                      </span>
-                    </a>
-                  ) : (
-                    <button
-                      ref={el => {
-                        ctaRef.current = el;
-                      }}
-                      type="button"
-                      className="pill-cta"
-                      aria-label={activeMeta.ctaAriaLabel}
-                      onClick={e => {
-                        if (activeMeta.action.kind === 'sheet') {
-                          openModalSheet(activeMeta.action.sheet, e.currentTarget);
-                        }
-                      }}
-                    >
-                      <span>{activeMeta.ctaLabel}</span>
-                      <span className="pill-cta__arrow" aria-hidden="true">
-                        →
-                      </span>
-                    </button>
-                  )}
-                </div>
-              </section>
-            </>
+              {/* Kontrol rotasi (tepat di bawah objek 3D, baik di desktop maupun ponsel) */}
+              <div className="gallery-controls" role="group" aria-label="Kontrol rotasi enam sisi">
+                <button
+                  type="button"
+                  className="nav-arrow"
+                  aria-label="Sisi sebelumnya"
+                  onClick={() => stepBy(-1)}
+                >
+                  <span aria-hidden="true">←</span>
+                </button>
+                <span className="gallery-hint">Geser untuk memutar</span>
+                <button
+                  type="button"
+                  className="nav-arrow"
+                  aria-label="Sisi berikutnya"
+                  onClick={() => stepBy(1)}
+                >
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
           )}
         </main>
       </div>
@@ -361,7 +425,7 @@ export default function App() {
           setOpenSheet(null);
           jumpToFace(face, false);
         }}
-        onOpenProject={(project, trigger) => openDetail(project, 'index', trigger)}
+        onOpenProject={(project, trigger) => void openDetail(project, 'index', trigger)}
         onOpenSection={sheet => {
           const targetFace: FaceId = sheet === 'archive' ? 'back' : sheet === 'about' ? 'top' : 'bottom';
           setActiveFace(targetFace);
@@ -373,7 +437,7 @@ export default function App() {
       <ArchiveSheet
         open={openSheet === 'archive'}
         onClose={() => setOpenSheet(null)}
-        onOpenProject={(project, trigger) => openDetail(project, 'archive', trigger)}
+        onOpenProject={(project, trigger) => void openDetail(project, 'archive', trigger)}
       />
 
       <AboutSheet

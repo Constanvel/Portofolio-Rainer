@@ -26,7 +26,7 @@ function ModalSheet({
   titleId,
   kicker,
   title,
-  closeLabel = 'Kembali ke kubus',
+  closeLabel = 'Kembali ke galeri',
   onClose,
   children,
 }: {
@@ -109,7 +109,7 @@ export function IndexSheet({
     <ModalSheet
       open={open}
       titleId="index-sheet-title"
-      kicker="Arsip Enam Sisi"
+      kicker="Galeri Spasial Rainer"
       title="Indeks karya"
       closeLabel="Tutup"
       onClose={onClose}
@@ -134,7 +134,7 @@ export function IndexSheet({
                       0{face.order + 1} · {face.positionLabel}
                     </span>
                     <span className="index-face-btn__title">{face.title}</span>
-                    <span className="index-face-btn__ctx">{face.context}</span>
+                    <span className="index-face-btn__ctx">{face.metaLabel}</span>
                   </button>
                 </li>
               );

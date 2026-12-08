@@ -3,17 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#141312" />
+    <meta name="theme-color" content="#0F1115" />
+    <meta name="color-scheme" content="dark" />
     <meta
       name="description"
-      content="Portofolio Constantine Rainer Simanjuntak, frontend developer dan siswa PPLG SMK Telkom Purwokerto. Jelajahi Arsip Enam Sisi: School Tour, HyTrack, SAGARA, dan arsip karya."
+      content="Galeri Spasial Rainer — portofolio Constantine Rainer Simanjuntak, frontend developer dan siswa PPLG SMK Telkom Purwokerto. Jelajahi School Tour, HyTrack, SAGARA, dan arsip karya."
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap"
     />
     <link rel="canonical" href="https://rainer-portofolio.vercel.app/" />
     <meta property="og:type" content="website" />
@@ -39,6 +40,8 @@
     <meta name="twitter:image" content="https://rainer-portofolio.vercel.app/works/smk-school-tour.webp" />
     <title>Constantine Rainer Simanjuntak | Frontend Developer &amp; Portofolio</title>
     <style>
+      /* Latar gelap sejak awal agar tidak muncul kilatan putih saat halaman dimuat. */
+      html, body { background: #0f1115; color: #e6e9ef; }
       /* HTML awal hanya terlihat bila skrip lambat atau gagal, agar tidak berkedip saat dimuat normal. */
       .prerender { max-width: 44rem; margin: 0 auto; padding: 24px 16px; animation: prerender 0s 2s backwards; }
       @keyframes prerender { from { visibility: hidden; } }
