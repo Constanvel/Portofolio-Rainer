@@ -133,8 +133,11 @@ void main() {
   vec3 photo = vec3(texture(uPhoto, puv + split * 1.4).r, texture(uPhoto, puv).g, texture(uPhoto, puv - split * 1.4).b);
 
   vec4 col = vec4(photo, 1.0) * inside + text * (1.0 - inside);
-  // The far sides of the swell fall a little into shade.
-  col.rgb *= 1.0 - vBack * 0.3;
+  // Crisp 1px #E2E8F0 hairline border around each screenshot frame for light backgrounds.
+  float edgeBand = (1.0 - smoothstep(-0.75, 0.75, d - 1.15)) * (1.0 - inside);
+  col = mix(col, vec4(0.886, 0.910, 0.941, 1.0), edgeBand * 0.9);
+  // Subtle depth shading on the far sides during fast scroll motion.
+  col.rgb *= 1.0 - vBack * 0.12;
   o = col * shown;
 }`;
 
@@ -152,8 +155,8 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
     split = 1,
     parallax = 1,
     ratio = 1.48,
-    accent = "#9db4ff",
-    ink = "rgba(255,255,255,0.7)",
+    accent = "#101828",
+    ink = "#526174",
     titleWeight = 500,
     captionWeight = 400,
     wheelMode = "all",

@@ -596,9 +596,9 @@ export default function App() {
             count={`Frontend Developer · ${ALL_WORKS.length} Karya`}
             bio="Siswa PPLG & Frontend Developer — membangun School Tour SMK Telkom Purwokerto, HyTrack, dan SAGARA."
             scrollHint="Gulir untuk lihat karya ↓"
-            background="#101114"
-            foreground="#f2f3f5"
-            heroForeground="#0b101b"
+            background="#ffffff"
+            foreground="#101828"
+            heroForeground="#101828"
             backdrop={<GradientWave isPlaying={!reduced} className="scale-[1.16]" />}
             bottomFade
             fontHref={null}
@@ -622,16 +622,16 @@ export default function App() {
                 parallax={1}
                 ratio={1.48}
                 wheelMode="horizontal"
-                accent="#f2f3f5"
-                ink="rgba(174, 180, 192, 0.88)"
+                accent="#101828"
+                ink="#526174"
                 titleWeight={600}
                 captionWeight={400}
                 stageClassName="h-[min(86svh,760px)] min-h-[540px]"
                 cursor={
                   <LiquidGlass
                     variant="frosted"
-                    tint="oklch(0.14 0.008 260 / 88%)"
-                    className="flex h-16 w-16 items-center justify-center rounded-full text-[12px] font-semibold text-(--glass-foreground)"
+                    tint="var(--glass-elevated)"
+                    className="flex h-16 w-16 items-center justify-center rounded-full text-[12px] font-semibold text-(--text)"
                   >
                     Buka
                   </LiquidGlass>
