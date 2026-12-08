@@ -14,8 +14,8 @@
   --surface-hover: #21242c;
   --text: #f2f3f5;
   --muted: #aeb4c0;
-  --accent: #8aa4ff;
-  --accent-soft: rgba(138, 164, 255, 0.12);
+  --accent: #f2f3f5;
+  --accent-soft: rgba(242, 243, 245, 0.06);
   --line: rgba(242, 243, 245, 0.1);
   --line-strong: rgba(242, 243, 245, 0.18);
   --header-h: 24px;
@@ -26,20 +26,24 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --glass-tint: oklch(1 0 0 / 14%);
   --glass-tint-frosted: oklch(1 0 0 / 42%);
+  --glass-modal: oklch(0.14 0.008 260 / 92%);
   --glass-rim: inset 1px 1px 0 -0.5px oklch(1 0 0 / 85%), inset -1px -1px 0 -0.5px oklch(1 0 0 / 55%), inset 0 0 0 0.5px oklch(1 0 0 / 40%), inset 0 0 12px -4px oklch(1 0 0 / 60%);
   --glass-shadow: 0 1px 2px oklch(0 0 0 / 6%), 0 10px 32px -8px oklch(0 0 0 / 22%);
   --glass-foreground: oklch(0.18 0.004 286);
   --glass-highlight: oklch(1 0 0 / 62%);
+  --glass-ring: rgba(242, 243, 245, 0.42);
   color-scheme: dark;
 }
 
 .dark {
   --glass-tint: oklch(0.16 0.008 260 / 38%);
   --glass-tint-frosted: oklch(0.14 0.008 260 / 70%);
+  --glass-modal: oklch(0.14 0.008 260 / 92%);
   --glass-rim: inset 1px 1px 0 -0.5px oklch(1 0 0 / 45%), inset -1px -1px 0 -0.5px oklch(1 0 0 / 22%), inset 0 0 0 0.5px oklch(1 0 0 / 16%), inset 0 0 12px -4px oklch(1 0 0 / 22%);
   --glass-shadow: 0 1px 2px oklch(0 0 0 / 24%), 0 12px 36px -8px oklch(0 0 0 / 55%);
   --glass-foreground: oklch(0.98 0 0);
   --glass-highlight: oklch(1 0 0 / 18%);
+  --glass-ring: rgba(242, 243, 245, 0.42);
 }
 
 @layer base {
@@ -103,12 +107,12 @@
 }
 
 ::selection {
-  background: var(--accent);
+  background: rgba(242, 243, 245, 0.88);
   color: var(--bg);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--glass-ring);
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -137,7 +141,7 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: rgba(242, 243, 245, 0.56);
 }
 
 .skip {
@@ -147,7 +151,7 @@
   z-index: 100;
   padding: 10px 16px;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--text);
   color: var(--bg);
   font-weight: 600;
   text-decoration: none;
@@ -329,36 +333,38 @@
   transform: translateY(2px);
 }
 
-/* Tombol utama: kontras solid tinggi */
+/* Tombol utama: kontras solid tinggi dengan shadow halus yang selaras */
 .btn--primary {
-  border: 1px solid transparent;
+  border: 0;
   background: var(--text);
   color: var(--bg);
+  box-shadow: var(--glass-shadow);
 }
 
 .btn--primary:hover {
   background: #ffffff;
 }
 
-/* Tombol sekunder: efek kaca halus dengan fallback warna solid */
+/* Tombol sekunder: memakai material glass yang sama dengan sidebar & tooltip */
 .btn--glass {
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
-  color: var(--text);
+  border: 0;
+  background-color: var(--glass-tint);
+  box-shadow: var(--glass-rim), 0 1px 2px oklch(0 0 0 / 20%);
+  color: var(--glass-foreground);
+  opacity: 0.9;
 }
 
-@supports (backdrop-filter: blur(10px)) {
+@supports (backdrop-filter: blur(12px)) {
   .btn--glass {
-    background: rgba(25, 27, 32, 0.68);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(18px) saturate(155%);
+    backdrop-filter: blur(18px) saturate(155%);
   }
 }
 
 .btn--glass:hover {
-  background: rgba(34, 38, 47, 0.88);
-  border-color: rgba(138, 164, 255, 0.5);
+  background-color: var(--glass-highlight);
   color: #ffffff;
+  opacity: 1;
 }
 
 .btn--glass:hover .ext-icon {
@@ -789,11 +795,21 @@
   margin-top: 4px;
   font-size: 0.88rem;
   font-weight: 550;
-  color: var(--accent);
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: rgba(242, 243, 245, 0.3);
   text-underline-offset: 4px;
+  transition:
+    color 160ms var(--ease-out),
+    text-decoration-color 160ms var(--ease-out);
 }
 
-/* ───────── Kontak & Footer ───────── */
+.trail__cert:hover {
+  color: #ffffff;
+  text-decoration-color: rgba(242, 243, 245, 0.85);
+}
+
+/* ───────── Kontak & Footer (Material Glass Konsisten dengan Sidebar) ───────── */
 .contact__title {
   font-size: clamp(2rem, 4vw, 3rem);
 }
@@ -808,28 +824,48 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin: 24px 0 32px;
+  margin: 24px 0 28px;
+}
+
+.contact__tray {
+  max-width: 36rem;
+  border-radius: 22px;
+  padding: 8px;
 }
 
 .contact__list {
   display: grid;
-  max-width: 38rem;
-  border-top: 1px solid var(--line-strong);
+  gap: 2px;
 }
 
-.contact__list li {
+.contact__row {
   display: grid;
-  grid-template-columns: 8.5rem minmax(0, 1fr);
-  gap: 4px 20px;
+  grid-template-columns: 8.5rem minmax(0, 1fr) auto;
+  gap: 6px 16px;
   align-items: center;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  text-decoration: none;
+  color: var(--glass-foreground);
+  opacity: 0.82;
+  transition:
+    background-color 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+
+.contact__row:hover,
+.contact__row:focus-visible {
+  background-color: var(--glass-highlight);
+  box-shadow: var(--glass-rim);
+  opacity: 1;
 }
 
 .contact__label {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   color: var(--muted);
 }
 
@@ -840,14 +876,29 @@
 }
 
 .contact__value {
-  color: var(--accent);
+  color: var(--text);
+  font-size: 0.94rem;
+  font-weight: 500;
   overflow-wrap: anywhere;
-  text-underline-offset: 4px;
+}
+
+.contact__arrow {
+  font-size: 0.88rem;
+  color: var(--muted);
+  transition:
+    transform 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+
+.contact__row:hover .contact__arrow {
+  color: #ffffff;
+  transform: translateX(2px);
 }
 
 .site-footer {
   border-top: 1px solid var(--line);
-  padding: 24px 0 32px;
+  padding-top: 24px;
+  padding-bottom: 32px;
 }
 
 .site-footer__inner {
@@ -859,13 +910,13 @@
   color: var(--muted);
 }
 
-/* ───────── Dialog Studi Kasus (Area Baca Solid & Stabil) ───────── */
+/* ───────── Dialog Studi Kasus (Material Frosted Glass Konsisten) ───────── */
 .detail {
   width: min(1020px, calc(100vw - 24px));
   max-height: calc(100svh - 28px);
   padding: 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: 24px;
   background: transparent;
   color: var(--text);
   overflow: auto;
@@ -873,7 +924,9 @@
 }
 
 .detail::backdrop {
-  background: rgba(8, 9, 12, 0.8);
+  background: rgba(8, 9, 12, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   transition: opacity 200ms var(--ease-out);
 }
 
@@ -889,16 +942,24 @@
   z-index: 5;
   transform-origin: top left;
   will-change: transform;
-  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--glass-shadow);
 }
 
 .detail__inner {
   display: grid;
   gap: 22px;
   padding: clamp(20px, 3.6vw, 40px);
-  border: 1px solid var(--line-strong);
-  border-radius: 16px;
-  background: var(--surface);
+  border: 0;
+  border-radius: 24px;
+  background-color: var(--glass-modal);
+  box-shadow: var(--glass-rim), var(--glass-shadow);
+}
+
+@supports (backdrop-filter: blur(20px)) {
+  .detail__inner {
+    -webkit-backdrop-filter: blur(28px) saturate(165%);
+    backdrop-filter: blur(28px) saturate(165%);
+  }
 }
 
 .detail__inner > p {
@@ -912,30 +973,32 @@
   gap: 8px;
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid var(--line-strong);
+  border: 0;
   border-radius: 999px;
-  background: var(--surface-deep);
-  color: var(--text);
+  background-color: var(--glass-tint);
+  box-shadow: var(--glass-rim), 0 1px 2px oklch(0 0 0 / 20%);
+  color: var(--glass-foreground);
   font-size: 0.88rem;
   font-weight: 500;
   cursor: pointer;
+  opacity: 0.9;
   transition:
-    border-color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out),
     color 160ms var(--ease-out),
-    background-color 160ms var(--ease-out);
+    opacity 160ms var(--ease-out);
 }
 
 @supports (backdrop-filter: blur(10px)) {
   .detail__close {
-    background: rgba(20, 22, 27, 0.72);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(18px) saturate(155%);
+    backdrop-filter: blur(18px) saturate(155%);
   }
 }
 
 .detail__close:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  background-color: var(--glass-highlight);
+  color: #ffffff;
+  opacity: 1;
 }
 
 .detail__head {
@@ -948,7 +1011,7 @@
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: rgba(242, 243, 245, 0.56);
 }
 
 .detail__title {
@@ -1002,7 +1065,7 @@
 
 .detail__points li::before {
   content: '• ';
-  color: var(--accent);
+  color: rgba(242, 243, 245, 0.56);
 }
 
 .detail__extra figcaption {
@@ -1022,14 +1085,18 @@
   align-items: center;
   gap: 8px;
   padding: 8px 0;
-  border-bottom: 1px solid rgba(138, 164, 255, 0.42);
-  color: var(--accent);
+  border-bottom: 1px solid rgba(242, 243, 245, 0.28);
+  color: var(--text);
   font-weight: 500;
   text-decoration: none;
+  transition:
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
 }
 
 .links a:hover {
-  border-color: var(--accent);
+  color: #ffffff;
+  border-color: rgba(242, 243, 245, 0.85);
 }
 
 .case {
@@ -1044,9 +1111,10 @@
 
 .case__highlight {
   padding: 18px 20px;
-  border: 1px solid rgba(138, 164, 255, 0.25);
-  border-radius: 12px;
-  background: var(--accent-soft);
+  border: 0;
+  border-radius: 16px;
+  background-color: var(--glass-tint);
+  box-shadow: var(--glass-rim);
 }
 
 .case__highlight .label {
@@ -1094,7 +1162,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--text);
   color: var(--bg);
   font-size: 0.78rem;
   font-weight: 700;
@@ -1103,7 +1171,7 @@
 .case__marker {
   position: absolute;
   transform: translate(-50%, -50%);
-  box-shadow: 0 0 0 4px rgba(138, 164, 255, 0.28), 0 6px 14px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 3px rgba(242, 243, 245, 0.22), 0 6px 14px rgba(0, 0, 0, 0.45);
 }
 
 .case__markers {
@@ -1135,7 +1203,7 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: rgba(242, 243, 245, 0.56);
 }
 
 .case__facts dd {
@@ -1156,7 +1224,15 @@
 }
 
 .case__source a {
-  color: var(--accent);
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: rgba(242, 243, 245, 0.3);
+  text-underline-offset: 4px;
+}
+
+.case__source a:hover {
+  color: #ffffff;
+  text-decoration-color: rgba(242, 243, 245, 0.85);
 }
 
 .decision-block__list {
@@ -1192,9 +1268,17 @@
 
 .cert-preview {
   padding: clamp(20px, 3vw, 34px);
-  border-radius: 16px;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  border-radius: 24px;
+  background-color: var(--glass-modal);
+  box-shadow: var(--glass-rim), var(--glass-shadow);
+  border: 0;
+}
+
+@supports (backdrop-filter: blur(20px)) {
+  .cert-preview {
+    -webkit-backdrop-filter: blur(24px) saturate(165%);
+    backdrop-filter: blur(24px) saturate(165%);
+  }
 }
 
 .cert-preview__top {
@@ -1279,24 +1363,34 @@
   gap: 8px;
   min-height: 40px;
   padding: 0 18px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 999px;
   background: var(--text);
   color: var(--bg);
+  box-shadow: var(--glass-shadow);
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
+  transition:
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+
+.cta:hover {
+  background: #ffffff;
 }
 
 .cta--ghost {
-  background: var(--surface-deep);
-  border-color: var(--line-strong);
-  color: var(--text);
+  background-color: var(--glass-tint);
+  box-shadow: var(--glass-rim), 0 1px 2px oklch(0 0 0 / 20%);
+  color: var(--glass-foreground);
+  opacity: 0.9;
 }
 
 .cta--ghost:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  background-color: var(--glass-highlight);
+  color: #ffffff;
+  opacity: 1;
 }
 
 /* ───────── Tablet & Ponsel (768px & 360px) ───────── */
@@ -1327,8 +1421,12 @@
   .case__shots,
   .case__facts,
   .detail__shots,
-  .contact__list li {
+  .contact__row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .contact__arrow {
+    display: none;
   }
 
   .case__mobile,
