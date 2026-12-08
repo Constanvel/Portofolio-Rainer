@@ -736,70 +736,8 @@
 
 .skills {
   margin-top: 36px;
-}
-
-.skills__list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 36px;
-  margin: 14px 0 0;
-}
-
-.skills__list > div {
-  padding: 16px 0;
   border-top: 1px solid var(--line);
-}
-
-.skills__list dt {
-  font-weight: 600;
-  color: var(--text);
-}
-
-.skills__list dd {
-  margin: 4px 0 0;
-  font-size: 0.92rem;
-}
-
-.skills__items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  margin-top: 6px;
-}
-
-.skills__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  white-space: nowrap;
-}
-
-.skills__icon {
-  width: 16px;
-  height: 16px;
-  opacity: 0.85;
-}
-
-.skills__desc,
-.skills__example,
-.skills__work-note {
-  color: var(--muted);
-}
-
-.skills__example {
-  font-size: 0.86rem;
-}
-
-.skills__work-link {
-  color: var(--accent);
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-color: rgba(138, 164, 255, 0.4);
-  text-underline-offset: 4px;
-}
-
-.skills__work-link:hover {
-  text-decoration-color: var(--accent);
+  border-bottom: 1px solid var(--line);
 }
 
 .about__trails {

@@ -11,11 +11,12 @@ import {
 import CertificatePreview from './components/CertificatePreview';
 import ContactIcon from './components/ContactIcon';
 import ExternalIcon from './components/ExternalIcon';
-import TechIcon from './components/TechIcon';
+import TechIcon, { type TechIconId } from './components/TechIcon';
 import Trail from './components/Trail';
 import HelixRibbonHero, { type HelixProject } from '@/components/ui/helix-ribbon-hero';
 import { GradientWave } from '@/components/ui/gradient-wave';
 import { ArcGallery, type ArcGalleryHandle, type ArcItem } from '@/components/ui/arc-gallery';
+import { StackScrollShowcase, type StackItem } from '@/components/ui/text-scroll-animation';
 import {
   GlassSidebar,
   GlassSidebarFooter,
@@ -72,6 +73,120 @@ const HELIX_PROJECTS: HelixProject[] = [
   { src: '/works/smk-school-tour.webp', title: 'School Tour', slug: 'smk-telkom-purwokerto' },
   { src: '/works/hytrack-antrean.webp', title: 'HyTrack Tiket', slug: 'hytrack' },
 ];
+
+const STACK_DETAILS: Record<
+  TechIconId,
+  { description: string; works?: { label: string; slug: string }[] }
+> = {
+  react: {
+    description:
+      'Membangun antarmuka interaktif, peta kampus School Tour, dan layar tiket pasien rawat jalan.',
+    works: [
+      { label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' },
+      { label: 'HyTrack', slug: 'hytrack' },
+    ],
+  },
+  nextjs: {
+    description:
+      'Routing halaman, katalog layanan, dan aplikasi web penuh dari desain Figma ke produksi.',
+    works: [
+      { label: 'SAGARA', slug: 'sagara' },
+      { label: 'Lensa', slug: 'lensa' },
+    ],
+  },
+  vite: {
+    description:
+      'Build cepat dan prerender statis untuk situs SMK Telkom Purwokerto serta portofolio ini.',
+    works: [{ label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' }],
+  },
+  tailwind: {
+    description:
+      'Styling responsif berbasis utilitas untuk tata letak lintas desktop dan ponsel.',
+    works: [
+      { label: 'SAGARA', slug: 'sagara' },
+      { label: 'Lensa', slug: 'lensa' },
+    ],
+  },
+  typescript: {
+    description:
+      'Pengetikan statis untuk alur pasien Laravel + Inertia, katalog layanan, dan state UI.',
+    works: [
+      { label: 'HyTrack', slug: 'hytrack' },
+      { label: 'SAGARA', slug: 'sagara' },
+      { label: 'Lensa', slug: 'lensa' },
+    ],
+  },
+  javascript: {
+    description:
+      'Interaksi Pointer Events untuk panning peta, navigasi keyboard, dan skrip pengujian browser.',
+    works: [{ label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' }],
+  },
+  supabase: {
+    description:
+      'Autentikasi akun, skema data, dan penyimpanan backend untuk proyek web dan CMS.',
+    works: [
+      { label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' },
+      { label: 'Lensa', slug: 'lensa' },
+    ],
+  },
+  postgresql: {
+    description:
+      'Basis data relasional di belakang Supabase untuk data konten, akun, dan entitas karya.',
+    works: [
+      { label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' },
+      { label: 'Lensa', slug: 'lensa' },
+    ],
+  },
+  'llm-apis': {
+    description:
+      'Asisten tanya jawab (STELA), pemilih jurusan (NextTel), cadangan penyedia, pembatas biaya, dan Groq API.',
+    works: [
+      { label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' },
+      { label: 'AI Text Summarizer', slug: 'ai-text-summarizer' },
+    ],
+  },
+  figma: {
+    description:
+      'Translasi desain peta, pin, komponen UI, dan tipografi dari Figma tim Flexbox ke kode.',
+    works: [
+      { label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' },
+      { label: 'SAGARA', slug: 'sagara' },
+    ],
+  },
+  git: {
+    description:
+      'Kolaborasi repo tim Flexbox (820/1.043 commit di SMK Telkom, 117/138 di HyTrack, 67/69 di SAGARA).',
+    works: [
+      { label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' },
+      { label: 'HyTrack', slug: 'hytrack' },
+      { label: 'SAGARA', slug: 'sagara' },
+    ],
+  },
+  nodejs: {
+    description:
+      'Tooling build, skrip uji browser lintas viewport (320–1920 px), dan QA Playwright.',
+    works: [
+      { label: 'SMK Telkom', slug: 'smk-telkom-purwokerto' },
+      { label: 'SAGARA', slug: 'sagara' },
+    ],
+  },
+  'react-router': { description: 'Routing aplikasi web berbasis React.' },
+  html: { description: 'Struktur dokumen semantik dan aksesibilitas web.' },
+  css: { description: 'Tata letak responsif dan animasi antarmuka.' },
+  sql: { description: 'Kueri dan perancangan skema data relasional.' },
+  eslint: { description: 'Pemeriksaan konsistensi dan kualitas kode.' },
+};
+
+const STACK_ITEMS: StackItem[] = skills.flatMap(group =>
+  group.items.map(item => ({
+    id: item.id,
+    label: item.label,
+    category: group.area,
+    description: STACK_DETAILS[item.id]?.description || group.tools || group.area,
+    icon: <TechIcon id={item.id} />,
+    works: STACK_DETAILS[item.id]?.works ?? group.works.map(w => ({ label: w.label, slug: w.slug })),
+  }))
+);
 
 const ARC_ITEMS: ArcItem[] = [
   {
@@ -571,47 +686,12 @@ export default function App() {
               </div>
 
               <div className="skills">
-                <h3 className="eyebrow">Teknologi &amp; penerapan</h3>
-                <dl className="skills__list">
-                  {skills.map(k => (
-                    <div key={k.area}>
-                      <dt>{k.area}</dt>
-                      <dd>
-                        <ul className="skills__items">
-                          {k.items.map(item => (
-                            <li key={`${k.area}-${item.id}`} className="skills__item">
-                              <TechIcon id={item.id} />
-                              <span>{item.label}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </dd>
-                      {k.tools && <dd className="skills__desc">{k.tools}</dd>}
-                      {k.works.length > 0 && (
-                        <dd className="skills__example">
-                          <span>Dipakai di:</span>{' '}
-                          {k.works.map((w, i) => (
-                            <span key={`${k.area}-${w.slug}`}>
-                              {i > 0 && ', '}
-                              <a
-                                className="skills__work-link"
-                                href={projectPath(w.slug)}
-                                onClick={e => {
-                                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                                  e.preventDefault();
-                                  openDetailBySlug(w.slug, e.currentTarget);
-                                }}
-                              >
-                                {w.label}
-                              </a>
-                              {w.note && <span className="skills__work-note"> ({w.note})</span>}
-                            </span>
-                          ))}
-                        </dd>
-                      )}
-                    </div>
-                  ))}
-                </dl>
+                <StackScrollShowcase
+                  heading="Teknologi & Penerapan"
+                  hint="Arahkan kursor ke ikon untuk melihat penjelasan & karya terkait."
+                  items={STACK_ITEMS}
+                  onSelectWork={(workSlug, trigger) => openDetailBySlug(workSlug, trigger)}
+                />
               </div>
 
               <div className="about__trails">
