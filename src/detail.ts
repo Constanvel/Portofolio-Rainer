@@ -6,9 +6,7 @@ const PATH_PREFIX = '/karya/';
 const HASH_PREFIX = '#karya/';
 const CERT_PREFIX = '/sertifikat/';
 const ALL_WORKS = [...projects, ...archive];
-const ALL_CERTS = [...learning, ...achievements].filter(
-  (item): item is Learning & { cert: NonNullable<Learning['cert']> } => Boolean(item.cert)
-);
+const ALL_CERTS = [...learning, ...achievements].filter((item): item is Learning & { cert: NonNullable<Learning['cert']> } => Boolean(item.cert));
 
 const findBySlug = (id: string): Project | null => ALL_WORKS.find(p => slug(p) === id) ?? null;
 
@@ -39,22 +37,16 @@ const certFromUrl = (): CertRouteState => {
   return { active: true, slug: id || null, item };
 };
 
-export type ReturnSection = 'hero' | 'karya' | 'tentang';
-
-const readSection = (): ReturnSection | null => {
-  const value = history.state?.fromSection;
-  return value === 'hero' || value === 'karya' || value === 'tentang' ? value : null;
-};
-
 /** Studi kasus yang terbuka = URL (/karya/<slug>), jadi tombol Back browser menutupnya dan tautan langsung bekerja. */
 export function useDetailRoute() {
   const [detail, setDetail] = useState(fromUrl);
-  const [fromSection, setFromSection] = useState<ReturnSection | null>(readSection);
-
+  const [fromTab, setFromTab] = useState<number | null>(() =>
+    typeof history.state?.fromTab === 'number' ? history.state.fromTab : null
+  );
   useEffect(() => {
     const sync = () => {
       setDetail(fromUrl());
-      setFromSection(readSection());
+      setFromTab(typeof history.state?.fromTab === 'number' ? history.state.fromTab : null);
     };
     window.addEventListener('popstate', sync);
     window.addEventListener('hashchange', sync);
@@ -63,30 +55,29 @@ export function useDetailRoute() {
       window.removeEventListener('hashchange', sync);
     };
   }, []);
-
   return {
     detail,
-    fromSection,
-    open(id: string, section: ReturnSection = 'karya') {
+    fromTab,
+    open(id: string, originTab?: number) {
       const target = projectPath(id);
       if (location.pathname !== target) {
-        history.pushState({ detail: true, fromSection: section }, '', target);
+        history.pushState({ detail: true, fromTab: originTab }, '', target);
       }
-      setFromSection(section);
+      setFromTab(typeof originTab === 'number' ? originTab : null);
       setDetail(findBySlug(id));
     },
     close() {
       if (history.state?.detail) history.back();
       else {
         history.replaceState(null, '', '/');
-        setFromSection(null);
+        setFromTab(null);
         setDetail(null);
       }
     },
   };
 }
 
-/** Rute preview sertifikat (/sertifikat/<slug>) dengan dukungan kembali ke posisi scroll dan fokus Tentang. */
+/** Rute preview sertifikat (/sertifikat/<slug>) dengan dukungan kembali ke tab Tentang, posisi scroll, dan fokus. */
 export function useCertRoute() {
   const [cert, setCert] = useState<CertRouteState>(certFromUrl);
   useEffect(() => {

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
+
+export let lenis: Lenis | null = null;
 
 export function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia(query).matches : false
-  );
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
     const mq = window.matchMedia(query);
     const update = () => setMatches(mq.matches);
@@ -16,89 +18,41 @@ export function useMediaQuery(query: string) {
 
 export const useReducedMotion = () => useMediaQuery('(prefers-reduced-motion: reduce)');
 
-export const clamp01 = (v: number) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
-
-export function smoothstep(edge0: number, edge1: number, x: number) {
-  if (edge1 <= edge0) return x >= edge1 ? 1 : 0;
-  const t = clamp01((x - edge0) / (edge1 - edge0));
-  return t * t * (3 - 2 * t);
+/**
+ * Lenis hanya untuk desktop (pointer halus) tanpa reduced motion.
+ * autoRaf = satu-satunya loop requestAnimationFrame untuk scroll.
+ * Sentuh tetap native (syncTouch default false).
+ */
+export function useSmoothScroll(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    const instance = new Lenis({ autoRaf: true, lerp: 0.14, wheelMultiplier: 1 });
+    lenis = instance;
+    return () => {
+      instance.destroy();
+      lenis = null;
+    };
+  }, [enabled]);
 }
 
-/**
- * Tautan #anchor dengan native vertical scroll (tanpa scroll hijacking).
- * Menghormati scroll-margin-top, prefers-reduced-motion, dan memindahkan fokus ke tujuan.
- */
+/** Tautan #anchor: gulir ke judul section (scroll-margin-top dihormati Lenis & native), lalu pindahkan fokus. */
 export function useAnchorLinks(reduced: boolean) {
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-        return;
-      }
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
       const link = (event.target as HTMLElement).closest?.('a[href^="#"]');
       if (!link) return;
-      const href = link.getAttribute('href') || '';
-      if (href.startsWith('#karya/')) return;
-      const id = href.slice(1);
-      if (!id || id === 'top') {
-        event.preventDefault();
-        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-        const main = document.getElementById('panel');
-        main?.focus({ preventScroll: true });
-        history.replaceState(null, '', location.pathname);
-        return;
-      }
-      const target = document.getElementById(id);
+      const id = link.getAttribute('href')!.slice(1);
+      const target = id ? document.getElementById(id) : document.body;
       if (!target) return;
       event.preventDefault();
-      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-      target.focus({ preventScroll: true });
-      history.replaceState(null, '', `#${id}`);
+      if (lenis) lenis.scrollTo(id ? target : 0);
+      else if (id) target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      else window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+      if (id) target.focus({ preventScroll: true });
+      history.replaceState(null, '', id ? `#${id}` : location.pathname);
     };
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);
   }, [reduced]);
-}
-
-/** Melacak section aktif untuk indikator navigasi atas tanpa mengganggu native scroll. */
-export function useActiveSection(ids: readonly string[]) {
-  const [activeId, setActiveId] = useState<string>('');
-
-  useEffect(() => {
-    let raf = 0;
-
-    const update = () => {
-      raf = 0;
-      const scrollY = window.scrollY;
-      const threshold = scrollY + window.innerHeight * 0.34;
-      let current = '';
-
-      for (const id of ids) {
-        const el = document.getElementById(id);
-        if (!el) continue;
-        const top = el.getBoundingClientRect().top + scrollY;
-        if (top <= threshold) current = id;
-      }
-
-      if (window.innerHeight + scrollY >= document.documentElement.scrollHeight - 24) {
-        current = ids[ids.length - 1] ?? current;
-      }
-
-      setActiveId(prev => (prev === current ? prev : current));
-    };
-
-    const schedule = () => {
-      if (!raf) raf = window.requestAnimationFrame(update);
-    };
-
-    update();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      if (raf) window.cancelAnimationFrame(raf);
-    };
-  }, [ids]);
-
-  return activeId;
 }
