@@ -21,6 +21,7 @@ import TumbleDeckShowcase, {
   type TumbleCard,
   type TumbleDeckShowcaseHandle,
 } from '@/components/ui/tumble-deck-showcase';
+import DitheredGraphic from '@/components/ui/dithered-graphic';
 import {
   GlassSidebar,
   GlassSidebarFooter,
@@ -703,8 +704,25 @@ export default function App() {
             background="#ffffff"
             foreground="#101828"
             heroForeground="#101828"
-            backdrop={<GradientWave isPlaying={!reduced} className="scale-[1.16]" />}
-            bottomFade
+            backdrop={
+              <>
+                <GradientWave isPlaying={!reduced} className="scale-[1.16]" />
+                <div className="hero-dither-mask" aria-hidden="true">
+                  <DitheredGraphic
+                    variant="band"
+                    fadeDirection="top"
+                    patternType="bayer8"
+                    pixelSize={3}
+                    density={1.18}
+                    intensity={1}
+                    color={['#ffffff']}
+                    opacity={1}
+                    className="hero-dither-mask__canvas"
+                  />
+                </div>
+              </>
+            }
+            bottomFade={false}
             fontHref={null}
           />
         )}
@@ -779,18 +797,37 @@ export default function App() {
             <div className="container">
             {/* Tentang singkat dengan data pengalaman, keahlian, dan sertifikat terverifikasi */}
             <section id="tentang" tabIndex={-1} className="section about" aria-labelledby="tentang-title">
-              <header className="section__head">
-                <p className="eyebrow">Tentang</p>
-                <h2 id="tentang-title" className="section__title">
-                  “{identity.quote}”
-                </h2>
-              </header>
+              <div className="about__intro">
+                <div className="about__intro-copy">
+                  <header className="section__head">
+                    <p className="eyebrow">Tentang</p>
+                    <h2 id="tentang-title" className="section__title">
+                      “{identity.quote}”
+                    </h2>
+                  </header>
 
-              <div className="about__lead">
-                <p className="about__role">
-                  {identity.fullName} · {identity.role}
-                </p>
-                <p className="about__text">{identity.about}</p>
+                  <div className="about__lead">
+                    <p className="about__role">
+                      {identity.fullName} · {identity.role}
+                    </p>
+                    <p className="about__text">{identity.about}</p>
+                  </div>
+                </div>
+
+                <div className="about__editorial-art" aria-hidden="true">
+                  <DitheredGraphic
+                    variant="sphere"
+                    patternType="bayer8"
+                    pixelSize={3}
+                    density={0.96}
+                    intensity={1.08}
+                    color={['#bae6fd', '#7dd3fc', '#38bdf8', '#0284c7']}
+                    animationSpeed={0.14}
+                    interactive={!isMobile}
+                    opacity={0.9}
+                    className="about__editorial-canvas"
+                  />
+                </div>
               </div>
 
               <div className="skills">
@@ -883,6 +920,21 @@ export default function App() {
               </section>
             </section>
 
+            {/* Aksen divider micro Bayer dither antara Tentang dan Kontak */}
+            <div className="section-dither-divider" aria-hidden="true">
+              <DitheredGraphic
+                variant="divider"
+                fadeDirection="top"
+                patternType="bayer8"
+                pixelSize={2}
+                density={0.86}
+                intensity={1}
+                color={['#cbd5e1', '#bae6fd', '#7dd3fc']}
+                opacity={0.9}
+                className="section-dither-divider__canvas"
+              />
+            </div>
+
             {/* Kontak dengan tautan publik terverifikasi */}
             <section id="kontak" tabIndex={-1} className="section contact" aria-labelledby="kontak-title">
               <header className="section__head">
@@ -941,12 +993,83 @@ export default function App() {
         )}
       </main>
 
-        <footer className="site-footer app-shell__body">
-        <div className="container site-footer__inner">
-          <span>{identity.fullName}</span>
-          <span>Purwokerto · 2026</span>
-        </div>
-      </footer>
+        <footer className="site-footer app-shell__body" aria-label="Footer portofolio">
+          <div className="container site-footer__bar">
+            <div className="site-footer__identity">
+              <span className="site-footer__name">{identity.fullName}</span>
+              <span className="site-footer__meta">Frontend Developer · Purwokerto · 2026</span>
+            </div>
+
+            <nav className="site-footer__nav" aria-label="Navigasi footer">
+              <a
+                href="#beranda"
+                onClick={e => {
+                  e.preventDefault();
+                  navigateToSection('beranda');
+                }}
+              >
+                Beranda
+              </a>
+              <a
+                href="#karya"
+                onClick={e => {
+                  e.preventDefault();
+                  navigateToSection('karya');
+                }}
+              >
+                Karya
+              </a>
+              <a
+                href="#tentang"
+                onClick={e => {
+                  e.preventDefault();
+                  navigateToSection('tentang');
+                }}
+              >
+                Tentang
+              </a>
+              <a
+                href="#kontak"
+                onClick={e => {
+                  e.preventDefault();
+                  navigateToSection('kontak');
+                }}
+              >
+                Kontak
+              </a>
+            </nav>
+
+            {verifiedLinks.length > 0 && (
+              <div className="site-footer__socials">
+                {verifiedLinks.map(c => (
+                  <a key={c.label} href={c.href} {...external(c.href)}>
+                    <span>{c.label}</span>
+                    {c.href.startsWith('http') && <span className="sr-only"> (tab baru)</span>}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="site-footer__artwork">
+            <div className="container site-footer__artwork-inner">
+              <DitheredGraphic
+                variant="wordmark"
+                text="RAINER"
+                maskMode="horizon-invert"
+                patternType="bayer8"
+                pixelSize={isMobile ? 2 : 3}
+                density={1.1}
+                intensity={1.08}
+                color={['#bae6fd', '#7dd3fc', '#38bdf8', '#0ea5e9', '#0284c7']}
+                animationSpeed={0.14}
+                interactive={!isMobile}
+                className="site-footer__dither"
+                ariaLabel="Wordmark RAINER dengan pola ordered dithering biru Arctic"
+              />
+            </div>
+          </div>
+        </footer>
       </div>
 
       {!certRoute.active && (

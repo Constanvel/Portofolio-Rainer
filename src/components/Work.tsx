@@ -3,6 +3,7 @@ import Archive from './Archive';
 import ExternalIcon from './ExternalIcon';
 import SpotlightCard from './SpotlightCard/SpotlightCard';
 import FadeContent from './FadeContent/FadeContent';
+import DitheredReveal from '@/components/ui/dithered-reveal';
 import { isValidLink, projects, slug, type CaseStudy, type DesignDecision, type Project } from '../content';
 import { lenis } from '../motion';
 import { projectPath } from '../seo';
@@ -77,18 +78,20 @@ function CaseTop({ project, study }: { project: Project; study: CaseStudy }) {
     <div className="case case--top">
       <div className="case__shots">
         <figure className="case__desktop">
-          <div className="case__frame">
+          <DitheredReveal revealKey={`${slug(project)}-desktop`} duration={380} pixelSize={5} className="case__frame">
             <img src={study.desktop.src} alt={study.desktop.alt} />
             {study.markers.map((m, i) => (
               <span key={i} className="case__marker" style={{ left: `${m.x}%`, top: `${m.y}%` }} aria-hidden="true">
                 {i + 1}
               </span>
             ))}
-          </div>
+          </DitheredReveal>
           <figcaption>Desktop · {study.heading}</figcaption>
         </figure>
         <figure className="case__mobile">
-          <img src={study.mobile.src} alt={study.mobile.alt} />
+          <DitheredReveal revealKey={`${slug(project)}-mobile`} duration={420} pixelSize={5} className="detail__reveal">
+            <img src={study.mobile.src} alt={study.mobile.alt} />
+          </DitheredReveal>
           <figcaption>Ponsel</figcaption>
         </figure>
       </div>
@@ -512,14 +515,18 @@ export function DetailDialog({
               </p>
               <div className="detail__shots">
                 {src && (
-                  <img className="detail__img" src={src} alt={activeProject.alt || `Tampilan ${activeProject.title}`} />
+                  <DitheredReveal revealKey={`${slug(activeProject)}-main`} duration={380} pixelSize={5} className="detail__reveal">
+                    <img className="detail__img" src={src} alt={activeProject.alt || `Tampilan ${activeProject.title}`} />
+                  </DitheredReveal>
                 )}
                 {activeProject.mobileImage && (
-                  <img
-                    className="detail__img detail__img--mobile"
-                    src={activeProject.mobileImage}
-                    alt={`${activeProject.title} di ponsel`}
-                  />
+                  <DitheredReveal revealKey={`${slug(activeProject)}-mob`} duration={420} pixelSize={5} className="detail__reveal">
+                    <img
+                      className="detail__img detail__img--mobile"
+                      src={activeProject.mobileImage}
+                      alt={`${activeProject.title} di ponsel`}
+                    />
+                  </DitheredReveal>
                 )}
               </div>
               {activeProject.decision ? (
