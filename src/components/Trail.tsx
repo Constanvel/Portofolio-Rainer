@@ -20,7 +20,8 @@ export default function Trail({
       </h3>
       <ol className="trail__list">
         {items.map(l => (
-          <li key={l.title}>
+          <li key={l.title} className="trail__item">
+            <span className="trail__node" aria-hidden="true" />
             <p className="trail__date">{l.date}</p>
             <div>
               <p className="trail__title">{l.title}</p>

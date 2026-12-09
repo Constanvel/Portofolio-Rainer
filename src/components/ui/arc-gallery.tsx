@@ -110,11 +110,43 @@ vec2 photoUv(vec2 local) {
   return (local - 0.5) * fit + 0.5 + vec2(uPar * (1.0 - fit.x) * 0.5, 0.0);
 }
 
+float bayer4(vec2 coord) {
+  int x = int(mod(coord.x, 4.0));
+  int y = int(mod(coord.y, 4.0));
+  int idx = y * 4 + x;
+  if (idx == 0) return 0.5 / 16.0;
+  if (idx == 1) return 8.5 / 16.0;
+  if (idx == 2) return 2.5 / 16.0;
+  if (idx == 3) return 10.5 / 16.0;
+  if (idx == 4) return 12.5 / 16.0;
+  if (idx == 5) return 4.5 / 16.0;
+  if (idx == 6) return 14.5 / 16.0;
+  if (idx == 7) return 6.5 / 16.0;
+  if (idx == 8) return 3.5 / 16.0;
+  if (idx == 9) return 11.5 / 16.0;
+  if (idx == 10) return 1.5 / 16.0;
+  if (idx == 11) return 9.5 / 16.0;
+  if (idx == 12) return 15.5 / 16.0;
+  if (idx == 13) return 7.5 / 16.0;
+  if (idx == 14) return 13.5 / 16.0;
+  return 5.5 / 16.0;
+}
+
 void main() {
-  // The reveal wipes the panel in from the bottom up, with a soft edge.
-  float edge = 1.0 - uReveal * 1.12;
-  float shown = smoothstep(edge - 0.06, edge + 0.06, vUv.y);
-  if (shown <= 0.0) discard;
+  // Localized Bayer 4x4 ordered dissolve sweeping cleanly across a 14% frontier,
+  // leaving the revealed upper surface 100% native sharpness.
+  float shown = 1.0;
+  float edgeSpark = 0.0;
+  if (uReveal < 0.999) {
+    float edge = 1.0 - uReveal * 1.16;
+    float band = (vUv.y - (edge - 0.14)) / 0.14;
+    if (band <= 0.0) discard;
+    if (band < 1.0) {
+      float thr = bayer4(gl_FragCoord.xy / 3.0);
+      if (band <= thr) discard;
+      edgeSpark = (1.0 - band) * 0.6;
+    }
+  }
   vec2 split = vec2(uSplit, 0.0);
 
   // The name and caption.
@@ -136,6 +168,10 @@ void main() {
   // Crisp 1px #E2E8F0 hairline border around each screenshot frame for light backgrounds.
   float edgeBand = (1.0 - smoothstep(-0.75, 0.75, d - 1.15)) * (1.0 - inside);
   col = mix(col, vec4(0.886, 0.910, 0.941, 1.0), edgeBand * 0.9);
+  if (edgeSpark > 0.01) {
+    vec3 iceTint = vec3(0.22, 0.74, 0.97);
+    col.rgb = mix(col.rgb, iceTint, edgeSpark * inside * 0.55);
+  }
   // Subtle depth shading on the far sides during fast scroll motion.
   col.rgb *= 1.0 - vBack * 0.12;
   o = col * shown;
@@ -285,10 +321,18 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
       c.height = ch;
       const g = c.getContext("2d")!;
       const name = size.name * dpr;
+      const numStr = `${String(i + 1).padStart(2, "0")}`;
+      const numSize = Math.max(11 * dpr, name * 0.72);
+      g.font = `600 ${numSize}px ${family}`;
+      g.fillStyle = "#0284c7";
+      g.textBaseline = "top";
+      g.fillText(numStr, 0, Math.max(0, (name - numSize) * 0.52));
+      const numWidth = g.measureText(`${numStr}  `).width;
+
       g.font = `${titleWeight} ${name}px ${family}`;
       g.fillStyle = accent;
       g.textBaseline = "top";
-      g.fillText(it.title, 0, 0);
+      g.fillText(it.title, numWidth, 0);
       const top = size.top * dpr;
       const ih = size.img * dpr;
       if (it.caption) {
@@ -406,7 +450,7 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
         const i = ((k % n) + n) % n;
         const x = (k - pos.x) * stepPx;
         if (Math.abs(x) > W / 2 + size.w) continue;
-        const t = clamp((since - 0.15 - ((x + W / 2) / W) * 0.45) / 1.1);
+        const t = clamp((since - 0.03 - ((x + W / 2) / W) * 0.2) / 0.48);
         const rv = 1 - (1 - t) ** 3;
         if (rv <= 0) continue;
         gl.uniform1f(U.reveal, rv);
@@ -435,7 +479,7 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
       el.style.cursor = hovered >= 0 && (items[hovered].href || settings.current.onSelectItem) ? "pointer" : "";
 
       const moving =
-        (Number.isFinite(since) && since < 2) ||
+        (Number.isFinite(since) && since < 0.85) ||
         Math.abs(goal - pos.x) > 1e-4 ||
         Math.abs(pos.v) > 1e-3 ||
         bend.x > 1e-3 ||
