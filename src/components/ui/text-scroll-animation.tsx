@@ -267,7 +267,7 @@ function StackTile({
     <motion.div
       ref={tileRef}
       className={cn("relative flex flex-col items-stretch will-change-transform", active ? "z-30" : "z-10")}
-      style={{ x, y, opacity }}
+      style={{ x, y }}
       onPointerEnter={(e) => {
         if (e.pointerType !== "mouse") return;
         measurePosition();
@@ -278,7 +278,7 @@ function StackTile({
         onDeactivate();
       }}
     >
-      <button
+      <motion.button
         type="button"
         aria-expanded={active}
         aria-describedby={active ? `stack-tip-${item.id}` : undefined}
@@ -300,28 +300,42 @@ function StackTile({
           if (lastPointerType.current === "mouse") onActivate();
           else onToggle();
         }}
-        style={
-          active
+        style={{
+          opacity: active ? 1 : opacity,
+          ...(active
             ? {
                 backgroundColor: "var(--glass-selected)",
                 boxShadow: "var(--glass-rim)",
               }
-            : undefined
-        }
+            : undefined),
+        }}
         className={cn(
           "group relative flex h-[76px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] px-2.5 text-center transition-[opacity,background-color] duration-200 outline-none focus-visible:ring-[3px] focus-visible:ring-(--glass-ring)",
           active
-            ? "text-(--text) opacity-100"
-            : "text-(--text) opacity-80 hover:bg-(--glass-hover) hover:opacity-100",
+            ? "text-(--text)"
+            : "text-(--text) hover:bg-(--glass-hover)",
         )}
       >
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-1.5 transition-opacity duration-150",
+            active ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+          )}
+        >
+          <span className="absolute top-0 left-0 h-[3px] w-[3px] bg-(--dither-primary)" />
+          <span className="absolute top-0 right-0 h-[3px] w-[3px] bg-(--dither-primary)" />
+          <span className="absolute bottom-0 left-0 h-[3px] w-[3px] bg-(--dither-primary)" />
+          <span className="absolute right-0 bottom-0 h-[3px] w-[3px] bg-(--dither-primary)" />
+        </span>
+
         <span className="flex items-center justify-center [&_svg]:h-5 [&_svg]:w-5">
           {item.icon}
         </span>
         <span className="w-full truncate text-[12.5px] font-medium tracking-[-0.01em]">
           {item.label}
         </span>
-      </button>
+      </motion.button>
 
       <AnimatePresence>
         {active && (
@@ -402,7 +416,7 @@ const StackScrollShowcase = ({
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
-    offset: ["start 92%", "center 60%"],
+    offset: ["start 96%", "start 66%"],
   });
 
   useEffect(() => {
@@ -419,7 +433,7 @@ const StackScrollShowcase = ({
   return (
     <div
       ref={containerRef}
-      className={cn("relative", className)}
+      className={cn("relative z-20", className)}
       onKeyDown={(e) => {
         if (e.key === "Escape") setActiveId(null);
       }}
@@ -431,28 +445,42 @@ const StackScrollShowcase = ({
         <p className="text-[0.88rem] text-(--text-secondary)">{hint}</p>
       </div>
 
-      <LiquidGlass
-        variant="frosted"
-        className="mt-4 overflow-visible rounded-[22px] p-2 text-(--glass-foreground)"
-      >
-        <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-          {items.map((item, index) => (
-            <StackTile
-              key={item.id}
-              item={item}
-              index={index}
-              total={items.length}
-              scrollYProgress={scrollYProgress}
-              active={activeId === item.id}
-              reduced={reduced}
-              onActivate={() => setActiveId(item.id)}
-              onDeactivate={() => setActiveId((prev) => (prev === item.id ? null : prev))}
-              onToggle={() => setActiveId((prev) => (prev === item.id ? null : item.id))}
-              onSelectWork={onSelectWork}
-            />
-          ))}
-        </div>
-      </LiquidGlass>
+      <div className="relative mt-4">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-x-3 -inset-y-2.5 -z-10 rounded-[28px] opacity-75"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle, rgba(56, 189, 248, 0.34) 1px, transparent 1px), radial-gradient(circle, rgba(203, 213, 225, 0.55) 1px, transparent 1px)",
+            backgroundSize: "10px 10px",
+            backgroundPosition: "0 0, 5px 5px",
+            WebkitMaskImage: "radial-gradient(ellipse 88% 82% at 50% 50%, rgba(0,0,0,0.45) 35%, transparent 98%)",
+            maskImage: "radial-gradient(ellipse 88% 82% at 50% 50%, rgba(0,0,0,0.45) 35%, transparent 98%)",
+          }}
+        />
+        <LiquidGlass
+          variant="frosted"
+          className="overflow-visible rounded-[22px] p-2 text-(--glass-foreground)"
+        >
+          <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {items.map((item, index) => (
+              <StackTile
+                key={item.id}
+                item={item}
+                index={index}
+                total={items.length}
+                scrollYProgress={scrollYProgress}
+                active={activeId === item.id}
+                reduced={reduced}
+                onActivate={() => setActiveId(item.id)}
+                onDeactivate={() => setActiveId((prev) => (prev === item.id ? null : prev))}
+                onToggle={() => setActiveId((prev) => (prev === item.id ? null : item.id))}
+                onSelectWork={onSelectWork}
+              />
+            ))}
+          </div>
+        </LiquidGlass>
+      </div>
     </div>
   );
 };
