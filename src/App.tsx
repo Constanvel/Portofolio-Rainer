@@ -53,7 +53,7 @@ import {
   type Project,
 } from './content';
 import { useCertRoute, useDetailRoute } from './detail';
-import { useAnchorLinks, useMediaQuery, useReducedMotion } from './motion';
+import { lenis, useAnchorLinks, useMediaQuery, useReducedMotion, useSmoothScroll } from './motion';
 import {
   absUrl,
   certMeta,
@@ -801,6 +801,7 @@ const CertDeckSection = memo(function CertDeckSection({
 export default function App() {
   const reduced = useReducedMotion();
   const isMobile = useMediaQuery('(max-width: 959px)');
+  useSmoothScroll(!reduced);
   useAnchorLinks(reduced);
   const route = useDetailRoute();
   const certRoute = useCertRoute();
@@ -848,11 +849,22 @@ export default function App() {
     certReturnRef.current = null;
     if (!saved) return;
     const restore = () => {
-      window.scrollTo(0, saved.scrollY);
+      if (lenis) {
+        lenis.resize();
+        lenis.scrollTo(saved.scrollY, { immediate: true });
+      } else {
+        window.scrollTo(0, saved.scrollY);
+      }
       document.querySelector<HTMLElement>(`[data-cert="${saved.slug}"]`)?.focus({ preventScroll: true });
     };
     restore();
     requestAnimationFrame(restore);
+  }, [certRoute.active]);
+
+  // Pastikan Lenis memperbarui dimensi saat tampilan berganti antara beranda & preview sertifikat
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => lenis?.resize());
+    return () => cancelAnimationFrame(raf);
   }, [certRoute.active]);
 
   // Sinkronkan title, meta description, canonical, dan Open Graph
@@ -926,7 +938,11 @@ export default function App() {
   const openCert = useCallback((href: string) => {
     certReturnRef.current = { scrollY: window.scrollY, slug: certSlug(href) };
     certOpenRef.current(href);
-    window.scrollTo(0, 0);
+    if (lenis) {
+      lenis.scrollTo(0, { immediate: true });
+    } else {
+      window.scrollTo(0, 0);
+    }
   }, []);
 
   const navigateToSection = useCallback(
@@ -938,14 +954,23 @@ export default function App() {
       if (detailActiveRef.current) routeCloseRef.current();
 
       const scrollToTarget = () => {
+        if (lenis) lenis.resize();
         if (id === 'beranda') {
-          window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+          if (lenis) {
+            lenis.scrollTo(0, { immediate: reduced });
+          } else {
+            window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+          }
           history.replaceState(null, '', '/');
           return;
         }
         const target = document.getElementById(id);
         if (target) {
-          target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+          if (lenis) {
+            lenis.scrollTo(target, { immediate: reduced });
+          } else {
+            target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+          }
           target.focus({ preventScroll: true });
           history.replaceState(null, '', `/#${id}`);
         }

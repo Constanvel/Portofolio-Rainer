@@ -594,7 +594,9 @@ export default function HelixRibbonHero({
       } else goal = target()
       if (reduced) cur = goal
       else {
-        const k = 1 - Math.exp(-dt / (auto ? 40 : 110))
+        const lenisActive = document.documentElement.classList.contains("lenis")
+        const tau = auto ? 40 : lenisActive ? 50 : 110
+        const k = 1 - Math.exp(-dt / tau)
         cur += (goal - cur) * k
         if (Math.abs(goal - cur) < 0.0002) cur = goal
       }
