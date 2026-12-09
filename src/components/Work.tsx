@@ -4,7 +4,7 @@ import ExternalIcon from './ExternalIcon';
 import SpotlightCard from './SpotlightCard/SpotlightCard';
 import FadeContent from './FadeContent/FadeContent';
 import DitheredReveal from '@/components/ui/dithered-reveal';
-import { isValidLink, projects, slug, type CaseStudy, type DesignDecision, type Project } from '../content';
+import { isValidLink, projects, slug, type Project } from '../content';
 import { lenis } from '../motion';
 import { projectPath } from '../seo';
 
@@ -54,155 +54,89 @@ export function captureOrigin(targetProject: Project, trigger?: HTMLElement | nu
 }
 
 function ProjectLinks({ project }: { project: Project }) {
-  const links = [
-    { label: 'Lihat demo', href: project.demoUrl },
-    { label: 'Lihat repo', href: project.repoUrl },
-  ].filter(l => isValidLink(l.href));
-  if (!links.length) return null;
-  return (
-    <ul className="links">
-      {links.map(l => (
-        <li key={l.label}>
-          <a href={l.href} target="_blank" rel="noopener noreferrer">
-            {l.label} <ExternalIcon />
-            <span className="sr-only"> {project.title} (tab baru)</span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
+  const hasDemo = isValidLink(project.demoUrl);
+  const hasRepo = isValidLink(project.repoUrl);
+  if (!hasDemo && !hasRepo) return null;
 
-function CaseTop({ project, study }: { project: Project; study: CaseStudy }) {
   return (
-    <div className="case case--top">
-      <div className="case__shots">
-        <figure className="case__desktop">
-          <DitheredReveal revealKey={`${slug(project)}-desktop`} duration={380} pixelSize={5} className="case__frame">
-            <img src={study.desktop.src} alt={study.desktop.alt} />
-            {study.markers.map((m, i) => (
-              <span key={i} className="case__marker" style={{ left: `${m.x}%`, top: `${m.y}%` }} aria-hidden="true">
-                {i + 1}
-              </span>
-            ))}
-          </DitheredReveal>
-          <figcaption>Desktop · {study.heading}</figcaption>
-        </figure>
-        <figure className="case__mobile">
-          <DitheredReveal revealKey={`${slug(project)}-mobile`} duration={420} pixelSize={5} className="detail__reveal">
-            <img src={study.mobile.src} alt={study.mobile.alt} />
-          </DitheredReveal>
-          <figcaption>Ponsel</figcaption>
-        </figure>
-      </div>
-      <ol className="case__markers">
-        {study.markers.map((m, i) => (
-          <li key={i}>
-            <span aria-hidden="true">{i + 1}</span> {m.label}
-          </li>
-        ))}
-      </ol>
-      <ProjectLinks project={project} />
-    </div>
-  );
-}
-
-function CaseDetails({ project, study }: { project: Project; study: CaseStudy }) {
-  const mobileLayout = study.layout.find(l => l.screen.toLowerCase() === 'ponsel');
-  const desktopLayout = study.layout.find(l => l.screen.toLowerCase() !== 'ponsel');
-  return (
-    <div className="case case--details">
-      {mobileLayout && (
-        <section className="case__highlight" aria-labelledby="case-decision-title">
-          <p id="case-decision-title" className="label">
-            Keputusan antarmuka · Peta di ponsel vs desktop
-          </p>
-          <p className="case__highlight-text">{mobileLayout.text}</p>
-          {desktopLayout && (
-            <p className="case__highlight-note">
-              <strong>Di desktop:</strong> {desktopLayout.text}
-            </p>
-          )}
-        </section>
-      )}
-      <dl className="case__facts">
-        <div>
-          <dt>Kebutuhan pengguna</dt>
-          <dd>{study.need}</dd>
-        </div>
-        <div>
-          <dt>Pembagian kerja dengan tim</dt>
-          <dd>{study.team}</dd>
-        </div>
-        <div className="case__facts-full">
-          <dt>Yang saya kerjakan (Pointer Events, keyboard &amp; slider)</dt>
-          <dd>
-            <ul>
-              {study.mine.map(m => (
-                <li key={m}>{m}</li>
-              ))}
-            </ul>
-          </dd>
-        </div>
-      </dl>
-      {project.summary && (
-        <p className="detail__lead">
-          <strong>Konteks situs ({project.period}):</strong> {project.summary}
-        </p>
-      )}
-      {project.points && (
-        <ul className="detail__points">
-          {project.points.map(p => (
-            <li key={p}>{p}</li>
-          ))}
-        </ul>
-      )}
-      {project.extra && (
-        <figure className="detail__extra">
-          <img className="detail__img" src={project.extra.src} alt={project.extra.alt} loading="lazy" />
-          <figcaption>{project.extra.caption}</figcaption>
-        </figure>
-      )}
-      <p className="case__source">
-        Sumber:{' '}
-        <a href={study.source.href} target="_blank" rel="noopener noreferrer">
-          {study.source.label} <ExternalIcon />
-          <span className="sr-only"> (tab baru)</span>
+    <div className="detail__actions">
+      {hasDemo && (
+        <a
+          className="btn btn--primary"
+          href={project.demoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>Buka demo</span>
+          <ExternalIcon />
+          <span className="sr-only"> {project.title} (tab baru)</span>
         </a>
-      </p>
+      )}
+      {hasRepo && (
+        <a
+          className="btn btn--glass"
+          href={project.repoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>Lihat repositori</span>
+          <ExternalIcon />
+          <span className="sr-only"> {project.title} (tab baru)</span>
+        </a>
+      )}
     </div>
   );
 }
 
-function DecisionBlock({ decision }: { decision: DesignDecision }) {
+function TechnicalDisclosure({ project }: { project: Project }) {
+  const [open, setOpen] = useState(false);
+  const tech = project.technical;
+  if (!tech || (!tech.notes.length && !tech.teamContext && !tech.source)) return null;
+
   return (
-    <section className="case__highlight decision-block" aria-labelledby="decision-heading">
-      <p id="decision-heading" className="label">
-        Keputusan desain · {decision.heading}
-      </p>
-      <dl className="decision-block__list">
-        <div>
-          <dt>Masalah pengguna</dt>
-          <dd>{decision.problem}</dd>
+    <section className="detail__tech" aria-label="Detail teknis">
+      <button
+        type="button"
+        className="detail__tech-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen(v => !v)}
+      >
+        <span>Detail teknis &amp; catatan implementasi</span>
+        <span className="detail__tech-icon" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+            <path
+              d="M4 6l4 4 4-4"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+      </button>
+
+      <div className="detail__tech-collapse" data-open={open || undefined}>
+        <div className="detail__tech-inner">
+          <div className="detail__tech-content">
+            {tech.notes.length > 0 && (
+              <ul className="detail__tech-list">
+                {tech.notes.map(note => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            )}
+            {tech.teamContext && <p className="detail__tech-team">{tech.teamContext}</p>}
+            {tech.source && isValidLink(tech.source.href) && (
+              <p className="detail__tech-source">
+                <a href={tech.source.href} target="_blank" rel="noopener noreferrer">
+                  {tech.source.label} <ExternalIcon />
+                  <span className="sr-only"> (tab baru)</span>
+                </a>
+              </p>
+            )}
+          </div>
         </div>
-        <div>
-          <dt>Keputusan yang diambil</dt>
-          <dd>{decision.choice}</dd>
-        </div>
-        <div>
-          <dt>Kontribusi Rainer</dt>
-          <dd>{decision.contribution}</dd>
-        </div>
-      </dl>
-      {decision.source && isValidLink(decision.source.href) && (
-        <p className="case__source decision-block__source">
-          Bukti kode/dokumentasi:{' '}
-          <a href={decision.source.href} target="_blank" rel="noopener noreferrer">
-            {decision.source.label} <ExternalIcon />
-            <span className="sr-only"> (tab baru)</span>
-          </a>
-        </p>
-      )}
+      </div>
     </section>
   );
 }
@@ -266,6 +200,15 @@ export function DetailDialog({
   };
 
   useEffect(() => {
+    if (!rendered) return;
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevOverflow;
+    };
+  }, [rendered]);
+
+  useEffect(() => {
     return () => {
       cancelTransitions();
       lenis?.start();
@@ -289,13 +232,13 @@ export function DetailDialog({
       if (!dialog.open) dialog.showModal();
       dialog.scrollTop = 0;
       lenis?.stop();
-      dialog.querySelector<HTMLElement>('.detail__close')?.focus({ preventScroll: true });
+      dialog.focus({ preventScroll: true });
 
       if (reduced) return;
 
       const inner = innerRef.current;
       const fly = flyRef.current;
-      const heroImg = dialog.querySelector<HTMLImageElement>('.detail__img, .case__desktop img');
+      const heroImg = dialog.querySelector<HTMLImageElement>('.detail__shot-img');
       const origin = originRef.current;
       const id = slug(project);
 
@@ -465,6 +408,7 @@ export function DetailDialog({
   }, [project, rendered, reduced]);
 
   const activeProject = project ?? rendered;
+  const activeSlug = activeProject ? slug(activeProject) : '';
   const requestClose = () => {
     if (!project || closing) return;
     onClose();
@@ -473,6 +417,7 @@ export function DetailDialog({
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       className="detail"
       data-closing={closing || undefined}
       aria-labelledby="detail-title"
@@ -487,72 +432,152 @@ export function DetailDialog({
       <img ref={flyRef} className="detail__fly" alt="" aria-hidden="true" />
       {activeProject && (
         <div ref={innerRef} className="detail__inner">
-          <button className="detail__close" type="button" onClick={requestClose}>
-            {backLabel} <span aria-hidden="true">×</span>
-          </button>
-          <div className="detail__head">
-            {activeProject.roleTag && <p className="detail__role">{activeProject.roleTag}</p>}
-            <h3 id="detail-title" className="detail__title">
-              {activeProject.title}
-            </h3>
+          <div className="detail__topbar">
+            <button className="btn btn--glass detail__back" type="button" onClick={requestClose}>
+              <span aria-hidden="true">←</span>
+              <span>{backLabel}</span>
+            </button>
+            <div className="detail__topbar-right">
+              <span className="detail__topbar-period">{activeProject.period}</span>
+              <button
+                className="btn btn--glass detail__x"
+                type="button"
+                aria-label={`Tutup detail ${activeProject.title}`}
+                onClick={requestClose}
+              >
+                <span aria-hidden="true">✕</span>
+              </button>
+            </div>
           </div>
-          {activeProject.caseStudy ? (
-            <>
-              <p className="detail__contribution">{activeProject.contribution}</p>
-              <CaseTop project={activeProject} study={activeProject.caseStudy} />
-              <CaseDetails project={activeProject} study={activeProject.caseStudy} />
-            </>
-          ) : (
-            <>
-              {activeProject.summary && <p className="detail__lead">{activeProject.summary}</p>}
-              {activeProject.purpose && (
-                <p className="detail__lead">
-                  <strong>Tujuan:</strong> {activeProject.purpose}
-                </p>
+
+          <div className="detail__body">
+            {/* 1. Project Overview */}
+            <header className="detail__head">
+              {(activeProject.roleTag || activeProject.role) && (
+                <p className="detail__role">{activeProject.roleTag || activeProject.role}</p>
               )}
-              <p className="detail__lead">
-                <strong>Periode:</strong> {activeProject.period}
-              </p>
-              <div className="detail__shots">
-                {src && (
-                  <DitheredReveal revealKey={`${slug(activeProject)}-main`} duration={380} pixelSize={5} className="detail__reveal">
-                    <img className="detail__img" src={src} alt={activeProject.alt || `Tampilan ${activeProject.title}`} />
-                  </DitheredReveal>
-                )}
-                {activeProject.mobileImage && (
-                  <DitheredReveal revealKey={`${slug(activeProject)}-mob`} duration={420} pixelSize={5} className="detail__reveal">
-                    <img
-                      className="detail__img detail__img--mobile"
-                      src={activeProject.mobileImage}
-                      alt={`${activeProject.title} di ponsel`}
-                    />
-                  </DitheredReveal>
-                )}
+              <h3 id="detail-title" className="detail__title">
+                {activeProject.title}
+              </h3>
+              <p className="detail__overview">{activeProject.overview}</p>
+            </header>
+
+            {/* 2. Project Metadata */}
+            <dl className="detail__meta" aria-label="Informasi proyek">
+              <div className="detail__meta-item">
+                <dt>Peran</dt>
+                <dd>{activeProject.role}</dd>
               </div>
-              {activeProject.decision ? (
-                <DecisionBlock decision={activeProject.decision} />
-              ) : (
-                <p>
-                  <strong>Kontribusi saya:</strong> {activeProject.contribution}
-                </p>
+              <div className="detail__meta-item">
+                <dt>Periode</dt>
+                <dd>{activeProject.period}</dd>
+              </div>
+              {activeProject.tags && activeProject.tags.length > 0 && (
+                <div className="detail__meta-item">
+                  <dt>Teknologi</dt>
+                  <dd>{activeProject.tags.join(' · ')}</dd>
+                </div>
               )}
-              {activeProject.points && (
+            </dl>
+
+            {/* 3. Visual Showcase */}
+            {(src || activeProject.mobileImage) && (
+              <section className="detail__showcase" aria-label="Tampilan proyek">
+                <div className="detail__shots">
+                  {src && (
+                    <figure className="detail__shot-fig">
+                      <DitheredReveal
+                        revealKey={`${activeSlug}-primary`}
+                        duration={340}
+                        pixelSize={5}
+                        className="detail__reveal"
+                      >
+                        <img
+                          className="detail__shot-img"
+                          src={src}
+                          alt={activeProject.alt || `Tampilan ${activeProject.title}`}
+                        />
+                      </DitheredReveal>
+                      {activeProject.mobileImage && <figcaption className="detail__caption">Desktop</figcaption>}
+                    </figure>
+                  )}
+
+                  {activeProject.mobileImage && (
+                    <figure className="detail__shot-fig detail__shot-fig--mobile">
+                      <DitheredReveal
+                        revealKey={`${activeSlug}-mobile`}
+                        duration={380}
+                        pixelSize={5}
+                        className="detail__reveal"
+                      >
+                        <img
+                          className="detail__shot-img detail__shot-img--phone"
+                          src={activeProject.mobileImage}
+                          alt={`${activeProject.title} di ponsel`}
+                        />
+                      </DitheredReveal>
+                      <figcaption className="detail__caption">Ponsel</figcaption>
+                    </figure>
+                  )}
+                </div>
+
+                {activeProject.extra && (
+                  <figure className="detail__extra">
+                    <DitheredReveal
+                      revealKey={`${activeSlug}-extra`}
+                      duration={380}
+                      pixelSize={5}
+                      className="detail__reveal"
+                    >
+                      <img
+                        className="detail__shot-img detail__shot-img--extra"
+                        src={activeProject.extra.src}
+                        alt={activeProject.extra.alt}
+                        loading="lazy"
+                      />
+                    </DitheredReveal>
+                    <figcaption className="detail__caption">{activeProject.extra.caption}</figcaption>
+                  </figure>
+                )}
+              </section>
+            )}
+
+            {/* 4. Problem & Solution (asymmetric editorial split) */}
+            <section className="detail__ps" aria-label="Masalah dan solusi">
+              <div className="detail__ps-col">
+                <h4 className="detail__eyebrow">Masalah pengguna</h4>
+                <p className="detail__copy">{activeProject.problem}</p>
+              </div>
+              <div className="detail__ps-col">
+                <h4 className="detail__eyebrow">Solusi yang dibangun</h4>
+                <p className="detail__copy">{activeProject.solution}</p>
+              </div>
+            </section>
+
+            {/* 5. My Contribution */}
+            <section className="detail__contrib" aria-label="Kontribusi saya">
+              <h4 className="detail__eyebrow">Kontribusi saya</h4>
+              <p className="detail__contrib-lead">{activeProject.contributionSummary}</p>
+              {activeProject.contributionPoints && activeProject.contributionPoints.length > 0 && (
                 <ul className="detail__points">
-                  {activeProject.points.map(p => (
-                    <li key={p}>{p}</li>
+                  {activeProject.contributionPoints.map(point => (
+                    <li key={point}>{point}</li>
                   ))}
                 </ul>
               )}
-              {activeProject.extra && (
-                <figure className="detail__extra">
-                  <img className="detail__img" src={activeProject.extra.src} alt={activeProject.extra.alt} loading="lazy" />
-                  <figcaption>{activeProject.extra.caption}</figcaption>
-                </figure>
-              )}
-              <p className="muted">{activeProject.team}</p>
+            </section>
+
+            {/* 6. Progressive Disclosure: Detail teknis */}
+            <TechnicalDisclosure key={activeSlug} project={activeProject} />
+
+            {/* 7. Project Links */}
+            <footer className="detail__footer">
               <ProjectLinks project={activeProject} />
-            </>
-          )}
+              {!activeProject.technical?.teamContext && activeProject.team && (
+                <p className="detail__team-note">{activeProject.team}</p>
+              )}
+            </footer>
+          </div>
         </div>
       )}
     </dialog>

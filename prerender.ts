@@ -36,8 +36,8 @@ const a = (href: string, label: string) => (isValidLink(href) || href.startsWith
 const list = (items: string[]) => (items.length ? `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '');
 
 const workSummary = (w: Project) =>
-  `<article><h3><a href="${esc(projectPath(w))}">${esc(w.title)}</a></h3>${p(w.roleTag)}${p(w.summary)}${p(w.purpose)}${p(`Periode: ${w.period}. ${w.team}`)}${p(w.contribution)}` +
-  `${list([...(w.points ?? []), ...(w.caseStudy?.mine ?? [])])}<p>${a(projectPath(w), `Buka detail ${w.title}`)}${a(w.demoUrl, `Demo ${w.title}`)}${a(w.repoUrl, `Repo ${w.title}`)}</p></article>`;
+  `<article><h3><a href="${esc(projectPath(w))}">${esc(w.title)}</a></h3>${p(w.role)}${p(w.overview)}${p(`Periode: ${w.period}. ${w.team}`)}${p(w.contributionSummary)}` +
+  `${list(w.contributionPoints ?? [])}<p>${a(projectPath(w), `Buka detail ${w.title}`)}${a(w.demoUrl, `Demo ${w.title}`)}${a(w.repoUrl, `Repo ${w.title}`)}</p></article>`;
 
 const trail = (title: string, items: Learning[]) =>
   `<h3>${title}</h3><ul>${items.map(l => `<li>${esc(`${l.date}: ${l.title}, ${l.org}. ${l.concrete}`)} ${l.cert ? a(certPath(l.cert.href), `Lihat sertifikat ${l.title}`) : ''}</li>`).join('')}</ul>`;
@@ -56,23 +56,21 @@ const homeBody = () =>
   `<h2>Kontak</h2>${list(services.map(s => `${s.name}: ${s.text}`))}<p>${contacts.map(c => a(c.href, `${c.label}: ${c.value}`)).join('')}</p></main>`;
 
 const projectBody = (w: Project) => {
-  const cs = w.caseStudy;
-  const dec = w.decision;
+  const tech = w.technical;
   const others = [...projects, ...archive].filter(item => slug(item) !== slug(w));
   return (
     `<main class="prerender">` +
     `<p><a href="/">Kembali ke portofolio ${esc(identity.fullName)}</a></p>` +
     `<h1>${esc(w.title)}</h1>` +
-    `${p(w.roleTag)}${p(w.summary)}${w.purpose ? p(`Tujuan: ${w.purpose}`) : ''}${p(`Periode: ${w.period}. ${w.team}`)}` +
-    `<p><strong>Kontribusi ${esc(identity.name)}:</strong> ${esc(w.contribution)}</p>` +
-    (cs
-      ? `<h2>${esc(cs.heading)}</h2>${p(`Kebutuhan pengguna: ${cs.need}`)}${list(cs.mine)}${p(cs.team)}${list(cs.layout.map(l => `${l.screen}: ${l.text}`))}`
+    `${p(`${w.role} · ${w.period}`)}${p(w.overview)}` +
+    `<h2>Masalah &amp; Solusi</h2>` +
+    `${p(`Masalah pengguna: ${w.problem}`)}${p(`Solusi yang dibangun: ${w.solution}`)}` +
+    `<h2>Kontribusi saya</h2>` +
+    `${p(w.contributionSummary)}${list(w.contributionPoints ?? [])}` +
+    (tech
+      ? `<h2>Detail teknis</h2>${list(tech.notes)}${tech.teamContext ? p(tech.teamContext) : ''}${tech.source ? `<p>${a(tech.source.href, tech.source.label)}</p>` : ''}`
       : '') +
-    (dec
-      ? `<h2>${esc(dec.heading)}</h2>${p(`Masalah pengguna: ${dec.problem}`)}${p(`Keputusan yang diambil: ${dec.choice}`)}${p(`Kontribusi ${identity.name}: ${dec.contribution}`)}`
-      : '') +
-    `${list(w.points ?? [])}` +
-    `<p>${a(w.demoUrl, `Lihat demo ${w.title}`)}${a(w.repoUrl, `Lihat repo ${w.title}`)}</p>` +
+    `<p>${a(w.demoUrl, `Buka demo ${w.title}`)}${a(w.repoUrl, `Lihat repositori ${w.title}`)}</p>` +
     `<nav aria-label="Proyek lainnya"><h2>Proyek lainnya</h2><ul>${others.map(o => `<li><a href="${esc(projectPath(o))}">${esc(o.title)}</a></li>`).join('')}</ul></nav>` +
     `</main>`
   );
