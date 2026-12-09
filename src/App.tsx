@@ -1,4 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  lazy,
+  memo,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   GithubIcon,
@@ -8,19 +18,14 @@ import {
   PanelLeftIcon,
   User02Icon,
 } from '@hugeicons/core-free-icons';
-import CertificatePreview from './components/CertificatePreview';
 import ContactIcon from './components/ContactIcon';
 import ExternalIcon from './components/ExternalIcon';
 import TechIcon, { type TechIconId } from './components/TechIcon';
 import HelixRibbonHero, { type HelixProject } from '@/components/ui/helix-ribbon-hero';
 import { GradientWave } from '@/components/ui/gradient-wave';
-import { ArcGallery, type ArcGalleryHandle, type ArcItem } from '@/components/ui/arc-gallery';
-import { StackScrollShowcase, type StackItem } from '@/components/ui/text-scroll-animation';
-import UnifiedJourneyTimeline from '@/components/ui/unified-journey-timeline';
-import TumbleDeckShowcase, {
-  type TumbleCard,
-  type TumbleDeckShowcaseHandle,
-} from '@/components/ui/tumble-deck-showcase';
+import type { ArcGalleryHandle, ArcItem } from '@/components/ui/arc-gallery';
+import type { StackItem } from '@/components/ui/text-scroll-animation';
+import type { TumbleCard, TumbleDeckShowcaseHandle } from '@/components/ui/tumble-deck-showcase';
 import DitheredGraphic from '@/components/ui/dithered-graphic';
 import {
   GlassSidebar,
@@ -32,7 +37,7 @@ import {
 } from '@/components/ui/glass-sidebar';
 import { LiquidGlass } from '@/components/ui/glass-sidebar-utils/liquid-glass';
 import { cn } from '@/lib/utils';
-import { captureOrigin, DetailDialog, type OriginSnapshot } from './components/Work';
+import type { OriginSnapshot } from './components/Work';
 import {
   achievements,
   archive,
@@ -47,7 +52,6 @@ import {
   type Learning,
   type Project,
 } from './content';
-import { useCovers } from './covers';
 import { useCertRoute, useDetailRoute } from './detail';
 import { useAnchorLinks, useMediaQuery, useReducedMotion } from './motion';
 import {
@@ -62,6 +66,16 @@ import {
   SITE_NAME,
 } from './seo';
 
+// Code-split below-the-fold & modal modules so initial Hero JS parse/execution stays minimal
+const ArcGallery = lazy(() => import('@/components/ui/arc-gallery'));
+const StackScrollShowcase = lazy(() => import('@/components/ui/text-scroll-animation'));
+const UnifiedJourneyTimeline = lazy(() => import('@/components/ui/unified-journey-timeline'));
+const TumbleDeckShowcase = lazy(() => import('@/components/ui/tumble-deck-showcase'));
+const CertificatePreview = lazy(() => import('./components/CertificatePreview'));
+const DetailDialog = lazy(() =>
+  import('./components/Work').then(m => ({ default: m.DetailDialog }))
+);
+
 type SectionId = 'beranda' | 'karya' | 'tentang' | 'kontak';
 
 const ALL_WORKS = [...projects, ...archive];
@@ -69,6 +83,43 @@ const ALL_WORKS = [...projects, ...archive];
 const CERTIFICATE_ITEMS = [...learning, ...achievements].filter(
   (item): item is Learning & { cert: NonNullable<Learning['cert']> } => Boolean(item.cert)
 );
+
+const VERIFIED_LINKS = contacts.filter(c => c.value && isValidLink(c.href));
+const EMAIL_LINK = VERIFIED_LINKS.find(c => c.href.startsWith('mailto:'));
+const GITHUB_LINK = VERIFIED_LINKS.find(c => c.href.includes('github.com'));
+
+const HERO_DITHER_COLOR = ['#ffffff'];
+const ABOUT_TOPO_COLOR = ['#cbd5e1', '#bae6fd', '#7dd3fc'];
+const ABOUT_TORUS_COLOR = ['#bae6fd', '#7dd3fc', '#38bdf8', '#0284c7'];
+const FOOTER_WORDMARK_COLOR = ['#bae6fd', '#7dd3fc', '#38bdf8', '#0ea5e9', '#0284c7'];
+
+function externalAttrs(href: string) {
+  return href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {};
+}
+
+function captureOriginSnapshot(targetProject: Project, trigger?: HTMLElement | null): OriginSnapshot {
+  const id = slug(targetProject);
+  const thumb = document.querySelector<HTMLImageElement>(`img[data-project-thumb="${id}"]`);
+  const box = thumb?.closest<HTMLElement>('.archive__thumb, .work-media, .hero-work__viewport') ?? thumb;
+  const rect = box ? box.getBoundingClientRect() : null;
+  const visible =
+    rect &&
+    rect.width > 0 &&
+    rect.height > 0 &&
+    rect.bottom > 0 &&
+    rect.top < window.innerHeight &&
+    rect.right > 0 &&
+    rect.left < window.innerWidth;
+  return {
+    slug: id,
+    trigger: trigger ?? (document.activeElement as HTMLElement | null),
+    scrollY: window.scrollY,
+    thumbRect: visible ? rect : null,
+    thumbSrc: thumb?.currentSrc || thumb?.getAttribute('src') || null,
+    thumbRadius: box ? getComputedStyle(box).borderRadius : '8px',
+    thumbReady: Boolean(thumb && thumb.complete && thumb.naturalWidth > 0),
+  };
+}
 
 function escapeXml(value: string): string {
   return value
@@ -378,26 +429,395 @@ function setMetaTag(attr: 'name' | 'property', key: string, value: string | null
   el.content = value;
 }
 
+/**
+ * Isolated Sidebar Navigation: tracks active section via IntersectionObserver so
+ * scrolling between sections NEVER re-renders Hero, WebGL canvases, or heavy sections.
+ */
+const SidebarNavigation = memo(function SidebarNavigation({
+  isMobile,
+  sidebarCollapsed,
+  onSidebarCollapsedChange,
+  mobileNavOpen,
+  onMobileNavOpenChange,
+  certActive,
+  detailActive,
+  onNavigate,
+}: {
+  isMobile: boolean;
+  sidebarCollapsed: boolean;
+  onSidebarCollapsedChange: (next: boolean) => void;
+  mobileNavOpen: boolean;
+  onMobileNavOpenChange: (open: boolean) => void;
+  certActive: boolean;
+  detailActive: boolean;
+  onNavigate: (id: SectionId) => void;
+}) {
+  const [activeSection, setActiveSection] = useState<SectionId>('beranda');
+
+  useEffect(() => {
+    if (certActive) return;
+
+    const sectionIds: SectionId[] = ['karya', 'tentang', 'kontak'];
+    const visibleMap = new Map<SectionId, boolean>();
+
+    const resolveActive = () => {
+      if (visibleMap.get('kontak')) {
+        setActiveSection('kontak');
+      } else if (visibleMap.get('tentang')) {
+        setActiveSection('tentang');
+      } else if (visibleMap.get('karya')) {
+        setActiveSection('karya');
+      } else {
+        setActiveSection('beranda');
+      }
+    };
+
+    const io = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) {
+          const id = entry.target.id as SectionId;
+          visibleMap.set(id, entry.isIntersecting);
+        }
+        resolveActive();
+      },
+      { rootMargin: '-30% 0px -55% 0px', threshold: 0 }
+    );
+
+    const observed: Element[] = [];
+    for (const id of sectionIds) {
+      const el = document.getElementById(id);
+      if (el) {
+        io.observe(el);
+        observed.push(el);
+      }
+    }
+
+    return () => {
+      io.disconnect();
+    };
+  }, [certActive]);
+
+  const effectiveCollapsed = isMobile ? false : sidebarCollapsed;
+
+  return (
+    <>
+      {!mobileNavOpen && (
+        <LiquidGlass asChild variant="frosted" className="sidebar-mobile-trigger">
+          <button
+            type="button"
+            aria-label="Buka navigasi portofolio"
+            aria-expanded={mobileNavOpen}
+            onClick={() => onMobileNavOpenChange(true)}
+          >
+            <HugeiconsIcon icon={PanelLeftIcon} size={18} />
+          </button>
+        </LiquidGlass>
+      )}
+
+      {mobileNavOpen && (
+        <button
+          type="button"
+          className="sidebar-backdrop"
+          aria-label="Tutup navigasi"
+          onClick={() => onMobileNavOpenChange(false)}
+        />
+      )}
+
+      <div className={cn('sidebar-dock', mobileNavOpen && 'sidebar-dock--open')}>
+        <GlassSidebar
+          aria-label="Navigasi portofolio"
+          collapsed={effectiveCollapsed}
+          onCollapsedChange={next => {
+            if (isMobile) onMobileNavOpenChange(false);
+            else onSidebarCollapsedChange(next);
+          }}
+        >
+          <GlassSidebarHeader>
+            <GlassSidebarToggle />
+            {!effectiveCollapsed && (
+              <div className="sidebar-brand">
+                <span className="sidebar-brand__name">{identity.name}</span>
+                <span className="sidebar-brand__role">Frontend Dev</span>
+              </div>
+            )}
+          </GlassSidebarHeader>
+
+          <GlassSidebarGroup label="Navigasi">
+            <GlassSidebarItem
+              type="button"
+              icon={<HugeiconsIcon icon={Home01Icon} />}
+              active={!certActive && !detailActive && activeSection === 'beranda'}
+              onClick={() => onNavigate('beranda')}
+            >
+              Beranda
+            </GlassSidebarItem>
+            <GlassSidebarItem
+              type="button"
+              icon={<HugeiconsIcon icon={Layers01Icon} />}
+              badge={ALL_WORKS.length}
+              active={!certActive && (detailActive || activeSection === 'karya')}
+              onClick={() => onNavigate('karya')}
+            >
+              Karya
+            </GlassSidebarItem>
+            <GlassSidebarItem
+              type="button"
+              icon={<HugeiconsIcon icon={User02Icon} />}
+              active={certActive || (!detailActive && activeSection === 'tentang')}
+              onClick={() => onNavigate('tentang')}
+            >
+              Tentang
+            </GlassSidebarItem>
+            <GlassSidebarItem
+              type="button"
+              icon={<HugeiconsIcon icon={Mail01Icon} />}
+              active={!certActive && !detailActive && activeSection === 'kontak'}
+              onClick={() => onNavigate('kontak')}
+            >
+              Kontak
+            </GlassSidebarItem>
+          </GlassSidebarGroup>
+
+          <GlassSidebarFooter>
+            {GITHUB_LINK && (
+              <GlassSidebarItem
+                asChild
+                icon={<HugeiconsIcon icon={GithubIcon} />}
+                title={effectiveCollapsed ? 'GitHub' : undefined}
+              >
+                <a href={GITHUB_LINK.href} {...externalAttrs(GITHUB_LINK.href)}>
+                  <span className={cn('flex-1 truncate', effectiveCollapsed && 'hidden')}>GitHub</span>
+                </a>
+              </GlassSidebarItem>
+            )}
+            {EMAIL_LINK && (
+              <GlassSidebarItem
+                asChild
+                icon={<HugeiconsIcon icon={Mail01Icon} />}
+                title={effectiveCollapsed ? 'Kirim email' : undefined}
+              >
+                <a href={EMAIL_LINK.href}>
+                  <span className={cn('flex-1 truncate', effectiveCollapsed && 'hidden')}>Kirim email</span>
+                </a>
+              </GlassSidebarItem>
+            )}
+          </GlassSidebarFooter>
+        </GlassSidebar>
+      </div>
+    </>
+  );
+});
+
+/** Memoized Hero wrapper so sidebar toggles or modal state never re-initialize Hero or WebGL. */
+const HeroSection = memo(function HeroSection({ reduced }: { reduced: boolean }) {
+  const backdrop = useMemo(
+    () => (
+      <>
+        <GradientWave isPlaying={!reduced} className="scale-[1.16]" />
+        <div className="hero-dither-mask" aria-hidden="true">
+          <DitheredGraphic
+            variant="flow"
+            fadeDirection="top"
+            patternType="halftone"
+            pixelSize={3}
+            density={1.15}
+            intensity={1}
+            animationSpeed={0.2}
+            pauseOnHeroHide
+            color={HERO_DITHER_COLOR}
+            opacity={1}
+            className="hero-dither-mask__canvas"
+          />
+        </div>
+      </>
+    ),
+    [reduced]
+  );
+
+  return (
+    <HelixRibbonHero
+      className="rainer-helix"
+      height="100svh"
+      screens={2}
+      showNav={false}
+      showClosingGrid={false}
+      headlineStyle="clean"
+      greeting="Constantine Rainer"
+      name="Simanjuntak"
+      portrait={null}
+      projects={HELIX_PROJECTS}
+      brand={identity.name}
+      count={`Frontend Developer · ${ALL_WORKS.length} Karya`}
+      bio="Siswa PPLG & Frontend Developer — membangun School Tour SMK Telkom Purwokerto, HyTrack, dan SAGARA."
+      scrollHint="Gulir untuk lihat karya ↓"
+      background="#ffffff"
+      foreground="#101828"
+      heroForeground="#101828"
+      backdrop={backdrop}
+      bottomFade={false}
+      fontHref={null}
+    />
+  );
+});
+
+/**
+ * Defers mounting of heavy below-the-fold lazy chunks (framer-motion, WebGL2 carousel,
+ * 3D certificate deck) until within `rootMargin` of the viewport, eliminating initial load TBT
+ * while keeping reserved height for zero CLS.
+ */
+function DeferredSection({
+  minHeight,
+  rootMargin = '600px 0px',
+  className,
+  children,
+}: {
+  minHeight: string;
+  rootMargin?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    if (mounted) return;
+    const el = hostRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setMounted(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      entries => {
+        if (entries.some(e => e.isIntersecting)) {
+          setMounted(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [mounted, rootMargin]);
+
+  return (
+    <div ref={hostRef} className={className} style={mounted ? undefined : { minHeight }}>
+      {mounted ? (
+        <Suspense fallback={<div style={{ minHeight }} aria-hidden="true" />}>{children}</Suspense>
+      ) : null}
+    </div>
+  );
+}
+
+/** Isolated Certificate Deck section so card flips never re-render the rest of App. */
+const CertDeckSection = memo(function CertDeckSection({
+  onOpenCert,
+}: {
+  onOpenCert: (href: string) => void;
+}) {
+  const certDeckRef = useRef<TumbleDeckShowcaseHandle | null>(null);
+  const [activeCertIdx, setActiveCertIdx] = useState(0);
+  const activeCertItem = CERTIFICATE_ITEMS[activeCertIdx] ?? CERTIFICATE_ITEMS[0];
+
+  return (
+    <section className="cert-deck" aria-labelledby="sertifikat-title">
+      <div className="cert-deck__head">
+        <div>
+          <p className="eyebrow">Sertifikat</p>
+          <h3 id="sertifikat-title" className="cert-deck__title">
+            Bukti belajar &amp; pencapaian
+          </h3>
+          <p className="cert-deck__hint">
+            Klik, seret kartu, atau gunakan panah untuk membalik sertifikat.
+          </p>
+        </div>
+        <div className="arc-ctrls" role="group" aria-label="Navigasi sertifikat">
+          <button
+            type="button"
+            className="btn btn--glass arc-ctrl"
+            aria-label="Sertifikat sebelumnya"
+            onClick={() => certDeckRef.current?.step(-1)}
+          >
+            <ArrowIcon direction="left" />
+          </button>
+          <button
+            type="button"
+            className="btn btn--glass arc-ctrl"
+            aria-label="Sertifikat berikutnya"
+            onClick={() => certDeckRef.current?.step(1)}
+          >
+            <ArrowIcon direction="right" />
+          </button>
+        </div>
+      </div>
+
+      <div className="cert-deck__stage">
+        <DeferredSection minHeight="clamp(340px, 46vh, 450px)" rootMargin="240px 0px">
+          <TumbleDeckShowcase
+            ref={certDeckRef}
+            cards={CERT_TUMBLE_CARDS}
+            height="clamp(340px, 46vh, 450px)"
+            aspect={1.45}
+            depth={5}
+            scrollPerCard={220}
+            wheelMode="horizontal"
+            imagePosition="center"
+            ariaLabel="Tumpukan kartu sertifikat"
+            onIndexChange={setActiveCertIdx}
+          />
+        </DeferredSection>
+      </div>
+
+      {activeCertItem && (
+        <LiquidGlass asChild variant="frosted" className="cert-deck__footer">
+          <div className="cert-deck__footer-inner">
+            <div className="cert-deck__info">
+              <p className="cert-deck__meta">
+                {activeCertIdx + 1} / {CERTIFICATE_ITEMS.length} · {activeCertItem.date} ·{' '}
+                {activeCertItem.org}
+              </p>
+              <h4 className="cert-deck__active-title">{activeCertItem.title}</h4>
+              <p className="cert-deck__desc">{activeCertItem.concrete}</p>
+            </div>
+            <a
+              className="btn btn--primary cert-deck__cta"
+              href={certPath(activeCertItem.cert.href)}
+              data-cert={certSlug(activeCertItem.cert.href)}
+              onClick={e => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                onOpenCert(activeCertItem.cert.href);
+              }}
+            >
+              <span>Lihat sertifikat</span>
+              <ArrowIcon direction="right" />
+            </a>
+          </div>
+        </LiquidGlass>
+      )}
+    </section>
+  );
+});
+
 export default function App() {
   const reduced = useReducedMotion();
   const isMobile = useMediaQuery('(max-width: 959px)');
   useAnchorLinks(reduced);
-  const srcs = useCovers(projects);
   const route = useDetailRoute();
   const certRoute = useCertRoute();
 
-  const [activeSection, setActiveSection] = useState<SectionId>('beranda');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [detailMounted, setDetailMounted] = useState(() => Boolean(route.detail));
+
+  useEffect(() => {
+    if (route.detail) setDetailMounted(true);
+  }, [route.detail]);
 
   const detailOriginRef = useRef<OriginSnapshot | null>(null);
   const arcRef = useRef<ArcGalleryHandle | null>(null);
-  const certDeckRef = useRef<TumbleDeckShowcaseHandle | null>(null);
-  const [activeCertIdx, setActiveCertIdx] = useState(0);
   const certReturnRef = useRef<{ scrollY: number; slug: string } | null>(null);
   const restoreCertRef = useRef(false);
   const wasCertActive = useRef(certRoute.active);
-  const activeCertItem = CERTIFICATE_ITEMS[activeCertIdx] ?? CERTIFICATE_ITEMS[0];
 
   // Tutup drawer mobile saat beralih ke desktop atau saat tombol Escape ditekan
   useEffect(() => {
@@ -412,42 +832,6 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileNavOpen]);
-
-  // Sinkronkan indikator aktif sidebar berdasarkan posisi scroll (Beranda -> Karya -> Tentang -> Kontak)
-  useEffect(() => {
-    if (certRoute.active) return;
-
-    const updateActive = () => {
-      const marker = window.innerHeight * 0.35;
-      const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 48;
-      if (nearBottom) {
-        setActiveSection('kontak');
-        return;
-      }
-
-      const karyaEl = document.getElementById('karya');
-      const tentangEl = document.getElementById('tentang');
-      const kontakEl = document.getElementById('kontak');
-
-      if (kontakEl && kontakEl.getBoundingClientRect().top <= marker) {
-        setActiveSection('kontak');
-      } else if (tentangEl && tentangEl.getBoundingClientRect().top <= marker) {
-        setActiveSection('tentang');
-      } else if (karyaEl && karyaEl.getBoundingClientRect().top <= marker) {
-        setActiveSection('karya');
-      } else {
-        setActiveSection('beranda');
-      }
-    };
-
-    updateActive();
-    window.addEventListener('scroll', updateActive, { passive: true });
-    window.addEventListener('resize', updateActive, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', updateActive);
-      window.removeEventListener('resize', updateActive);
-    };
-  }, [certRoute.active]);
 
   // Pulihkan posisi scroll dan fokus tautan sertifikat saat kembali dari preview sertifikat
   useLayoutEffect(() => {
@@ -519,56 +903,82 @@ export default function App() {
     setMetaTag('name', 'twitter:image', imageHref);
   }, [route.detail, certRoute.active, certRoute.item]);
 
-  const openDetail = (targetProject: Project, trigger?: HTMLElement | null) => {
-    detailOriginRef.current = captureOrigin(targetProject, trigger);
-    route.open(slug(targetProject));
-  };
+  const routeOpenRef = useRef(route.open);
+  routeOpenRef.current = route.open;
+  const routeCloseRef = useRef(route.close);
+  routeCloseRef.current = route.close;
+  const certOpenRef = useRef(certRoute.open);
+  certOpenRef.current = certRoute.open;
+  const certCloseRef = useRef(certRoute.close);
+  certCloseRef.current = certRoute.close;
+  const certActiveRef = useRef(certRoute.active);
+  certActiveRef.current = certRoute.active;
+  const detailActiveRef = useRef(Boolean(route.detail));
+  detailActiveRef.current = Boolean(route.detail);
 
-  const openDetailBySlug = (targetSlug: string, trigger?: HTMLElement | null) => {
+  const openDetailBySlug = useCallback((targetSlug: string, trigger?: HTMLElement | null) => {
     const target = ALL_WORKS.find(w => slug(w) === targetSlug);
     if (!target) return;
-    openDetail(target, trigger);
-  };
+    detailOriginRef.current = captureOriginSnapshot(target, trigger);
+    routeOpenRef.current(slug(target));
+  }, []);
 
-  const openCert = (href: string) => {
+  const openCert = useCallback((href: string) => {
     certReturnRef.current = { scrollY: window.scrollY, slug: certSlug(href) };
-    certRoute.open(href);
+    certOpenRef.current(href);
     window.scrollTo(0, 0);
-  };
+  }, []);
 
-  const navigateToSection = (id: SectionId) => {
-    setMobileNavOpen(false);
-    certReturnRef.current = null;
-    if (certRoute.active) certRoute.close();
-    if (route.detail) route.close();
+  const navigateToSection = useCallback(
+    (id: SectionId) => {
+      setMobileNavOpen(false);
+      certReturnRef.current = null;
+      const hadOverlay = certActiveRef.current || detailActiveRef.current;
+      if (certActiveRef.current) certCloseRef.current();
+      if (detailActiveRef.current) routeCloseRef.current();
 
-    const scrollToTarget = () => {
-      if (id === 'beranda') {
-        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-        history.replaceState(null, '', '/');
-        return;
+      const scrollToTarget = () => {
+        if (id === 'beranda') {
+          window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+          history.replaceState(null, '', '/');
+          return;
+        }
+        const target = document.getElementById(id);
+        if (target) {
+          target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+          target.focus({ preventScroll: true });
+          history.replaceState(null, '', `/#${id}`);
+        }
+      };
+
+      if (hadOverlay) {
+        requestAnimationFrame(scrollToTarget);
+      } else {
+        scrollToTarget();
       }
-      const target = document.getElementById(id);
-      if (target) {
-        target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-        target.focus({ preventScroll: true });
-        history.replaceState(null, '', `/#${id}`);
-      }
-    };
+    },
+    [reduced]
+  );
 
-    if (certRoute.active || route.detail) {
-      requestAnimationFrame(scrollToTarget);
-    } else {
-      scrollToTarget();
-    }
-  };
+  const handleArcSelect = useCallback(
+    (item: ArcItem, _index: number, el: HTMLElement) => {
+      if (item.slug) openDetailBySlug(item.slug, el);
+    },
+    [openDetailBySlug]
+  );
 
-  const verifiedLinks = contacts.filter(c => c.value && isValidLink(c.href));
-  const email = verifiedLinks.find(c => c.href.startsWith('mailto:'));
-  const github = verifiedLinks.find(c => c.href.includes('github.com'));
-  const external = (href: string) => (href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
-
-  const effectiveCollapsed = isMobile ? false : sidebarCollapsed;
+  const arcCursor = useMemo(
+    () => (
+      <LiquidGlass
+        variant="frosted"
+        tint="var(--glass-elevated)"
+        className="flex h-16 w-16 items-center justify-center rounded-full text-[12px] font-semibold text-(--text)"
+      >
+        Buka
+      </LiquidGlass>
+    ),
+    []
+  );
 
   return (
     <>
@@ -576,439 +986,231 @@ export default function App() {
         Langsung ke konten
       </a>
 
-      {/* Tombol pembuka sidebar tunggal pada layar ponsel/tablet */}
-      {!mobileNavOpen && (
-        <LiquidGlass asChild variant="frosted" className="sidebar-mobile-trigger">
-          <button
-            type="button"
-            aria-label="Buka navigasi portofolio"
-            aria-expanded={mobileNavOpen}
-            onClick={() => setMobileNavOpen(true)}
-          >
-            <HugeiconsIcon icon={PanelLeftIcon} size={18} />
-          </button>
-        </LiquidGlass>
-      )}
-
-      {mobileNavOpen && (
-        <button
-          type="button"
-          className="sidebar-backdrop"
-          aria-label="Tutup navigasi"
-          onClick={() => setMobileNavOpen(false)}
-        />
-      )}
-
-      {/* Satu-satunya sidebar navigasi portofolio (GlassSidebar) */}
-      <div className={cn('sidebar-dock', mobileNavOpen && 'sidebar-dock--open')}>
-        <GlassSidebar
-          aria-label="Navigasi portofolio"
-          collapsed={effectiveCollapsed}
-          onCollapsedChange={next => {
-            if (isMobile) setMobileNavOpen(false);
-            else setSidebarCollapsed(next);
-          }}
-        >
-          <GlassSidebarHeader>
-            <GlassSidebarToggle />
-            {!effectiveCollapsed && (
-              <div className="sidebar-brand">
-                <span className="sidebar-brand__name">{identity.name}</span>
-                <span className="sidebar-brand__role">Frontend Dev</span>
-              </div>
-            )}
-          </GlassSidebarHeader>
-
-          <GlassSidebarGroup label="Navigasi">
-            <GlassSidebarItem
-              type="button"
-              icon={<HugeiconsIcon icon={Home01Icon} />}
-              active={!certRoute.active && !route.detail && activeSection === 'beranda'}
-              onClick={() => navigateToSection('beranda')}
-            >
-              Beranda
-            </GlassSidebarItem>
-            <GlassSidebarItem
-              type="button"
-              icon={<HugeiconsIcon icon={Layers01Icon} />}
-              badge={ALL_WORKS.length}
-              active={!certRoute.active && (Boolean(route.detail) || activeSection === 'karya')}
-              onClick={() => navigateToSection('karya')}
-            >
-              Karya
-            </GlassSidebarItem>
-            <GlassSidebarItem
-              type="button"
-              icon={<HugeiconsIcon icon={User02Icon} />}
-              active={certRoute.active || (!route.detail && activeSection === 'tentang')}
-              onClick={() => navigateToSection('tentang')}
-            >
-              Tentang
-            </GlassSidebarItem>
-            <GlassSidebarItem
-              type="button"
-              icon={<HugeiconsIcon icon={Mail01Icon} />}
-              active={!certRoute.active && !route.detail && activeSection === 'kontak'}
-              onClick={() => navigateToSection('kontak')}
-            >
-              Kontak
-            </GlassSidebarItem>
-          </GlassSidebarGroup>
-
-          <GlassSidebarFooter>
-            {github && (
-              <GlassSidebarItem
-                asChild
-                icon={<HugeiconsIcon icon={GithubIcon} />}
-                title={effectiveCollapsed ? 'GitHub' : undefined}
-              >
-                <a href={github.href} {...external(github.href)}>
-                  <span className={cn('flex-1 truncate', effectiveCollapsed && 'hidden')}>GitHub</span>
-                </a>
-              </GlassSidebarItem>
-            )}
-            {email && (
-              <GlassSidebarItem
-                asChild
-                icon={<HugeiconsIcon icon={Mail01Icon} />}
-                title={effectiveCollapsed ? 'Kirim email' : undefined}
-              >
-                <a href={email.href}>
-                  <span className={cn('flex-1 truncate', effectiveCollapsed && 'hidden')}>Kirim email</span>
-                </a>
-              </GlassSidebarItem>
-            )}
-          </GlassSidebarFooter>
-        </GlassSidebar>
-      </div>
+      <SidebarNavigation
+        isMobile={isMobile}
+        sidebarCollapsed={sidebarCollapsed}
+        onSidebarCollapsedChange={setSidebarCollapsed}
+        mobileNavOpen={mobileNavOpen}
+        onMobileNavOpenChange={setMobileNavOpen}
+        certActive={certRoute.active}
+        detailActive={Boolean(route.detail)}
+        onNavigate={navigateToSection}
+      />
 
       <div className={cn('app-shell', sidebarCollapsed && 'app-shell--collapsed')}>
-        {!certRoute.active && (
-          <HelixRibbonHero
-            className="rainer-helix"
-            height="100svh"
-            screens={2}
-            showNav={false}
-            showClosingGrid={false}
-            headlineStyle="clean"
-            greeting="Constantine Rainer"
-            name="Simanjuntak"
-            portrait={null}
-            projects={HELIX_PROJECTS}
-            brand={identity.name}
-            count={`Frontend Developer · ${ALL_WORKS.length} Karya`}
-            bio="Siswa PPLG & Frontend Developer — membangun School Tour SMK Telkom Purwokerto, HyTrack, dan SAGARA."
-            scrollHint="Gulir untuk lihat karya ↓"
-            background="#ffffff"
-            foreground="#101828"
-            heroForeground="#101828"
-            backdrop={
-              <>
-                <GradientWave isPlaying={!reduced} className="scale-[1.16]" />
-                <div className="hero-dither-mask" aria-hidden="true">
-                  <DitheredGraphic
-                    variant="flow"
-                    fadeDirection="top"
-                    patternType="halftone"
-                    pixelSize={3}
-                    density={1.15}
-                    intensity={1}
-                    animationSpeed={0.2}
-                    color={['#ffffff']}
-                    opacity={1}
-                    className="hero-dither-mask__canvas"
-                  />
-                </div>
-              </>
-            }
-            bottomFade={false}
-            fontHref={null}
-          />
-        )}
+        {!certRoute.active && <HeroSection reduced={reduced} />}
 
         <main id="konten" tabIndex={-1} className="page app-shell__body">
-        {certRoute.active ? (
-          <div className="container cert-shell">
-            <CertificatePreview item={certRoute.item} onBack={certRoute.close} />
-          </div>
-        ) : (
-          <>
-            {/* Karya pilihan — galeri lengkung WebGL penuh lebar */}
-            <section id="karya" tabIndex={-1} className="works works--arc" aria-labelledby="karya-title">
-              <ArcGallery
-                ref={arcRef}
-                items={ARC_ITEMS}
-                curve={1}
-                split={1}
-                parallax={1}
-                ratio={1.48}
-                wheelMode="horizontal"
-                accent="#101828"
-                ink="#526174"
-                titleWeight={600}
-                captionWeight={400}
-                stageClassName="h-[min(86svh,760px)] min-h-[540px]"
-                cursor={
-                  <LiquidGlass
-                    variant="frosted"
-                    tint="var(--glass-elevated)"
-                    className="flex h-16 w-16 items-center justify-center rounded-full text-[12px] font-semibold text-(--text)"
+          {certRoute.active ? (
+            <div className="container cert-shell">
+              <Suspense fallback={<div style={{ minHeight: '60svh' }} aria-hidden="true" />}>
+                <CertificatePreview item={certRoute.item} onBack={certRoute.close} />
+              </Suspense>
+            </div>
+          ) : (
+            <>
+              {/* Karya pilihan — galeri lengkung WebGL penuh lebar */}
+              <section id="karya" tabIndex={-1} className="works works--arc" aria-labelledby="karya-title">
+                <DeferredSection
+                  minHeight="max(540px, min(86svh, 760px))"
+                  rootMargin="700px 0px"
+                >
+                  <ArcGallery
+                    ref={arcRef}
+                    items={ARC_ITEMS}
+                    curve={1}
+                    split={1}
+                    parallax={1}
+                    ratio={1.48}
+                    wheelMode="horizontal"
+                    accent="#101828"
+                    ink="#526174"
+                    titleWeight={600}
+                    captionWeight={400}
+                    stageClassName="h-[min(86svh,760px)] min-h-[540px]"
+                    cursor={arcCursor}
+                    onSelectItem={handleArcSelect}
                   >
-                    Buka
-                  </LiquidGlass>
-                }
-                onSelectItem={(item, _index, el) => {
-                  if (item.slug) openDetailBySlug(item.slug, el);
-                }}
-              >
-                <div className="arc-head">
-                  <div className="container arc-head__inner">
-                    <div className="arc-head__copy">
-                      <p className="eyebrow">
-                        Karya pilihan{' '}
-                        <span className="arc-head__index">
-                          · 01—{String(ARC_ITEMS.length).padStart(2, '0')}
-                        </span>
-                      </p>
-                      <h2 id="karya-title" className="section__title">
-                        Studi kasus utama.{' '}
-                        <span className="arc-head__hint">Seret atau geser untuk menjelajah.</span>
-                      </h2>
+                    <div className="arc-head">
+                      <div className="container arc-head__inner">
+                        <div className="arc-head__copy">
+                          <p className="eyebrow">
+                            Karya pilihan{' '}
+                            <span className="arc-head__index">
+                              · 01—{String(ARC_ITEMS.length).padStart(2, '0')}
+                            </span>
+                          </p>
+                          <h2 id="karya-title" className="section__title">
+                            Studi kasus utama.{' '}
+                            <span className="arc-head__hint">Seret atau geser untuk menjelajah.</span>
+                          </h2>
+                        </div>
+                        <div className="arc-head__controls">
+                          <button
+                            type="button"
+                            className="btn btn--glass arc-ctrl"
+                            aria-label="Karya sebelumnya"
+                            onClick={() => arcRef.current?.step(-1)}
+                          >
+                            <span aria-hidden="true">←</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn--glass arc-ctrl"
+                            aria-label="Karya berikutnya"
+                            onClick={() => arcRef.current?.step(1)}
+                          >
+                            <span aria-hidden="true">→</span>
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                    <div className="arc-head__controls">
-                      <button
-                        type="button"
-                        className="btn btn--glass arc-ctrl"
-                        aria-label="Karya sebelumnya"
-                        onClick={() => arcRef.current?.step(-1)}
-                      >
-                        <span aria-hidden="true">←</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn--glass arc-ctrl"
-                        aria-label="Karya berikutnya"
-                        onClick={() => arcRef.current?.step(1)}
-                      >
-                        <span aria-hidden="true">→</span>
-                      </button>
+                  </ArcGallery>
+                </DeferredSection>
+              </section>
+
+              <div className="container">
+                {/* Tentang singkat dengan data pengalaman, keahlian, dan sertifikat terverifikasi */}
+                <section id="tentang" tabIndex={-1} className="section about" aria-labelledby="tentang-title">
+                  <div className="about__topo-bg" aria-hidden="true">
+                    <DitheredGraphic
+                      variant="topography"
+                      patternType="stipple"
+                      pixelSize={2}
+                      density={0.86}
+                      intensity={0.95}
+                      color={ABOUT_TOPO_COLOR}
+                      opacity={0.44}
+                      className="about__topo-canvas"
+                    />
+                  </div>
+
+                  <div className="about__intro">
+                    <div className="about__intro-copy">
+                      <header className="section__head">
+                        <p className="eyebrow">Tentang</p>
+                        <h2 id="tentang-title" className="section__title">
+                          “{identity.quote}”
+                        </h2>
+                      </header>
+
+                      <div className="about__lead">
+                        <p className="about__role">
+                          {identity.fullName} · {identity.role}
+                        </p>
+                        <p className="about__text">{identity.about}</p>
+                      </div>
+                    </div>
+
+                    <div className="about__editorial-art" aria-hidden="true">
+                      <DitheredGraphic
+                        variant="torus"
+                        patternType="bayer8"
+                        pixelSize={3}
+                        density={1.04}
+                        intensity={1.12}
+                        color={ABOUT_TORUS_COLOR}
+                        animationSpeed={0.14}
+                        interactive={!isMobile}
+                        opacity={0.94}
+                        className="about__editorial-canvas"
+                      />
                     </div>
                   </div>
+
+                  <div className="skills">
+                    <DeferredSection minHeight="220px" rootMargin="180px 0px">
+                      <StackScrollShowcase
+                        heading="Teknologi & Penerapan"
+                        hint="Arahkan kursor ke ikon untuk melihat penjelasan & karya terkait."
+                        items={STACK_ITEMS}
+                        onSelectWork={openDetailBySlug}
+                      />
+                    </DeferredSection>
+                  </div>
+
+                  <DeferredSection minHeight="320px" rootMargin="180px 0px">
+                    <UnifiedJourneyTimeline
+                      id="journey-title"
+                      milestones={journeyMilestones}
+                      onOpenCert={openCert}
+                    />
+                  </DeferredSection>
+
+                  <CertDeckSection onOpenCert={openCert} />
+                </section>
+
+                {/* Aksen divider Dithered Topography antara Tentang dan Kontak */}
+                <div className="section-dither-divider" aria-hidden="true">
+                  <DitheredGraphic
+                    variant="topography"
+                    patternType="bayer8"
+                    pixelSize={2}
+                    density={0.84}
+                    intensity={1}
+                    color={ABOUT_TOPO_COLOR}
+                    opacity={0.78}
+                    className="section-dither-divider__canvas"
+                  />
                 </div>
-              </ArcGallery>
-            </section>
 
-            <div className="container">
-            {/* Tentang singkat dengan data pengalaman, keahlian, dan sertifikat terverifikasi */}
-            <section id="tentang" tabIndex={-1} className="section about" aria-labelledby="tentang-title">
-              <div className="about__topo-bg" aria-hidden="true">
-                <DitheredGraphic
-                  variant="topography"
-                  patternType="stipple"
-                  pixelSize={2}
-                  density={0.86}
-                  intensity={0.95}
-                  color={['#cbd5e1', '#bae6fd', '#7dd3fc']}
-                  opacity={0.44}
-                  className="about__topo-canvas"
-                />
-              </div>
-
-              <div className="about__intro">
-                <div className="about__intro-copy">
+                {/* Kontak dengan tautan publik terverifikasi */}
+                <section id="kontak" tabIndex={-1} className="section contact" aria-labelledby="kontak-title">
                   <header className="section__head">
-                    <p className="eyebrow">Tentang</p>
-                    <h2 id="tentang-title" className="section__title">
-                      “{identity.quote}”
+                    <p className="eyebrow">Kontak</p>
+                    <h2 id="kontak-title" className="section__title contact__title">
+                      Mari berbincang.
                     </h2>
                   </header>
 
-                  <div className="about__lead">
-                    <p className="about__role">
-                      {identity.fullName} · {identity.role}
-                    </p>
-                    <p className="about__text">{identity.about}</p>
-                  </div>
-                </div>
+                  <p className="contact__lead">
+                    Punya ide proyek web atau ingin berkolaborasi untuk lomba? Kirim email atau lihat repositori publik saya.
+                  </p>
 
-                <div className="about__editorial-art" aria-hidden="true">
-                  <DitheredGraphic
-                    variant="torus"
-                    patternType="bayer8"
-                    pixelSize={3}
-                    density={1.04}
-                    intensity={1.12}
-                    color={['#bae6fd', '#7dd3fc', '#38bdf8', '#0284c7']}
-                    animationSpeed={0.14}
-                    interactive={!isMobile}
-                    opacity={0.94}
-                    className="about__editorial-canvas"
-                  />
-                </div>
-              </div>
-
-              <div className="skills">
-                <StackScrollShowcase
-                  heading="Teknologi & Penerapan"
-                  hint="Arahkan kursor ke ikon untuk melihat penjelasan & karya terkait."
-                  items={STACK_ITEMS}
-                  onSelectWork={(workSlug, trigger) => openDetailBySlug(workSlug, trigger)}
-                />
-              </div>
-
-              <UnifiedJourneyTimeline
-                id="journey-title"
-                milestones={journeyMilestones}
-                onOpenCert={openCert}
-              />
-
-              <section className="cert-deck" aria-labelledby="sertifikat-title">
-                <div className="cert-deck__head">
-                  <div>
-                    <p className="eyebrow">Sertifikat</p>
-                    <h3 id="sertifikat-title" className="cert-deck__title">
-                      Bukti belajar &amp; pencapaian
-                    </h3>
-                    <p className="cert-deck__hint">
-                      Klik, seret kartu, atau gunakan panah untuk membalik sertifikat.
-                    </p>
-                  </div>
-                  <div className="arc-ctrls" role="group" aria-label="Navigasi sertifikat">
-                    <button
-                      type="button"
-                      className="btn btn--glass arc-ctrl"
-                      aria-label="Sertifikat sebelumnya"
-                      onClick={() => certDeckRef.current?.step(-1)}
-                    >
-                      <ArrowIcon direction="left" />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn--glass arc-ctrl"
-                      aria-label="Sertifikat berikutnya"
-                      onClick={() => certDeckRef.current?.step(1)}
-                    >
-                      <ArrowIcon direction="right" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="cert-deck__stage">
-                  <TumbleDeckShowcase
-                    ref={certDeckRef}
-                    cards={CERT_TUMBLE_CARDS}
-                    height="clamp(340px, 46vh, 450px)"
-                    aspect={1.45}
-                    depth={5}
-                    scrollPerCard={220}
-                    wheelMode="horizontal"
-                    imagePosition="center"
-                    ariaLabel="Tumpukan kartu sertifikat"
-                    onIndexChange={setActiveCertIdx}
-                  />
-                </div>
-
-                {activeCertItem && (
-                  <LiquidGlass asChild variant="frosted" className="cert-deck__footer">
-                    <div className="cert-deck__footer-inner">
-                      <div className="cert-deck__info">
-                        <p className="cert-deck__meta">
-                          {activeCertIdx + 1} / {CERTIFICATE_ITEMS.length} · {activeCertItem.date} ·{' '}
-                          {activeCertItem.org}
-                        </p>
-                        <h4 className="cert-deck__active-title">{activeCertItem.title}</h4>
-                        <p className="cert-deck__desc">{activeCertItem.concrete}</p>
-                      </div>
-                      <a
-                        className="btn btn--primary cert-deck__cta"
-                        href={certPath(activeCertItem.cert.href)}
-                        data-cert={certSlug(activeCertItem.cert.href)}
-                        onClick={e => {
-                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                          e.preventDefault();
-                          openCert(activeCertItem.cert.href);
-                        }}
-                      >
-                        <span>Lihat sertifikat</span>
+                  <div className="contact__actions">
+                    {EMAIL_LINK && (
+                      <a className="btn btn--primary" href={EMAIL_LINK.href}>
+                        <span>Kirim email</span>
                         <ArrowIcon direction="right" />
                       </a>
-                    </div>
-                  </LiquidGlass>
-                )}
-              </section>
-            </section>
+                    )}
+                    {GITHUB_LINK && (
+                      <a className="btn btn--glass" href={GITHUB_LINK.href} {...externalAttrs(GITHUB_LINK.href)}>
+                        <span>GitHub</span>
+                        <ExternalIcon />
+                        <span className="sr-only"> (tab baru)</span>
+                      </a>
+                    )}
+                  </div>
 
-            {/* Aksen divider Dithered Topography antara Tentang dan Kontak */}
-            <div className="section-dither-divider" aria-hidden="true">
-              <DitheredGraphic
-                variant="topography"
-                patternType="bayer8"
-                pixelSize={2}
-                density={0.84}
-                intensity={1}
-                color={['#cbd5e1', '#bae6fd', '#7dd3fc']}
-                opacity={0.78}
-                className="section-dither-divider__canvas"
-              />
-            </div>
-
-            {/* Kontak dengan tautan publik terverifikasi */}
-            <section id="kontak" tabIndex={-1} className="section contact" aria-labelledby="kontak-title">
-              <header className="section__head">
-                <p className="eyebrow">Kontak</p>
-                <h2 id="kontak-title" className="section__title contact__title">
-                  Mari berbincang.
-                </h2>
-              </header>
-
-              <p className="contact__lead">
-                Punya ide proyek web atau ingin berkolaborasi untuk lomba? Kirim email atau lihat repositori publik saya.
-              </p>
-
-              <div className="contact__actions">
-                {email && (
-                  <a className="btn btn--primary" href={email.href}>
-                    <span>Kirim email</span>
-                    <ArrowIcon direction="right" />
-                  </a>
-                )}
-                {github && (
-                  <a className="btn btn--glass" href={github.href} {...external(github.href)}>
-                    <span>GitHub</span>
-                    <ExternalIcon />
-                    <span className="sr-only"> (tab baru)</span>
-                  </a>
-                )}
+                  {VERIFIED_LINKS.length > 0 && (
+                    <LiquidGlass asChild variant="frosted" className="contact__tray">
+                      <ul className="contact__list">
+                        {VERIFIED_LINKS.map(c => (
+                          <li key={c.label}>
+                            <a className="contact__row" href={c.href} {...externalAttrs(c.href)}>
+                              <span className="label contact__label">
+                                <ContactIcon label={c.label} value={c.value} href={c.href} />
+                                <span>{c.label}</span>
+                              </span>
+                              <span className="contact__value">
+                                {c.value}
+                                {c.href.startsWith('http') && <span className="sr-only"> (tab baru)</span>}
+                              </span>
+                              <span className="contact__arrow" aria-hidden="true">
+                                {c.href.startsWith('http') ? '↗' : '→'}
+                              </span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </LiquidGlass>
+                  )}
+                </section>
               </div>
-
-              {verifiedLinks.length > 0 && (
-                <LiquidGlass asChild variant="frosted" className="contact__tray">
-                  <ul className="contact__list">
-                    {verifiedLinks.map(c => (
-                      <li key={c.label}>
-                        <a className="contact__row" href={c.href} {...external(c.href)}>
-                          <span className="label contact__label">
-                            <ContactIcon label={c.label} value={c.value} href={c.href} />
-                            <span>{c.label}</span>
-                          </span>
-                          <span className="contact__value">
-                            {c.value}
-                            {c.href.startsWith('http') && <span className="sr-only"> (tab baru)</span>}
-                          </span>
-                          <span className="contact__arrow" aria-hidden="true">
-                            {c.href.startsWith('http') ? '↗' : '→'}
-                          </span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </LiquidGlass>
-              )}
-            </section>
-            </div>
-          </>
-        )}
-      </main>
+            </>
+          )}
+        </main>
 
         <footer className="site-footer app-shell__body" aria-label="Footer portofolio">
           <div className="container site-footer__bar">
@@ -1056,10 +1258,10 @@ export default function App() {
               </a>
             </nav>
 
-            {verifiedLinks.length > 0 && (
+            {VERIFIED_LINKS.length > 0 && (
               <div className="site-footer__socials">
-                {verifiedLinks.map(c => (
-                  <a key={c.label} href={c.href} {...external(c.href)}>
+                {VERIFIED_LINKS.map(c => (
+                  <a key={c.label} href={c.href} {...externalAttrs(c.href)}>
                     <span>{c.label}</span>
                     {c.href.startsWith('http') && <span className="sr-only"> (tab baru)</span>}
                   </a>
@@ -1078,7 +1280,7 @@ export default function App() {
                 pixelSize={isMobile ? 2 : 3}
                 density={1.1}
                 intensity={1.08}
-                color={['#bae6fd', '#7dd3fc', '#38bdf8', '#0ea5e9', '#0284c7']}
+                color={FOOTER_WORDMARK_COLOR}
                 animationSpeed={0.14}
                 interactive={!isMobile}
                 className="site-footer__dither"
@@ -1089,15 +1291,17 @@ export default function App() {
         </footer>
       </div>
 
-      {!certRoute.active && (
-        <DetailDialog
-          project={route.detail}
-          src={route.detail ? route.detail.image || srcs?.[projects.indexOf(route.detail)] : undefined}
-          reduced={reduced}
-          originRef={detailOriginRef}
-          backLabel="Kembali"
-          onClose={route.close}
-        />
+      {!certRoute.active && detailMounted && (
+        <Suspense fallback={null}>
+          <DetailDialog
+            project={route.detail}
+            src={route.detail?.image}
+            reduced={reduced}
+            originRef={detailOriginRef}
+            backLabel="Kembali"
+            onClose={route.close}
+          />
+        </Suspense>
       )}
     </>
   );

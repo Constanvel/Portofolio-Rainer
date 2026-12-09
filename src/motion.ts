@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import Lenis from 'lenis';
-import 'lenis/dist/lenis.css';
+import type Lenis from 'lenis';
 
 export let lenis: Lenis | null = null;
 
@@ -19,17 +18,21 @@ export function useMediaQuery(query: string) {
 export const useReducedMotion = () => useMediaQuery('(prefers-reduced-motion: reduce)');
 
 /**
- * Lenis hanya untuk desktop (pointer halus) tanpa reduced motion.
- * autoRaf = satu-satunya loop requestAnimationFrame untuk scroll.
- * Sentuh tetap native (syncTouch default false).
+ * Lenis hanya dimuat secara dinamis bila diaktifkan (tidak membebani bundle awal).
  */
 export function useSmoothScroll(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
-    const instance = new Lenis({ autoRaf: true, lerp: 0.14, wheelMultiplier: 1 });
-    lenis = instance;
+    let cancelled = false;
+    let instance: Lenis | null = null;
+    Promise.all([import('lenis'), import('lenis/dist/lenis.css')]).then(([{ default: LenisCtor }]) => {
+      if (cancelled) return;
+      instance = new LenisCtor({ autoRaf: true, lerp: 0.14, wheelMultiplier: 1 });
+      lenis = instance;
+    });
     return () => {
-      instance.destroy();
+      cancelled = true;
+      instance?.destroy();
       lenis = null;
     };
   }, [enabled]);
