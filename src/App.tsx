@@ -16,8 +16,7 @@ import HelixRibbonHero, { type HelixProject } from '@/components/ui/helix-ribbon
 import { GradientWave } from '@/components/ui/gradient-wave';
 import { ArcGallery, type ArcGalleryHandle, type ArcItem } from '@/components/ui/arc-gallery';
 import { StackScrollShowcase, type StackItem } from '@/components/ui/text-scroll-animation';
-import Trail from './components/Trail';
-import ScrollTimeline, { type Milestone } from '@/components/ui/scroll-timeline';
+import UnifiedJourneyTimeline from '@/components/ui/unified-journey-timeline';
 import TumbleDeckShowcase, {
   type TumbleCard,
   type TumbleDeckShowcaseHandle,
@@ -40,6 +39,7 @@ import {
   contacts,
   identity,
   isValidLink,
+  journeyMilestones,
   learning,
   projects,
   skills,
@@ -65,16 +65,6 @@ import {
 type SectionId = 'beranda' | 'karya' | 'tentang' | 'kontak';
 
 const ALL_WORKS = [...projects, ...archive];
-
-const PLAIN_LEARNING: Learning[] = learning.map(({ cert: _cert, ...rest }) => rest);
-const LEARNING_MILESTONES: Milestone[] = PLAIN_LEARNING.map((item, idx) => ({
-  id: `learning-${idx + 1}`,
-  date: item.date,
-  title: item.title,
-  org: item.org,
-  description: item.concrete,
-}));
-const PLAIN_ACHIEVEMENTS: Learning[] = achievements.map(({ cert: _cert, ...rest }) => rest);
 
 const CERTIFICATE_ITEMS = [...learning, ...achievements].filter(
   (item): item is Learning & { cert: NonNullable<Learning['cert']> } => Boolean(item.cert)
@@ -866,21 +856,11 @@ export default function App() {
                 />
               </div>
 
-              <section className="about__learning" aria-labelledby="trail-title">
-                <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 id="trail-title" className="eyebrow">
-                    Jejak belajar
-                  </h3>
-                  <span className="text-[0.8rem] font-medium tabular-nums text-[#64748B]">
-                    {LEARNING_MILESTONES.length} fase perjalanan
-                  </span>
-                </div>
-                <ScrollTimeline milestones={LEARNING_MILESTONES} />
-              </section>
-
-              <div className="about__achievements">
-                <Trail id="achievements-title" title="Pencapaian" items={PLAIN_ACHIEVEMENTS} />
-              </div>
+              <UnifiedJourneyTimeline
+                id="journey-title"
+                milestones={journeyMilestones}
+                onOpenCert={openCert}
+              />
 
               <section className="cert-deck" aria-labelledby="sertifikat-title">
                 <div className="cert-deck__head">
