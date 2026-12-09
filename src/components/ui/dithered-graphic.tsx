@@ -17,7 +17,15 @@ import * as React from "react";
 
 export type DitherPatternType = "bayer8" | "bayer4" | "halftone" | "stipple";
 export type DitherFadeDirection = "bottom" | "top" | "left" | "right" | "radial" | "diagonal";
-export type DitherVariant = "band" | "sphere" | "wave" | "divider" | "wordmark";
+export type DitherVariant =
+  | "band"
+  | "sphere"
+  | "torus"
+  | "topography"
+  | "flow"
+  | "wave"
+  | "divider"
+  | "wordmark";
 export type DitherMaskMode = "fill" | "cutout" | "horizon-invert";
 
 export type DitheredGraphicProps = {
@@ -245,7 +253,101 @@ export default function DitheredGraphic({
       draw();
     };
 
-    const sampleField = (nx: number, ny: number, t: number): number => {
+    const sampleField = (
+      nx: number,
+      ny: number,
+      t: number,
+      ptr: { x: number; y: number; active: boolean }
+    ): number => {
+      if (variant === "torus") {
+        // Quick bounding reject outside the torus outer envelope
+        const sx = (nx - 0.5) * 2;
+        const sy = (ny - 0.5) * 2;
+        if (sx * sx + sy * sy > 0.96) return 0;
+
+        // Subtle interactive perspective tilt + ambient slow tumble
+        const tiltX = interactive && ptr.active ? (ptr.x - 0.5) * 0.55 : 0;
+        const tiltY = interactive && ptr.active ? (ptr.y - 0.5) * 0.45 : 0;
+        const rotX = 0.72 + Math.sin(t * 0.55) * 0.14 + tiltY;
+        const rotY = Math.cos(t * 0.42) * 0.22 + tiltX;
+
+        const cx = Math.cos(rotX), snx = Math.sin(rotX);
+        const cy = Math.cos(rotY), sny = Math.sin(rotY);
+        const R = 0.52;
+        const tube = 0.25;
+
+        // Raymarch rotated 3D torus SDF (Orthographic-friendly framing)
+        let depth = -1.2;
+        let hit = false;
+        let hx = sx, hy = sy, hz = 0;
+
+        for (let s = 0; s < 14; s++) {
+          const z = depth;
+          // Rotate point p=(sx, sy, z) around Y then X
+          const x1 = sx * cy - z * sny;
+          const z1 = sx * sny + z * cy;
+          const y2 = sy * cx - z1 * snx;
+          const z2 = sy * snx + z1 * cx;
+
+          const qx = Math.hypot(x1, z2) - R;
+          const d = Math.hypot(qx, y2) - tube;
+          if (d < 0.008) {
+            hit = true;
+            hx = sx;
+            hy = sy;
+            hz = z;
+            break;
+          }
+          if (depth > 1.2) break;
+          depth += Math.max(0.03, d * 0.85);
+        }
+
+        if (!hit) return 0;
+
+        // Analytical finite-difference normal for crisp directional key lighting
+        const eps = 0.015;
+        const evalSdf = (px: number, py: number, pz: number) => {
+          const x1 = px * cy - pz * sny;
+          const z1 = px * sny + pz * cy;
+          const y2 = py * cx - z1 * snx;
+          const z2 = py * snx + z1 * cx;
+          return Math.hypot(Math.hypot(x1, z2) - R, y2) - tube;
+        };
+        const gx = evalSdf(hx + eps, hy, hz) - evalSdf(hx - eps, hy, hz);
+        const gy = evalSdf(hx, hy + eps, hz) - evalSdf(hx, hy - eps, hz);
+        const gz = evalSdf(hx, hy, hz + eps) - evalSdf(hx, hy, hz - eps);
+        const glen = Math.hypot(gx, gy, gz) || 1;
+        const nx3 = gx / glen, ny3 = gy / glen, nz3 = gz / glen;
+
+        // Key light top-left-front, negative nz points toward viewer in camera space
+        const diff = Math.max(0, nx3 * -0.42 + ny3 * -0.52 + nz3 * -0.74);
+        const rim = Math.pow(1 - Math.max(0, -nz3), 2.1) * 0.36;
+        return clamp01((1 - diff) * 0.84 + rim + 0.08);
+      }
+
+      if (variant === "topography") {
+        // Layered elevation ridge strata rendered with stepped ordered density
+        const ridge0 = 0.24 + Math.sin(nx * 5.2 + t * 0.4) * 0.055 + Math.cos(nx * 11.4 - t * 0.25) * 0.025;
+        const ridge1 = 0.44 + Math.sin(nx * 4.4 + 1.3 - t * 0.32) * 0.065 + Math.sin(nx * 9.8 + 0.7) * 0.028;
+        const ridge2 = 0.66 + Math.cos(nx * 5.8 + 2.1 + t * 0.28) * 0.055 + Math.sin(nx * 12.2 - 0.5) * 0.022;
+        const horizFade = Math.sin(nx * Math.PI);
+        const crestWeight =
+          (ny > ridge0 ? clamp01(1 - (ny - ridge0) / 0.22) * 0.34 : 0) +
+          (ny > ridge1 ? clamp01(1 - (ny - ridge1) / 0.24) * 0.56 : 0) +
+          (ny > ridge2 ? clamp01(1 - (ny - ridge2) / 0.26) * 0.86 : 0);
+        return clamp01(crestWeight * Math.pow(clamp01(horizFade), 0.35));
+      }
+
+      if (variant === "flow") {
+        // Billowing wave stream descending toward upper edge while settling at base
+        const ribbonA = 0.46 + Math.sin(nx * Math.PI * 2.2 + t * 0.75) * 0.16 + Math.cos(nx * Math.PI * 4.1 - t * 0.45) * 0.07;
+        const ribbonB = 0.62 + Math.cos(nx * Math.PI * 1.9 - t * 0.55) * 0.14 + Math.sin(nx * Math.PI * 3.5 + t * 0.3) * 0.05;
+        const bandA = Math.exp(-Math.pow((ny - ribbonA) / 0.24, 2));
+        const bandB = Math.exp(-Math.pow((ny - ribbonB) / 0.28, 2));
+        const baseDissolve = fadeDirection === "top" ? Math.pow(ny, 1.35) : Math.pow(1 - ny, 1.25);
+        return clamp01((bandA * 0.62 + bandB * 0.48) * 0.68 + baseDissolve * 0.42);
+      }
+
       if (variant === "sphere") {
         const dx = (nx - 0.5) * 2;
         const dy = (ny - 0.5) * 2;
@@ -318,7 +420,7 @@ export default function DitheredGraphic({
           const nx = (x + 0.5) / cols;
 
           let ptrBoost = 0;
-          if (interactive && ptr.active) {
+          if (interactive && ptr.active && variant !== "torus") {
             const dx = nx - ptr.x;
             const dy = (ny - ptr.y) * (height / Math.max(1, width));
             const dist = Math.sqrt(dx * dx + dy * dy);
@@ -389,7 +491,7 @@ export default function DitheredGraphic({
             continue;
           }
 
-          const rawVal = sampleField(nx, ny, phase);
+          const rawVal = sampleField(nx, ny, phase, ptr);
           const val = clamp01(rawVal * density + ptrBoost);
           if (val <= 0.008) continue;
 
