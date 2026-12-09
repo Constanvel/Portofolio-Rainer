@@ -17,6 +17,7 @@ import { GradientWave } from '@/components/ui/gradient-wave';
 import { ArcGallery, type ArcGalleryHandle, type ArcItem } from '@/components/ui/arc-gallery';
 import { StackScrollShowcase, type StackItem } from '@/components/ui/text-scroll-animation';
 import Trail from './components/Trail';
+import DitheredLearningTimeline from '@/components/ui/c-timeline-8';
 import TumbleDeckShowcase, {
   type TumbleCard,
   type TumbleDeckShowcaseHandle,
@@ -858,8 +859,15 @@ export default function App() {
                 />
               </div>
 
-              <div className="about__trails">
-                <Trail id="trail-title" title="Jejak belajar" items={PLAIN_LEARNING} />
+              <div className="about__learning">
+                <DitheredLearningTimeline
+                  id="trail-title"
+                  title="Jejak belajar"
+                  items={PLAIN_LEARNING}
+                />
+              </div>
+
+              <div className="about__achievements">
                 <Trail id="achievements-title" title="Pencapaian" items={PLAIN_ACHIEVEMENTS} />
               </div>
 
