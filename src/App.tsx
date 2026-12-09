@@ -709,12 +709,13 @@ export default function App() {
                 <GradientWave isPlaying={!reduced} className="scale-[1.16]" />
                 <div className="hero-dither-mask" aria-hidden="true">
                   <DitheredGraphic
-                    variant="band"
+                    variant="flow"
                     fadeDirection="top"
-                    patternType="bayer8"
+                    patternType="halftone"
                     pixelSize={3}
-                    density={1.18}
+                    density={1.15}
                     intensity={1}
+                    animationSpeed={0.2}
                     color={['#ffffff']}
                     opacity={1}
                     className="hero-dither-mask__canvas"
@@ -765,7 +766,12 @@ export default function App() {
                 <div className="arc-head">
                   <div className="container arc-head__inner">
                     <div className="arc-head__copy">
-                      <p className="eyebrow">Karya pilihan</p>
+                      <p className="eyebrow">
+                        Karya pilihan{' '}
+                        <span className="arc-head__index">
+                          · 01—{String(ARC_ITEMS.length).padStart(2, '0')}
+                        </span>
+                      </p>
                       <h2 id="karya-title" className="section__title">
                         Studi kasus utama.{' '}
                         <span className="arc-head__hint">Seret atau geser untuk menjelajah.</span>
@@ -797,6 +803,19 @@ export default function App() {
             <div className="container">
             {/* Tentang singkat dengan data pengalaman, keahlian, dan sertifikat terverifikasi */}
             <section id="tentang" tabIndex={-1} className="section about" aria-labelledby="tentang-title">
+              <div className="about__topo-bg" aria-hidden="true">
+                <DitheredGraphic
+                  variant="topography"
+                  patternType="stipple"
+                  pixelSize={2}
+                  density={0.86}
+                  intensity={0.95}
+                  color={['#cbd5e1', '#bae6fd', '#7dd3fc']}
+                  opacity={0.44}
+                  className="about__topo-canvas"
+                />
+              </div>
+
               <div className="about__intro">
                 <div className="about__intro-copy">
                   <header className="section__head">
@@ -816,15 +835,15 @@ export default function App() {
 
                 <div className="about__editorial-art" aria-hidden="true">
                   <DitheredGraphic
-                    variant="sphere"
+                    variant="torus"
                     patternType="bayer8"
                     pixelSize={3}
-                    density={0.96}
-                    intensity={1.08}
+                    density={1.04}
+                    intensity={1.12}
                     color={['#bae6fd', '#7dd3fc', '#38bdf8', '#0284c7']}
                     animationSpeed={0.14}
                     interactive={!isMobile}
-                    opacity={0.9}
+                    opacity={0.94}
                     className="about__editorial-canvas"
                   />
                 </div>
@@ -920,17 +939,16 @@ export default function App() {
               </section>
             </section>
 
-            {/* Aksen divider micro Bayer dither antara Tentang dan Kontak */}
+            {/* Aksen divider Dithered Topography antara Tentang dan Kontak */}
             <div className="section-dither-divider" aria-hidden="true">
               <DitheredGraphic
-                variant="divider"
-                fadeDirection="top"
+                variant="topography"
                 patternType="bayer8"
                 pixelSize={2}
-                density={0.86}
+                density={0.84}
                 intensity={1}
                 color={['#cbd5e1', '#bae6fd', '#7dd3fc']}
-                opacity={0.9}
+                opacity={0.78}
                 className="section-dither-divider__canvas"
               />
             </div>
