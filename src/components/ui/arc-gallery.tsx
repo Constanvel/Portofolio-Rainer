@@ -148,11 +148,14 @@ void main() {
     }
   }
   vec2 split = vec2(uSplit, 0.0);
+  bool hasSplit = abs(uSplit) > 0.0002;
 
-  // The name and caption.
+  // The name and caption (skip extra chromatic taps at rest to cut texture bandwidth by 67%).
   vec4 tc = texture(uText, vUv);
-  vec4 text = vec4(texture(uText, vUv + split).r, tc.g, texture(uText, vUv - split).b, tc.a);
-  text.a = max(text.a, max(text.r, text.b));
+  vec4 text = hasSplit
+    ? vec4(texture(uText, vUv + split).r, tc.g, texture(uText, vUv - split).b, tc.a)
+    : tc;
+  if (hasSplit) text.a = max(text.a, max(text.r, text.b));
 
   // The picture, inside its rounded frame.
   vec2 px = vUv * uSize;
@@ -162,7 +165,9 @@ void main() {
   float inside = 1.0 - smoothstep(-0.75, 0.75, d);
   vec2 local = (px - uImg.xy) / uImg.zw;
   vec2 puv = photoUv(local);
-  vec3 photo = vec3(texture(uPhoto, puv + split * 1.4).r, texture(uPhoto, puv).g, texture(uPhoto, puv - split * 1.4).b);
+  vec3 photo = hasSplit
+    ? vec3(texture(uPhoto, puv + split * 1.4).r, texture(uPhoto, puv).g, texture(uPhoto, puv - split * 1.4).b)
+    : texture(uPhoto, puv).rgb;
 
   vec4 col = vec4(photo, 1.0) * inside + text * (1.0 - inside);
   // Crisp 1px #E2E8F0 hairline border around each screenshot frame for light backgrounds.
@@ -222,12 +227,18 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
     const el = canvas.current!;
     const dot = pane.querySelector<HTMLDivElement>("[data-cursor]");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const gl = el.getContext("webgl2", { premultipliedAlpha: true, antialias: true });
+    const gl = el.getContext("webgl2", {
+      premultipliedAlpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: "high-performance",
+    });
     if (!gl) return;
     const n = items.length;
     if (!n) return;
 
-    // The program and one finely divided plane, shared by every panel, so it can bend smoothly.
+    // The program and one curved plane, shared by every panel (24x3 keeps curve silky with 4x fewer vertices).
     const shader = (type: number, src: string) => {
       const s = gl.createShader(type)!;
       gl.shaderSource(s, src);
@@ -241,8 +252,8 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
     gl.attachShader(prog, vs);
     gl.attachShader(prog, fs);
     gl.linkProgram(prog);
-    const SX = 48;
-    const SY = 6;
+    const SX = 24;
+    const SY = 3;
     const verts: number[] = [];
     for (let j = 0; j <= SY; j++) for (let i = 0; i <= SX; i++) verts.push(i / SX - 0.5, j / SY - 0.5);
     const idx: number[] = [];
@@ -279,18 +290,17 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
       par: u("uPar"),
     };
 
-    // Each panel has two textures: its name and caption drawn on a canvas, and the photo itself, so the photo can
-    // drift inside its frame while everything bends as one.
-    const pictures = items.map((it) => {
+    // Defer image decoding and 2D text canvas uploads until approaching viewport so Hero load stays unblocked.
+    const pictures = items.map(() => {
       const img = new Image();
       img.crossOrigin = "anonymous";
       img.decoding = "async";
-      img.src = it.image;
       return img;
     });
     const textures = items.map(() => gl.createTexture()!);
     const photos = items.map(() => gl.createTexture()!);
     let disposed = false;
+    let assetsStarted = false;
     const upload = (i: number) => {
       const img = pictures[i];
       if (disposed || !img.complete || !img.naturalWidth) return;
@@ -307,8 +317,13 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
     let W = 0;
     let H = 0;
     let dpr = 1;
+    let paneRect: DOMRect | null = null;
     let size = { w: 0, h: 0, img: 0, top: 0, name: 0, cap: 0, wrap: 0 };
     let gap = 0;
+
+    // Single reusable offscreen canvas for painting all panel labels without allocating N canvases per resize
+    const labelCanvas = document.createElement("canvas");
+    const labelCtx = labelCanvas.getContext("2d")!;
 
     const paint = (i: number) => {
       if (disposed) return;
@@ -316,10 +331,13 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
       const cw = Math.round(size.w * dpr);
       const ch = Math.round(size.h * dpr);
       if (!cw || !ch) return;
-      const c = document.createElement("canvas");
-      c.width = cw;
-      c.height = ch;
-      const g = c.getContext("2d")!;
+      if (labelCanvas.width !== cw || labelCanvas.height !== ch) {
+        labelCanvas.width = cw;
+        labelCanvas.height = ch;
+      } else {
+        labelCtx.clearRect(0, 0, cw, ch);
+      }
+      const g = labelCtx;
       const name = size.name * dpr;
       const numStr = `${String(i + 1).padStart(2, "0")}`;
       const numSize = Math.max(11 * dpr, name * 0.72);
@@ -353,7 +371,7 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
       }
       gl.bindTexture(gl.TEXTURE_2D, textures[i]);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, labelCanvas);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -362,10 +380,11 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
     const paintAll = () => items.forEach((_, i) => paint(i));
 
     const layout = () => {
+      paneRect = pane.getBoundingClientRect();
       W = pane.clientWidth;
       H = pane.clientHeight;
       if (!W || !H) return;
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(1.5, window.devicePixelRatio || 1);
       el.width = Math.round(W * dpr);
       el.height = Math.round(H * dpr);
       const phone = W < 640;
@@ -382,7 +401,7 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
       const img = w / ratio;
       size = { w, h: top + img + cap * (1.1 + 1.35 * 3), img, top, name, cap, wrap };
       gap = phone ? 14 : upright ? 18 : 24;
-      paintAll();
+      if (assetsStarted) paintAll();
     };
 
     let raf = 0;
@@ -513,19 +532,6 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
       wake();
     };
 
-    const io = new IntersectionObserver(
-      ([e]) => {
-        visible = e.isIntersecting;
-        if (visible) {
-          maybeReveal();
-          wake();
-        }
-      },
-      { threshold: 0.12 },
-    );
-    io.observe(pane);
-
-    layout();
     const loaders = pictures.map((img, i) => {
       const fn = () => {
         upload(i);
@@ -535,15 +541,50 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
       return fn;
     });
     born = Infinity;
-    Promise.all([document.fonts.ready, ...pictures.map((img) => img.decode().catch(() => undefined))]).then(() => {
-      if (disposed) return;
+
+    const loadAssets = () => {
+      if (assetsStarted || disposed) return;
+      assetsStarted = true;
       paintAll();
-      items.forEach((_, i) => upload(i));
-      assetsReady = true;
-      const rect = pane.getBoundingClientRect();
-      if (rect.top < window.innerHeight && rect.bottom > 0) visible = true;
-      maybeReveal();
-    });
+      pictures.forEach((img, i) => {
+        if (!img.src) img.src = items[i].image;
+      });
+      Promise.all([document.fonts.ready, ...pictures.map((img) => img.decode().catch(() => undefined))]).then(() => {
+        if (disposed) return;
+        paintAll();
+        items.forEach((_, i) => upload(i));
+        assetsReady = true;
+        const rect = pane.getBoundingClientRect();
+        if (rect.top < window.innerHeight && rect.bottom > 0) visible = true;
+        maybeReveal();
+      });
+    };
+
+    const preloadIo = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          loadAssets();
+          preloadIo.disconnect();
+        }
+      },
+      { rootMargin: "500px" },
+    );
+    preloadIo.observe(pane);
+
+    const io = new IntersectionObserver(
+      ([e]) => {
+        visible = e.isIntersecting;
+        if (visible) {
+          loadAssets();
+          maybeReveal();
+          wake();
+        }
+      },
+      { threshold: 0.05 },
+    );
+    io.observe(pane);
+
+    layout();
     let timer = 0;
     const ro = new ResizeObserver(() => {
       clearTimeout(timer);
@@ -553,11 +594,13 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
       }, 80);
     });
     ro.observe(pane);
-    wake();
 
+    const onEnter = () => {
+      paneRect = pane.getBoundingClientRect();
+    };
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
-      const b = pane.getBoundingClientRect();
+      const b = paneRect || pane.getBoundingClientRect();
       ptr.tx = e.clientX - b.left - b.width / 2;
       ptr.ty = e.clientY - b.top - b.height / 2;
       if (!ptr.inside) {
@@ -634,6 +677,7 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
       wake();
     };
     pane.addEventListener("wheel", onWheel, { passive: false });
+    pane.addEventListener("pointerenter", onEnter);
     pane.addEventListener("pointermove", onMove);
     pane.addEventListener("pointerleave", onLeave);
     pane.addEventListener("pointerdown", onDown);
@@ -646,9 +690,11 @@ export const ArcGallery = forwardRef<ArcGalleryHandle, Props>(function ArcGaller
       nudgeRef.current = null;
       pictures.forEach((img, i) => img.removeEventListener("load", loaders[i]));
       cancelAnimationFrame(raf);
+      preloadIo.disconnect();
       io.disconnect();
       clearTimeout(timer);
       ro.disconnect();
+      pane.removeEventListener("pointerenter", onEnter);
       pane.removeEventListener("pointermove", onMove);
       pane.removeEventListener("pointerleave", onLeave);
       pane.removeEventListener("wheel", onWheel);
