@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import gsap from "gsap";
 
 /*
  * Tumble Deck Showcase — a stack of cards standing on edge, one behind the
@@ -201,6 +200,8 @@ const TumbleDeckShowcase = React.forwardRef<TumbleDeckShowcaseHandle, TumbleDeck
       const s = state.current;
       let target = s.pos;
       let running = false;
+      let rafId = 0;
+      let lastTime = 0;
       let idle: ReturnType<typeof setTimeout> | undefined;
       let acc = 0;
 
@@ -212,16 +213,20 @@ const TumbleDeckShowcase = React.forwardRef<TumbleDeckShowcaseHandle, TumbleDeck
         }
       };
 
-      const follow = () => {
-        const dt = gsap.ticker.deltaRatio(60) / 60;
+      const follow = (now: number) => {
+        rafId = 0;
+        const dt = lastTime === 0 ? 1 / 60 : Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
         s.pos += (target - s.pos) * (1 - Math.exp(-dt * 9));
         if (Math.abs(target - s.pos) < 2e-3) {
           s.pos = target;
-          gsap.ticker.remove(follow);
           running = false;
         }
         emitIndex(s.pos);
         paint();
+        if (running) {
+          rafId = requestAnimationFrame(follow);
+        }
       };
 
       const push = (to: number) => {
@@ -233,7 +238,8 @@ const TumbleDeckShowcase = React.forwardRef<TumbleDeckShowcaseHandle, TumbleDeck
           paint();
         } else if (!running) {
           running = true;
-          gsap.ticker.add(follow);
+          lastTime = performance.now();
+          rafId = requestAnimationFrame(follow);
         }
       };
 
@@ -307,7 +313,8 @@ const TumbleDeckShowcase = React.forwardRef<TumbleDeckShowcaseHandle, TumbleDeck
       paint();
       return () => {
         clearTimeout(idle);
-        gsap.ticker.remove(follow);
+        if (rafId) cancelAnimationFrame(rafId);
+        running = false;
         root.removeEventListener("wheel", onWheel);
         root.removeEventListener("pointerdown", onDown);
         root.removeEventListener("pointermove", onMove);

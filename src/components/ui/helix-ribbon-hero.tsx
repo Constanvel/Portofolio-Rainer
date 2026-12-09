@@ -187,8 +187,8 @@ const CSS = [
   ".hrh-card-img{position:relative;overflow:hidden;background:var(--surface,#f7f9fc)}",
   ".hrh-card-img img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}",
   ".hrh-cap{display:flex;justify-content:space-between;gap:8px;padding-top:10px;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;line-height:1}",
-  "@keyframes hrh-rise{from{transform:translateY(60%);filter:blur(12px);opacity:0}60%{opacity:1}to{transform:none;filter:blur(0);opacity:1}}",
-  "@keyframes hrh-port{from{clip-path:inset(0 0 100% 0);filter:blur(8px)}to{clip-path:inset(0 0 0 0);filter:blur(0)}}",
+  "@keyframes hrh-rise{from{transform:translate3d(0,42%,0);opacity:0.01}65%{opacity:1}to{transform:none;opacity:1}}",
+  "@keyframes hrh-port{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}",
   "@keyframes hrh-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}",
   "@media (max-width:719px){.hrh-links{display:none}.hrh-foot{flex-direction:column;align-items:flex-start;gap:10px}.hrh-bio{max-width:100%}}",
   "@media (prefers-reduced-motion:reduce){.hrh-root[data-ready=true] .hrh-ch,.hrh-root[data-ready=true] .hrh-port,.hrh-root[data-ready=true] .hrh-fade{animation:none}}",
@@ -244,32 +244,15 @@ export default function HelixRibbonHero({
   // the grid's six sit at its upper end and are gone before their tiles arrive.
   const ribbon = projects.slice(0, 12).reverse()
   const tiles = projects.slice(0, 6)
-  const [ready, setReady] = React.useState(false)
+  const [ready, setReady] = React.useState(true)
   const [reduced, setReduced] = React.useState(false)
   const interactive = Boolean(onSelectProject)
   const hasPortrait = Boolean(portrait)
   const isClean = headlineStyle === "clean"
 
-  // Lay out once the faces are in (or after 2.5 s without them), so the
-  // headline is measured once and its intro plays once.
   React.useEffect(() => {
     setReduced(prefersReduced())
-    let live = true
-    const go = () => live && setReady(true)
-    const fonts = typeof document !== "undefined" ? document.fonts : undefined
-    const t = window.setTimeout(go, 2500)
-    if (fonts) {
-      Promise.all([
-        fonts.load(isClean ? "700 100px Geist" : "400 100px Anton"),
-        fonts.load("700 13px 'Inter Tight'"),
-      ])
-        .catch(() => undefined)
-        .then(go)
-    } else go()
-    return () => {
-      live = false
-      window.clearTimeout(t)
-    }
+    setReady(true)
   }, [])
 
   React.useEffect(() => {
@@ -297,6 +280,12 @@ export default function HelixRibbonHero({
     const L = {
       W: 0, H: 0, R: 0, cw: 0, ch: 0, pitch: 0, dTheta: 0, persp: 0, zHead: 0,
       l1x: 0, l2x: 0, cols: 3, slot: [] as { x: number; y: number }[], tw: 0, th: 0, gridH: 0, top: 0, g: 0,
+      rootTop: 0, scrollRun: 1,
+    }
+    const measureScrollBounds = () => {
+      const r = root.getBoundingClientRect()
+      L.rootTop = r.top + window.scrollY
+      L.scrollRun = Math.max(0, r.height - stage.offsetHeight)
     }
     const layout = () => {
       const W = content.clientWidth
@@ -304,6 +293,7 @@ export default function HelixRibbonHero({
       if (!W || !H) return
       L.W = W
       L.H = H
+      measureScrollBounds()
       const mobile = W < 720
       const g = parseFloat(getComputedStyle(foot).paddingLeft) || 24
       L.g = g
@@ -431,7 +421,16 @@ export default function HelixRibbonHero({
     // ---- per frame ----
     let cur = 0
     let goal = 0
+    let backdropPaused = false
     const shade = new Float32Array(slices.length).fill(-1)
+    const setBackdropPaused = (paused: boolean) => {
+      if (backdropPaused === paused) return
+      backdropPaused = paused
+      if (backdropEl) {
+        backdropEl.style.visibility = paused ? "hidden" : "visible"
+      }
+      window.dispatchEvent(new CustomEvent("hero-backdrop-state", { detail: { paused } }))
+    }
     const draw = (force?: boolean) => {
       const p = cur
       const { W, H } = L
@@ -457,7 +456,9 @@ export default function HelixRibbonHero({
       setHead(l2, calm ? 0 : hd.l2 * shift)
       if (backdropEl) {
         const bgFade = calm ? 1 - out : easeInOut(seg(p, directHandoff ? 0.08 : 0.05, directHandoff ? 0.62 : 0.44))
-        backdropEl.style.opacity = String(clamp01(1 - bgFade))
+        const bgOpacity = clamp01(1 - bgFade)
+        backdropEl.style.opacity = String(bgOpacity)
+        setBackdropPaused(bgOpacity <= 0.002)
       }
       const bioT = calm ? 1 - out : seg(p, 0, directHandoff ? 0.12 : PHASE.bio[1])
       foot.style.opacity = String(1 - bioT)
@@ -470,8 +471,14 @@ export default function HelixRibbonHero({
       const hxT = directHandoff ? seg(p, 0.04, 1.0) : seg(p, PHASE.helix[0], PHASE.helix[1])
       const hx = { rise: easeSine(hxT) * 0.35 + hxT * 0.65, spin: -0.85 * Math.PI + hxT * 2.1 * Math.PI, t: hxT }
       if (calm || hx.t <= 0 || (!directHandoff && hx.t >= 1)) {
-        group.style.visibility = "hidden"
+        if (group.style.visibility !== "hidden") {
+          group.style.visibility = "hidden"
+          group.style.display = "none"
+        }
       } else {
+        if (group.style.display === "none") {
+          group.style.display = ""
+        }
         group.style.visibility = "visible"
         const span = (L.pitch * ((n - 1) * L.dTheta)) / (Math.PI * 2)
         const riseStart = H / 2 + span / 2 + L.ch * (directHandoff ? 0.65 : 1.6)
@@ -483,16 +490,17 @@ export default function HelixRibbonHero({
         group.style.transform =
           "translate3d(" + px(-W * 0.04) + "," + px(rise - centre) + "," + px(-L.R) + ") rotateZ(" + HELIX.tiltZ + "deg) rotateX(" + HELIX.tiltX + "deg)"
         screw.style.transform = "rotateY(" + ((phi * 180) / Math.PI).toFixed(3) + "deg) translateY(" + px(screwY) + ")"
+        // Use GPU-composited opacity instead of per-frame CSS filter:brightness() to eliminate 96-slice GPU re-rasterization
         for (let k = 0; k < slices.length; k++) {
           const i = Math.floor(k / (2 * S))
           const j = Math.floor(k / 2) % S
           const a = i * L.dTheta + (j + 0.5) * (L.dTheta / S) + phi
           const c = k % 2 ? -Math.cos(a) : Math.cos(a)
           if (c < -0.05) continue
-          const b = 0.78 + 0.22 * Math.max(0, c)
-          if (force || Math.abs(b - shade[k]) > 0.015) {
-            shade[k] = b
-            slices[k].style.filter = "brightness(" + b.toFixed(3) + ")"
+          const op = 0.86 + 0.14 * Math.max(0, c)
+          if (force || Math.abs(op - shade[k]) > 0.025) {
+            shade[k] = op
+            slices[k].style.opacity = op.toFixed(3)
           }
         }
       }
@@ -553,25 +561,29 @@ export default function HelixRibbonHero({
       }
     }
 
-    // ---- scroll, autoplay, loop ----
-    const target = () => {
-      const r = root.getBoundingClientRect()
-      const run = r.height - stage.offsetHeight
-      return run > 0 ? clamp01(-r.top / run) : 0
-    }
+    // ---- scroll, autoplay, demand-driven loop (sleeps when settled) ----
+    const target = () => (L.scrollRun > 0 ? clamp01((window.scrollY - L.rootTop) / L.scrollRun) : 0)
     // autoplay only from the top of the scene, and never under reduced motion
     let auto = autoPlay && !reduced && target() < 0.002
     let autoT0 = -1
     const INTRO = 1400
+    let raf = 0
+    let visible = true
+    let last = performance.now()
+    const start = last
+    const wake = () => {
+      if (!visible || raf) return
+      last = performance.now()
+      raf = requestAnimationFrame(tick)
+    }
     const stop = () => {
       if (!auto) return
       auto = false
       goal = target()
+      wake()
     }
-    let raf = 0
-    let last = performance.now()
-    const start = last
     const tick = (now: number) => {
+      raf = 0
       const dt = Math.min(64, now - last)
       last = now
       if (auto) {
@@ -584,38 +596,58 @@ export default function HelixRibbonHero({
       else {
         const k = 1 - Math.exp(-dt / (auto ? 40 : 110))
         cur += (goal - cur) * k
-        if (Math.abs(goal - cur) < 0.00005) cur = goal
+        if (Math.abs(goal - cur) < 0.0002) cur = goal
       }
       draw()
-      raf = visible ? requestAnimationFrame(tick) : 0
+      // Only keep rAF alive while converging or running autoplay — 0 idle CPU cost!
+      if (visible && (auto || Math.abs(goal - cur) >= 0.0002)) {
+        raf = requestAnimationFrame(tick)
+      }
     }
     // the loop sleeps while the scene is off screen
-    let visible = true
     const io = new IntersectionObserver((es) => {
       visible = es[es.length - 1].isIntersecting
-      if (visible && !raf) {
-        last = performance.now()
-        raf = requestAnimationFrame(tick)
+      if (!visible) {
+        setBackdropPaused(true)
+        if (raf) {
+          cancelAnimationFrame(raf)
+          raf = 0
+        }
+      } else {
+        goal = target()
+        draw(true)
+        if (auto || Math.abs(goal - cur) >= 0.0002) wake()
       }
     })
     io.observe(root)
     const onUser = () => stop()
     const onScroll = () => {
-      if (auto && Math.abs(target() - 0) > 0.002) stop()
+      const next = target()
+      if (auto && Math.abs(next - 0) > 0.002) stop()
+      goal = next
+      if (visible) wake()
     }
     window.addEventListener("wheel", onUser, { passive: true })
     window.addEventListener("touchstart", onUser, { passive: true })
     window.addEventListener("keydown", onUser)
     window.addEventListener("scroll", onScroll, { passive: true })
+    let fontLive = true
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (fontLive) layout()
+      })
+    }
     const ro = new ResizeObserver(() => layout())
     ro.observe(content)
     layout()
     cur = auto ? 0 : target()
+    goal = cur
     draw(true)
     root.setAttribute("data-ready", "true")
-    raf = requestAnimationFrame(tick)
+    if (auto) wake()
     return () => {
-      cancelAnimationFrame(raf)
+      fontLive = false
+      if (raf) cancelAnimationFrame(raf)
       ro.disconnect()
       io.disconnect()
       window.removeEventListener("wheel", onUser)

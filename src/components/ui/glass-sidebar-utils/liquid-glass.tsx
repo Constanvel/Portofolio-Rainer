@@ -49,7 +49,7 @@ export function LiquidGlass({
       data-slot="liquid-glass"
       data-variant={variant}
       className={cn(
-        "liquid-glass backdrop-blur-2xl backdrop-saturate-150",
+        "liquid-glass",
         variant === "frosted" && "liquid-glass--frosted",
         !shadow && "liquid-glass--pill",
         className,
