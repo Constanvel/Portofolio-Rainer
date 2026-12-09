@@ -519,6 +519,126 @@ export const achievements: Learning[] = [
   },
 ];
 
+export type JourneyCategory = 'learning' | 'achievement';
+
+export interface JourneyMilestone {
+  id: string;
+  year: '2025' | '2026' | 'Berjalan';
+  period: string;
+  title: string;
+  org: string;
+  categories: JourneyCategory[];
+  summary: string;
+  detail?: string;
+  cert?: { href: string; label: string };
+}
+
+/**
+ * Gabungan kronologis Jejak Belajar & Pencapaian, dikelompokkan per tahun tanpa duplikasi.
+ * Status peserta, finalis, dan penyelesaian program ditulis faktual sesuai dokumen.
+ */
+export const journeyMilestones: JourneyMilestone[] = [
+  {
+    id: 'sevent-9-uiux-finalis',
+    year: '2025',
+    period: '15 Okt–11 Des',
+    title: 'Finalis UI/UX Design — Sevent 9.0',
+    org: 'Telkom University Purwokerto',
+    categories: ['achievement'],
+    summary: 'Terpilih sebagai finalis pada kompetisi desain UI/UX Sevent 9.0.',
+    cert: { href: '/certs/sevent-9-uiux-finalis.pdf', label: 'Sertifikat finalis' },
+  },
+  {
+    id: 'klub-ai-sekolah',
+    year: '2026',
+    period: '2026',
+    title: 'Klub AI sekolah',
+    org: 'SMK Telkom Purwokerto',
+    categories: ['learning'],
+    summary: 'Mendalami model bahasa bersama klub sekolah, dari pembuatan purwarupa hingga demo.',
+  },
+  {
+    id: 'toeic-excellence',
+    year: '2026',
+    period: 'Jan–Mar',
+    title: 'TOEIC Excellence Program',
+    org: 'English Discoveries · Edusoft, anak perusahaan ETS',
+    categories: ['learning', 'achievement'],
+    summary: 'Menyelesaikan program pembelajaran dan persiapan bahasa Inggris English Discoveries.',
+    cert: { href: '/certs/toeic-excellence-program.pdf', label: 'Sertifikat program' },
+  },
+  {
+    id: 'seminar-uiux-utam',
+    year: '2026',
+    period: 'Feb',
+    title: 'Seminar Nasional UI/UX Design',
+    org: 'HIMASI Universitas Widyatama · WISE InnoVera 2026',
+    categories: ['learning'],
+    summary: 'Mengikuti seminar nasional bertema “Smart Design for the New Era”.',
+    cert: { href: '/certs/seminar-nasional-uiux.webp', label: 'Sertifikat seminar' },
+  },
+  {
+    id: 'wise-innovera-competition',
+    year: '2026',
+    period: 'Feb',
+    title: 'National UI/UX Design Competition — WISE InnoVera',
+    org: 'Universitas Widyatama',
+    categories: ['achievement'],
+    summary: 'Berpartisipasi sebagai peserta kompetisi desain UI/UX tingkat nasional.',
+    cert: { href: '/certs/wise-innovera-uiux.webp', label: 'Sertifikat peserta' },
+  },
+  {
+    id: 'ai-ready-asean',
+    year: '2026',
+    period: 'Mar',
+    title: 'AI Ready ASEAN',
+    org: 'ASEAN Foundation · didukung Google.org',
+    categories: ['learning', 'achievement'],
+    summary: 'Menuntaskan seluruh modul pembelajaran kecerdasan buatan berdurasi 12 jam.',
+    cert: { href: '/certs/ai-ready-asean.pdf', label: 'Sertifikat AI Ready ASEAN' },
+  },
+  {
+    id: 'efun-ted-like',
+    year: '2026',
+    period: 'Jun',
+    title: 'English Fun (E-Fun) — TED-like Presentation',
+    org: 'Cabang Dinas Pendidikan Wilayah X, Jawa Tengah',
+    categories: ['achievement'],
+    summary: 'Tampil sebagai peserta presentasi berbahasa Inggris bergaya TED-like.',
+    cert: { href: '/certs/efun-ted-like-presentation.pdf', label: 'Sertifikat peserta' },
+  },
+  {
+    id: 'ai-ignition-training',
+    year: '2026',
+    period: 'Agu',
+    title: 'AI Ignition Training',
+    org: 'KUMPUL.ID · AI Opportunity Fund bersama Google.org & AVPN',
+    categories: ['learning', 'achievement'],
+    summary: 'Menyelesaikan pelatihan 30 JP lintas sembilan modul kecerdasan buatan.',
+    detail: 'Cakupan materi meliputi prompt engineering, large language models (LLM), dan penerapan AI yang bertanggung jawab.',
+    cert: { href: '/certs/ai-ignition-training.webp', label: 'Sertifikat pelatihan' },
+  },
+  {
+    id: 'google-ai-educators',
+    year: '2026',
+    period: 'Agu',
+    title: 'AI Google untuk Pendidik Sekolah Dasar dan Menengah',
+    org: 'Google',
+    categories: ['learning', 'achievement'],
+    summary: 'Menyelesaikan seluruh rangkaian kursus AI dari Google dengan skor 100.',
+    cert: { href: '/certs/google-ai-educators.webp', label: 'Kredensial Google' },
+  },
+  {
+    id: 'proyek-pribadi',
+    year: 'Berjalan',
+    period: 'Berkelanjutan',
+    title: 'Proyek pribadi',
+    org: 'React, Tailwind, dan Node',
+    categories: ['learning'],
+    summary: 'Membangun proyek antarmuka web mandiri dari tahap desain hingga rilis publik.',
+  },
+];
+
 /** Layanan dari portofolio lama, pengantar di tab Kontak. */
 export const services: { name: string; text: string }[] = [
   { name: 'Web', text: 'React, Next.js, dan Tailwind di atas Supabase, dari repo kosong sampai tayang.' },
