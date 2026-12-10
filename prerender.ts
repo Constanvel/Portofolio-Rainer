@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadEnv, type Plugin, type ResolvedConfig } from 'vite';
@@ -7,6 +8,7 @@ import {
   contacts,
   identity,
   isValidLink,
+  journeyMilestones,
   learning,
   projects,
   services,
@@ -22,6 +24,7 @@ import {
   certSlug,
   getSiteUrl,
   HOME_META,
+  NOT_FOUND_META,
   profileJsonLd,
   projectJsonLd,
   projectMeta,
@@ -35,12 +38,31 @@ const p = (s?: string) => (s ? `<p>${esc(s)}</p>` : '');
 const a = (href: string, label: string) => (isValidLink(href) || href.startsWith('/') ? `<a href="${esc(href)}">${esc(label)}</a> ` : '');
 const list = (items: string[]) => (items.length ? `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '');
 
-const workSummary = (w: Project) =>
-  `<article><h3><a href="${esc(projectPath(w))}">${esc(w.title)}</a></h3>${p(w.role)}${p(w.overview)}${p(`Periode: ${w.period}. ${w.team}`)}${p(w.contributionSummary)}` +
-  `${list(w.contributionPoints ?? [])}<p>${a(projectPath(w), `Buka detail ${w.title}`)}${a(w.demoUrl, `Demo ${w.title}`)}${a(w.repoUrl, `Repo ${w.title}`)}</p></article>`;
+const imgTag = (src: string, alt: string, size?: { width: number; height: number }) =>
+  src
+    ? `<img src="${esc(src)}" alt="${esc(alt)}"${size ? ` width="${size.width}" height="${size.height}"` : ''} />`
+    : '';
 
-const trail = (title: string, items: Learning[]) =>
-  `<h3>${title}</h3><ul>${items.map(l => `<li>${esc(`${l.date}: ${l.title}, ${l.org}. ${l.concrete}`)} ${l.cert ? a(certPath(l.cert.href), `Lihat sertifikat ${l.title}`) : ''}</li>`).join('')}</ul>`;
+const headerNav = () =>
+  `<header><p><a href="/">${esc(identity.fullName)} (${esc(identity.name)})</a></p>` +
+  `<nav aria-label="Tautan utama"><a href="https://github.com/Constanvel">GitHub</a> <a href="mailto:rainersimanjuntak59@gmail.com">Email</a></nav></header>`;
+
+const footerNav = () =>
+  `<footer><p>${esc(identity.fullName)} (${esc(identity.name)} · @constanvel) — ${esc(identity.role)} ${esc(identity.school)}</p>` +
+  `<nav aria-label="Daftar proyek"><ul>${[...projects, ...archive].map(w => `<li><a href="${esc(projectPath(w))}">${esc(w.title)}</a></li>`).join('')}</ul></nav></footer>`;
+
+const workSummary = (w: Project) =>
+  `<article><h3><a href="${esc(projectPath(w))}">${esc(w.title)}</a></h3>` +
+  `${imgTag(w.image, w.alt || `Tampilan ${w.title}`, w.imageSize)}` +
+  `${p(w.role)}${p(w.overview)}${p(`Periode: ${w.period}. ${w.team}`)}${p(w.contributionSummary)}` +
+  `${w.tags?.length ? `<p>Teknologi utama: ${esc(w.tags.join(', '))}</p>` : ''}` +
+  `${list(w.contributionPoints ?? [])}` +
+  `<p>${a(projectPath(w), `Buka detail ${w.title}`)}${a(w.demoUrl, `Demo ${w.title}`)}${a(w.repoUrl, `Repo ${w.title}`)}</p></article>`;
+
+const journeyList = () =>
+  `<h3>Perjalanan &amp; Pencapaian</h3><ul>${journeyMilestones
+    .map(m => `<li>${esc(`${m.year} (${m.period}): ${m.title}, ${m.org}. ${m.summary}`)} ${m.cert ? a(certPath(m.cert.href), `Lihat sertifikat ${m.title}`) : ''}</li>`)
+    .join('')}</ul>`;
 
 const formatSkillLine = (s: (typeof skills)[number]) => {
   const names = s.items.map(item => item.label).join(', ');
@@ -49,40 +71,62 @@ const formatSkillLine = (s: (typeof skills)[number]) => {
 };
 
 const homeBody = () =>
-  `<main class="prerender"><h1>${esc(identity.name)}.</h1>${p(identity.role)}${p(identity.intro)}` +
+  `<div class="prerender">${headerNav()}<main>` +
+  `<h1>${esc(identity.fullName)} (${esc(identity.name)})</h1>` +
+  `${p(`${identity.role} ${identity.school}`)}${p(identity.intro)}` +
   `<nav aria-label="Pintasan karya"><ul>${projects.map(w => `<li><a href="${esc(projectPath(w))}">${esc(w.shortTitle || w.title)}</a></li>`).join('')}</ul></nav>` +
-  `<h2>Karya</h2>${[...projects, ...archive].map(workSummary).join('')}` +
-  `<h2>Tentang</h2><blockquote>${p(identity.quote)}</blockquote>${p(identity.about)}<h3>Teknologi dan karya terkait</h3>${list(skills.map(formatSkillLine))}${trail('Jejak belajar', learning)}${trail('Pencapaian', achievements)}` +
-  `<h2>Kontak</h2>${list(services.map(s => `${s.name}: ${s.text}`))}<p>${contacts.map(c => a(c.href, `${c.label}: ${c.value}`)).join('')}</p></main>`;
+  `<section aria-labelledby="karya-heading"><h2 id="karya-heading">Karya</h2>${[...projects, ...archive].map(workSummary).join('')}</section>` +
+  `<section aria-labelledby="tentang-heading"><h2 id="tentang-heading">Tentang</h2><blockquote>${p(identity.quote)}</blockquote>${p(identity.about)}<h3>Teknologi dan karya terkait</h3>${list(skills.map(formatSkillLine))}${journeyList()}</section>` +
+  `<section aria-labelledby="kontak-heading"><h2 id="kontak-heading">Kontak</h2>${list(services.map(s => `${s.name}: ${s.text}`))}<p>${contacts.map(c => a(c.href, `${c.label}: ${c.value}`)).join('')}</p></section>` +
+  `</main>${footerNav()}</div>`;
 
 const projectBody = (w: Project) => {
   const tech = w.technical;
   const others = [...projects, ...archive].filter(item => slug(item) !== slug(w));
   return (
-    `<main class="prerender">` +
-    `<p><a href="/">Kembali ke portofolio ${esc(identity.fullName)}</a></p>` +
+    `<div class="prerender">${headerNav()}<main>` +
+    `<nav aria-label="Breadcrumb"><a href="/">Beranda</a> / <span>${esc(w.title)}</span></nav>` +
     `<h1>${esc(w.title)}</h1>` +
     `${p(`${w.role} · ${w.period}`)}${p(w.overview)}` +
+    `${imgTag(w.image, w.alt || `Tampilan ${w.title}`, w.imageSize)}` +
+    `${w.tags?.length ? `<p><strong>Teknologi utama:</strong> ${esc(w.tags.join(', '))}</p>` : ''}` +
     `<h2>Masalah &amp; Solusi</h2>` +
     `${p(`Masalah pengguna: ${w.problem}`)}${p(`Solusi yang dibangun: ${w.solution}`)}` +
-    `<h2>Kontribusi saya</h2>` +
+    `<h2>Kontribusi ${esc(identity.fullName)}</h2>` +
     `${p(w.contributionSummary)}${list(w.contributionPoints ?? [])}` +
     (tech
       ? `<h2>Detail teknis</h2>${list(tech.notes)}${tech.teamContext ? p(tech.teamContext) : ''}${tech.source ? `<p>${a(tech.source.href, tech.source.label)}</p>` : ''}`
       : '') +
     `<p>${a(w.demoUrl, `Buka demo ${w.title}`)}${a(w.repoUrl, `Lihat repositori ${w.title}`)}</p>` +
     `<nav aria-label="Proyek lainnya"><h2>Proyek lainnya</h2><ul>${others.map(o => `<li><a href="${esc(projectPath(o))}">${esc(o.title)}</a></li>`).join('')}</ul></nav>` +
-    `</main>`
+    `</main>${footerNav()}</div>`
   );
 };
 
 const certBody = (item: Learning & { cert: NonNullable<Learning['cert']> }) =>
-  `<main class="prerender">` +
-  `<p><a href="/">Kembali ke Tentang</a></p>` +
+  `<div class="prerender">${headerNav()}<main>` +
+  `<p><a href="/">Kembali ke portofolio ${esc(identity.fullName)}</a></p>` +
   `<h1>${esc(item.title)}</h1>` +
   `${p(`${item.date} · ${item.org}`)}${p(item.concrete)}` +
   `<p><a href="${esc(item.cert.href)}">${esc(item.cert.label)}</a></p>` +
-  `</main>`;
+  `</main>${footerNav()}</div>`;
+
+const notFoundBody = () =>
+  `<div class="prerender">${headerNav()}<main>` +
+  `<h1>Halaman tidak ditemukan</h1>` +
+  `<p>Alamat yang Anda buka tidak tersedia di portofolio ${esc(identity.fullName)}.</p>` +
+  `<p><a href="/">Kembali ke beranda</a></p>` +
+  `<nav aria-label="Karya pilihan"><h2>Karya pilihan</h2><ul>${projects.map(w => `<li><a href="${esc(projectPath(w))}">${esc(w.title)}</a></li>`).join('')}</ul></nav>` +
+  `</main>${footerNav()}</div>`;
+
+function getContentLastMod(): string | null {
+  try {
+    const out = execSync('git log -1 --format=%cI -- src/content.ts', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return /^\d{4}-\d{2}-\d{2}T/.test(out) ? out : null;
+  } catch {
+    return null;
+  }
+}
 
 function injectHeadTags(
   html: string,
@@ -96,6 +140,7 @@ function injectHeadTags(
   let out = html
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(opts.meta.title)}</title>`)
     .replace(/<meta\s+name="description"[\s\S]*?\/?>/, `<meta name="description" content="${esc(opts.meta.description)}" />`)
+    .replace(/\s*<meta\s+name="robots"[^>]*\/?>/g, '')
     .replace(/\s*<link\s+rel="canonical"[^>]*\/?>/g, '')
     .replace(/\s*<meta\s+property="og:[^"]+"[\s\S]*?\/?>/g, '')
     .replace(/\s*<meta\s+name="twitter:[^"]+"[\s\S]*?\/?>/g, '')
@@ -103,6 +148,7 @@ function injectHeadTags(
 
   const imageUrl = absUrl(opts.siteUrl, opts.meta.image);
   const extras: string[] = [];
+  extras.push(`    <meta name="robots" content="${esc(opts.meta.robots)}" />`);
   if (opts.canonical) extras.push(`    <link rel="canonical" href="${esc(opts.canonical)}" />`);
   extras.push(`    <meta property="og:type" content="${esc(opts.meta.type)}" />`);
   extras.push(`    <meta property="og:locale" content="id_ID" />`);
@@ -112,12 +158,17 @@ function injectHeadTags(
   if (opts.canonical) extras.push(`    <meta property="og:url" content="${esc(opts.canonical)}" />`);
   if (imageUrl) {
     extras.push(`    <meta property="og:image" content="${esc(imageUrl)}" />`);
+    if (opts.meta.imageWidth) extras.push(`    <meta property="og:image:width" content="${opts.meta.imageWidth}" />`);
+    if (opts.meta.imageHeight) extras.push(`    <meta property="og:image:height" content="${opts.meta.imageHeight}" />`);
     extras.push(`    <meta property="og:image:alt" content="${esc(opts.meta.imageAlt)}" />`);
   }
   extras.push(`    <meta name="twitter:card" content="summary_large_image" />`);
   extras.push(`    <meta name="twitter:title" content="${esc(opts.meta.title)}" />`);
   extras.push(`    <meta name="twitter:description" content="${esc(opts.meta.description)}" />`);
-  if (imageUrl) extras.push(`    <meta name="twitter:image" content="${esc(imageUrl)}" />`);
+  if (imageUrl) {
+    extras.push(`    <meta name="twitter:image" content="${esc(imageUrl)}" />`);
+    extras.push(`    <meta name="twitter:image:alt" content="${esc(opts.meta.imageAlt)}" />`);
+  }
   if (opts.jsonLd) extras.push(`    <script type="application/ld+json">${JSON.stringify(opts.jsonLd)}</script>`);
 
   if (extras.length) {
@@ -126,7 +177,7 @@ function injectHeadTags(
   return out;
 }
 
-/** Prerender beranda, halaman proyek (/karya/<slug>), halaman sertifikat, robots.txt, canonical, Open Graph, dan sitemap. */
+/** Prerender beranda, halaman proyek (/karya/<slug>), sertifikat (noindex), 404.html, robots.txt, dan sitemap.xml. */
 export default function prerender(): Plugin {
   let outDir = 'dist';
   let siteUrlOverride: string | undefined;
@@ -164,7 +215,7 @@ export default function prerender(): Plugin {
           siteUrl,
           jsonLd: projectJsonLd(w, siteUrl),
         }).replace(
-          /<div id="root"><main class="prerender">[\s\S]*?<\/main><\/div>/,
+          /<div id="root"><div class="prerender">[\s\S]*?<\/div><\/div>/,
           `<div id="root">${projectBody(w)}</div>`
         );
 
@@ -186,7 +237,7 @@ export default function prerender(): Plugin {
           canonical: siteUrl ? `${siteUrl}${route}` : null,
           siteUrl,
         }).replace(
-          /<div id="root"><main class="prerender">[\s\S]*?<\/main><\/div>/,
+          /<div id="root"><div class="prerender">[\s\S]*?<\/div><\/div>/,
           `<div id="root">${certBody(c)}</div>`
         );
 
@@ -196,17 +247,30 @@ export default function prerender(): Plugin {
         fs.writeFileSync(path.join(outDir, 'sertifikat', `${id}.html`), pageHtml, 'utf-8');
       }
 
+      const notFoundHtml = injectHeadTags(template, {
+        meta: NOT_FOUND_META,
+        canonical: null,
+        siteUrl,
+      }).replace(
+        /<div id="root"><div class="prerender">[\s\S]*?<\/div><\/div>/,
+        `<div id="root">${notFoundBody()}</div>`
+      );
+      fs.writeFileSync(path.join(outDir, '404.html'), notFoundHtml, 'utf-8');
+
       const robotsLines = ['User-agent: *', 'Allow: /'];
-      if (siteUrl) robotsLines.push(`Sitemap: ${siteUrl}/sitemap.xml`);
+      if (siteUrl) robotsLines.push('', `Sitemap: ${siteUrl}/sitemap.xml`);
       fs.writeFileSync(path.join(outDir, 'robots.txt'), `${robotsLines.join('\n')}\n`, 'utf-8');
 
       const sitemapPath = path.join(outDir, 'sitemap.xml');
       if (siteUrl) {
+        const lastmod = getContentLastMod();
         const urls = [`${siteUrl}/`, ...allWorks.map(w => `${siteUrl}${projectPath(w)}`)];
         const xml =
           `<?xml version="1.0" encoding="UTF-8"?>\n` +
           `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-          urls.map(u => `  <url><loc>${esc(u)}</loc></url>`).join('\n') +
+          urls
+            .map(u => (lastmod ? `  <url><loc>${esc(u)}</loc><lastmod>${esc(lastmod)}</lastmod></url>` : `  <url><loc>${esc(u)}</loc></url>`))
+            .join('\n') +
           `\n</urlset>\n`;
         fs.writeFileSync(sitemapPath, xml, 'utf-8');
       } else if (fs.existsSync(sitemapPath)) {
