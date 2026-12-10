@@ -12,8 +12,23 @@ const ALL_CERTS = [...learning, ...achievements].filter(
 
 const findBySlug = (id: string): Project | null => ALL_WORKS.find(p => slug(p) === id) ?? null;
 
+const normalizePath = (p: string) => (p.length > 1 ? p.replace(/\/+$/, '') : p);
+
+export const isNotFoundPath = (): boolean => {
+  const cleanPath = normalizePath(location.pathname);
+  if (cleanPath === '/' || cleanPath === '/index.html') return false;
+  if (cleanPath.startsWith(PATH_PREFIX)) {
+    return !findBySlug(cleanPath.slice(PATH_PREFIX.length));
+  }
+  if (cleanPath.startsWith(CERT_PREFIX)) {
+    const id = cleanPath.slice(CERT_PREFIX.length);
+    return !ALL_CERTS.some(c => certSlug(c.cert.href) === id);
+  }
+  return true;
+};
+
 const fromUrl = (): Project | null => {
-  const cleanPath = location.pathname.replace(/\/+$/, '');
+  const cleanPath = normalizePath(location.pathname);
   if (cleanPath.startsWith(PATH_PREFIX)) {
     return findBySlug(cleanPath.slice(PATH_PREFIX.length));
   }
@@ -30,7 +45,7 @@ export interface CertRouteState {
 }
 
 const certFromUrl = (): CertRouteState => {
-  const cleanPath = location.pathname.replace(/\/+$/, '');
+  const cleanPath = normalizePath(location.pathname);
   if (!cleanPath.startsWith(CERT_PREFIX)) {
     return { active: false, slug: null, item: null };
   }
@@ -38,6 +53,16 @@ const certFromUrl = (): CertRouteState => {
   const item = ALL_CERTS.find(c => certSlug(c.cert.href) === id) ?? null;
   return { active: true, slug: id || null, item };
 };
+
+export function useNotFoundRoute() {
+  const [notFound, setNotFound] = useState(isNotFoundPath);
+  useEffect(() => {
+    const sync = () => setNotFound(isNotFoundPath());
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+  return notFound;
+}
 
 /** Rute studi kasus (/karya/<slug>): mendukung URL langsung, reload, dan tombol Kembali browser. */
 export function useDetailRoute() {

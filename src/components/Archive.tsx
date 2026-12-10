@@ -35,7 +35,10 @@ export default function Archive({ onOpen }: { onOpen: (project: Project, trigger
                       <img
                         src={p.image}
                         alt=""
+                        width={p.imageSize?.width}
+                        height={p.imageSize?.height}
                         loading="lazy"
+                        decoding="async"
                         data-project-thumb={id}
                         style={
                           p.crop
@@ -51,7 +54,10 @@ export default function Archive({ onOpen }: { onOpen: (project: Project, trigger
                     <img
                       src={p.image}
                       alt=""
+                      width={p.imageSize?.width}
+                      height={p.imageSize?.height}
                       loading="lazy"
+                      decoding="async"
                       data-project-thumb={id}
                       style={
                         p.crop

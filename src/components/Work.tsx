@@ -4,7 +4,7 @@ import ExternalIcon from './ExternalIcon';
 import SpotlightCard from './SpotlightCard/SpotlightCard';
 import FadeContent from './FadeContent/FadeContent';
 import DitheredReveal from '@/components/ui/dithered-reveal';
-import { isValidLink, projects, slug, type Project } from '../content';
+import { archive, isValidLink, projects, slug, type Project } from '../content';
 import { lenis } from '../motion';
 import { projectPath } from '../seo';
 
@@ -147,6 +147,7 @@ export function DetailDialog({
   reduced,
   originRef,
   backLabel = 'Kembali ke karya',
+  onSelect,
   onClose,
 }: {
   project: Project | null;
@@ -154,6 +155,7 @@ export function DetailDialog({
   reduced: boolean;
   originRef: MutableRefObject<OriginSnapshot | null>;
   backLabel?: string;
+  onSelect?: (projectSlug: string, trigger?: HTMLElement | null) => void;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -456,9 +458,9 @@ export function DetailDialog({
               {(activeProject.roleTag || activeProject.role) && (
                 <p className="detail__role">{activeProject.roleTag || activeProject.role}</p>
               )}
-              <h3 id="detail-title" className="detail__title">
+              <h2 id="detail-title" className="detail__title">
                 {activeProject.title}
-              </h3>
+              </h2>
               <p className="detail__overview">{activeProject.overview}</p>
             </header>
 
@@ -496,6 +498,9 @@ export function DetailDialog({
                           className="detail__shot-img"
                           src={src}
                           alt={activeProject.alt || `Tampilan ${activeProject.title}`}
+                          width={activeProject.imageSize?.width}
+                          height={activeProject.imageSize?.height}
+                          decoding="async"
                         />
                       </DitheredReveal>
                       {activeProject.mobileImage && <figcaption className="detail__caption">Desktop</figcaption>}
@@ -514,6 +519,9 @@ export function DetailDialog({
                           className="detail__shot-img detail__shot-img--phone"
                           src={activeProject.mobileImage}
                           alt={`${activeProject.title} di ponsel`}
+                          width={activeProject.mobileImageSize?.width}
+                          height={activeProject.mobileImageSize?.height}
+                          decoding="async"
                         />
                       </DitheredReveal>
                       <figcaption className="detail__caption">Ponsel</figcaption>
@@ -533,7 +541,10 @@ export function DetailDialog({
                         className="detail__shot-img detail__shot-img--extra"
                         src={activeProject.extra.src}
                         alt={activeProject.extra.alt}
+                        width={activeProject.extraSize?.width}
+                        height={activeProject.extraSize?.height}
                         loading="lazy"
+                        decoding="async"
                       />
                     </DitheredReveal>
                     <figcaption className="detail__caption">{activeProject.extra.caption}</figcaption>
@@ -545,18 +556,18 @@ export function DetailDialog({
             {/* 4. Problem & Solution (asymmetric editorial split) */}
             <section className="detail__ps" aria-label="Masalah dan solusi">
               <div className="detail__ps-col">
-                <h4 className="detail__eyebrow">Masalah pengguna</h4>
+                <h3 className="detail__eyebrow">Masalah pengguna</h3>
                 <p className="detail__copy">{activeProject.problem}</p>
               </div>
               <div className="detail__ps-col">
-                <h4 className="detail__eyebrow">Solusi yang dibangun</h4>
+                <h3 className="detail__eyebrow">Solusi yang dibangun</h3>
                 <p className="detail__copy">{activeProject.solution}</p>
               </div>
             </section>
 
             {/* 5. My Contribution */}
             <section className="detail__contrib" aria-label="Kontribusi saya">
-              <h4 className="detail__eyebrow">Kontribusi saya</h4>
+              <h3 className="detail__eyebrow">Kontribusi saya</h3>
               <p className="detail__contrib-lead">{activeProject.contributionSummary}</p>
               {activeProject.contributionPoints && activeProject.contributionPoints.length > 0 && (
                 <ul className="detail__points">
@@ -576,6 +587,30 @@ export function DetailDialog({
               {!activeProject.technical?.teamContext && activeProject.team && (
                 <p className="detail__team-note">{activeProject.team}</p>
               )}
+              <nav className="detail__related" aria-label="Proyek lainnya">
+                <p className="detail__eyebrow">Proyek lainnya</p>
+                <ul className="detail__related-list">
+                  {[...projects, ...archive]
+                    .filter(other => slug(other) !== activeSlug)
+                    .map(other => {
+                      const otherSlug = slug(other);
+                      return (
+                        <li key={other.title}>
+                          <a
+                            href={projectPath(other)}
+                            onClick={e => {
+                              if (!onSelect || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                              e.preventDefault();
+                              onSelect(otherSlug, e.currentTarget);
+                            }}
+                          >
+                            {other.shortTitle || other.title}
+                          </a>
+                        </li>
+                      );
+                    })}
+                </ul>
+              </nav>
             </footer>
           </div>
         </div>
@@ -622,10 +657,20 @@ export default function Work({
         <div className="lead-work__grid">
           <div className="work-media work-media--map">
             <picture>
-              {lead.mobileImage && <source media="(max-width: 767px)" srcSet={lead.mobileImage} />}
+              {lead.mobileImage && (
+                <source
+                  media="(max-width: 767px)"
+                  srcSet={lead.mobileImage}
+                  width={lead.mobileImageSize?.width}
+                  height={lead.mobileImageSize?.height}
+                />
+              )}
               <img
                 src={srcFor(lead, 0)}
                 alt={altFor(lead)}
+                width={lead.imageSize?.width}
+                height={lead.imageSize?.height}
+                decoding="async"
                 data-project-thumb={slug(lead)}
               />
             </picture>
@@ -695,6 +740,10 @@ export default function Work({
                 <img
                   src={srcFor(p, index)}
                   alt=""
+                  width={p.imageSize?.width}
+                  height={p.imageSize?.height}
+                  loading="lazy"
+                  decoding="async"
                   data-project-thumb={id}
                   style={p.focus ? { objectPosition: p.focus } : undefined}
                 />

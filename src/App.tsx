@@ -52,7 +52,7 @@ import {
   type Learning,
   type Project,
 } from './content';
-import { useCertRoute, useDetailRoute } from './detail';
+import { useCertRoute, useDetailRoute, useNotFoundRoute } from './detail';
 import { lenis, useAnchorLinks, useMediaQuery, useReducedMotion, useSmoothScroll } from './motion';
 import {
   absUrl,
@@ -61,6 +61,9 @@ import {
   certSlug,
   getSiteUrl,
   HOME_META,
+  NOT_FOUND_META,
+  profileJsonLd,
+  projectJsonLd,
   projectMeta,
   projectPath,
   SITE_NAME,
@@ -427,6 +430,20 @@ function setMetaTag(attr: 'name' | 'property', key: string, value: string | null
     document.head.appendChild(el);
   }
   el.content = value;
+}
+
+function setJsonLd(data: Record<string, unknown> | null) {
+  let el = document.querySelector<HTMLScriptElement>('script[type="application/ld+json"]');
+  if (!data) {
+    el?.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement('script');
+    el.type = 'application/ld+json';
+    document.head.appendChild(el);
+  }
+  el.textContent = JSON.stringify(data);
 }
 
 /**
@@ -805,6 +822,7 @@ export default function App() {
   useAnchorLinks(reduced);
   const route = useDetailRoute();
   const certRoute = useCertRoute();
+  const notFound = useNotFoundRoute();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -867,15 +885,18 @@ export default function App() {
     return () => cancelAnimationFrame(raf);
   }, [certRoute.active]);
 
-  // Sinkronkan title, meta description, canonical, dan Open Graph
+  // Sinkronkan title, meta description, robots, canonical, Open Graph, Twitter Card, dan JSON-LD
   useEffect(() => {
     const meta = certRoute.active
       ? certMeta(certRoute.item)
       : route.detail
         ? projectMeta(route.detail)
-        : HOME_META;
+        : notFound
+          ? NOT_FOUND_META
+          : HOME_META;
     document.title = meta.title;
     setMetaTag('name', 'description', meta.description);
+    setMetaTag('name', 'robots', meta.robots);
 
     const siteUrl = getSiteUrl();
     const path = certRoute.active
@@ -885,7 +906,7 @@ export default function App() {
       : route.detail
         ? projectPath(route.detail)
         : '/';
-    const canonicalHref = siteUrl ? `${siteUrl}${path}` : null;
+    const canonicalHref = notFound ? null : siteUrl ? `${siteUrl}${path}` : null;
     const imageHref = absUrl(siteUrl, meta.image);
 
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
@@ -908,12 +929,23 @@ export default function App() {
     setMetaTag('property', 'og:description', meta.description);
     setMetaTag('property', 'og:url', canonicalHref);
     setMetaTag('property', 'og:image', imageHref);
+    setMetaTag('property', 'og:image:width', imageHref && meta.imageWidth ? String(meta.imageWidth) : null);
+    setMetaTag('property', 'og:image:height', imageHref && meta.imageHeight ? String(meta.imageHeight) : null);
     setMetaTag('property', 'og:image:alt', imageHref ? meta.imageAlt : null);
     setMetaTag('name', 'twitter:card', 'summary_large_image');
     setMetaTag('name', 'twitter:title', meta.title);
     setMetaTag('name', 'twitter:description', meta.description);
     setMetaTag('name', 'twitter:image', imageHref);
-  }, [route.detail, certRoute.active, certRoute.item]);
+    setMetaTag('name', 'twitter:image:alt', imageHref ? meta.imageAlt : null);
+
+    if (notFound || certRoute.active) {
+      setJsonLd(null);
+    } else if (route.detail) {
+      setJsonLd(projectJsonLd(route.detail, siteUrl));
+    } else {
+      setJsonLd(profileJsonLd(siteUrl));
+    }
+  }, [route.detail, certRoute.active, certRoute.item, notFound]);
 
   const routeOpenRef = useRef(route.open);
   routeOpenRef.current = route.open;
@@ -1023,7 +1055,7 @@ export default function App() {
       />
 
       <div className={cn('app-shell', sidebarCollapsed && 'app-shell--collapsed')}>
-        {!certRoute.active && <HeroSection reduced={reduced} />}
+        {!certRoute.active && !(notFound && !route.detail) && <HeroSection reduced={reduced} />}
 
         <main id="konten" tabIndex={-1} className="page app-shell__body">
           {certRoute.active ? (
@@ -1031,6 +1063,34 @@ export default function App() {
               <Suspense fallback={<div style={{ minHeight: '60svh' }} aria-hidden="true" />}>
                 <CertificatePreview item={certRoute.item} onBack={certRoute.close} />
               </Suspense>
+            </div>
+          ) : notFound && !route.detail ? (
+            <div className="container not-found-shell">
+              <section className="not-found" aria-labelledby="not-found-title">
+                <p className="eyebrow">404</p>
+                <h1 id="not-found-title" className="section__title">
+                  Halaman tidak ditemukan.
+                </h1>
+                <p className="not-found__text">
+                  Alamat yang Anda buka tidak tersedia di portofolio {identity.fullName}. Anda dapat kembali ke beranda atau membuka studi kasus di bawah ini.
+                </p>
+                <div className="not-found__actions">
+                  <a className="btn btn--primary" href="/">
+                    <ArrowIcon direction="left" />
+                    <span>Kembali ke beranda</span>
+                  </a>
+                </div>
+                <nav className="not-found__links" aria-label="Karya pilihan">
+                  <p className="eyebrow">Karya pilihan</p>
+                  <ul>
+                    {ALL_WORKS.map(w => (
+                      <li key={w.title}>
+                        <a href={projectPath(w)}>{w.title}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </section>
             </div>
           ) : (
             <>
@@ -1241,7 +1301,9 @@ export default function App() {
           <div className="container site-footer__bar">
             <div className="site-footer__identity">
               <span className="site-footer__name">{identity.fullName}</span>
-              <span className="site-footer__meta">Frontend Developer · Purwokerto · 2026</span>
+              <span className="site-footer__meta">
+                {identity.name} · @{identity.handle.toLowerCase()} · Frontend Developer · Purwokerto · 2026
+              </span>
             </div>
 
             <nav className="site-footer__nav" aria-label="Navigasi footer">
@@ -1293,6 +1355,30 @@ export default function App() {
                 ))}
               </div>
             )}
+
+            <nav className="site-footer__works" aria-label="Daftar studi kasus dan proyek">
+              <span className="site-footer__works-label">Studi Kasus &amp; Proyek:</span>
+              <ul>
+                {ALL_WORKS.map(w => {
+                  const workSlug = slug(w);
+                  return (
+                    <li key={w.title}>
+                      <a
+                        href={projectPath(w)}
+                        onClick={e => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                          e.preventDefault();
+                          if (certRoute.active) certRoute.close();
+                          openDetailBySlug(workSlug, e.currentTarget);
+                        }}
+                      >
+                        {w.shortTitle || w.title}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
           </div>
 
           <div className="site-footer__artwork">
@@ -1324,6 +1410,7 @@ export default function App() {
             reduced={reduced}
             originRef={detailOriginRef}
             backLabel="Kembali"
+            onSelect={openDetailBySlug}
             onClose={route.close}
           />
         </Suspense>
