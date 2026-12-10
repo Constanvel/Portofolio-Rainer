@@ -8,6 +8,8 @@
 export const identity = {
   name: 'Rainer',
   fullName: 'Constantine Rainer Simanjuntak',
+  handle: 'Constanvel',
+  school: 'SMK Telkom Purwokerto',
   role: 'Frontend developer · Siswa PPLG',
   focus: 'Frontend developer · Siswa PPLG',
   /** Perkenalan orang pertama di Profil dengan School Tour sebagai fokus utama. */
@@ -78,6 +80,16 @@ export interface Project {
   team: string;
   demoUrl: string;
   repoUrl: string;
+  /** Judul halaman detail khusus SEO (maksimal ~65 karakter). */
+  seoTitle?: string;
+  /** Deskripsi meta khusus halaman detail (~140-160 karakter). */
+  seoDescription?: string;
+  /** Dimensi gambar utama (px) untuk atribut width/height dan Open Graph. */
+  imageSize?: { width: number; height: number };
+  /** Dimensi gambar ponsel (px) untuk atribut width/height. */
+  mobileImageSize?: { width: number; height: number };
+  /** Dimensi gambar tambahan (px) untuk atribut width/height. */
+  extraSize?: { width: number; height: number };
   technical?: TechnicalDetail;
 }
 
@@ -91,8 +103,13 @@ export const projects: Project[] = [
     heroCaption:
       'School Tour SMK Telkom Purwokerto: peta kampus interaktif dengan label gedung dan kontrol geser.',
     image: '/works/smk-school-tour.webp',
+    imageSize: { width: 1440, height: 900 },
     mobileImage: '/works/smk-school-tour-mobile.webp',
+    mobileImageSize: { width: 560, height: 1212 },
     alt: 'School Tour SMK Telkom Purwokerto: peta kampus interaktif dengan label gedung, pin lokasi, dan kontrol geser.',
+    seoTitle: 'Website SMK Telkom Purwokerto — Studi Kasus Rainer Simanjuntak',
+    seoDescription:
+      'Studi kasus frontend Website SMK Telkom Purwokerto oleh Constantine Rainer Simanjuntak bersama tim Flexbox, meliputi peta kampus School Tour interaktif.',
     summary:
       'Situs resmi sekolah dengan informasi pendaftaran, jurusan, bursa kerja, asisten AI, dan peta kampus interaktif School Tour.',
     overview:
@@ -107,6 +124,7 @@ export const projects: Project[] = [
       alt: 'Beranda SMK Telkom Purwokerto dengan pintasan pendaftaran, jurusan, bursa kerja, dan asisten AI.',
       caption: 'Halaman beranda saat periode pendaftaran masih bernama PPDB.',
     },
+    extraSize: { width: 960, height: 540 },
     contribution:
       'Saya mengerjakan mayoritas antarmuka frontend situs ini bersama tim Flexbox, termasuk membangun peta interaktif School Tour dari desain Figma tim.',
     contributionSummary:
@@ -141,8 +159,13 @@ export const projects: Project[] = [
     roleTag: 'Frontend · Tiket & check-in',
     role: 'Frontend Developer (Tim berdua)',
     image: '/works/hytrack-antrean.webp',
+    imageSize: { width: 1440, height: 900 },
     mobileImage: '/works/hytrack-antrean-mobile.webp',
+    mobileImageSize: { width: 560, height: 1212 },
     alt: 'Layar tiket kunjungan HyTrack dengan nomor antrean B-014, jadwal praktik, serta pengingat jam berangkat dan batas check-in.',
+    seoTitle: 'HyTrack — Studi Kasus Antrean Rawat Jalan oleh Rainer',
+    seoDescription:
+      'Studi kasus HyTrack oleh Constantine Rainer Simanjuntak: antarmuka tiket antrean rawat jalan dan QR check-in dengan Laravel, Inertia, React, dan TypeScript.',
     summary:
       'Aplikasi pemantau antrean rawat jalan agar pasien tahu kapan harus berangkat dan siap melakukan check-in sebelum praktik dimulai.',
     overview:
@@ -184,8 +207,13 @@ export const projects: Project[] = [
     roleTag: 'Frontend · Layanan ke konsultasi',
     role: 'Frontend Developer (Tim Flexbox)',
     image: '/works/sagara.webp',
+    imageSize: { width: 1440, height: 900 },
     mobileImage: '/works/sagara-mobile.webp',
+    mobileImageSize: { width: 560, height: 1212 },
     alt: 'Beranda SAGARA Rumah Sunat Modern dengan daftar paket, informasi layanan, dan pintasan pendaftaran.',
+    seoTitle: 'SAGARA Rumah Sunat Modern — Studi Kasus Rainer Simanjuntak',
+    seoDescription:
+      'Proyek web SAGARA Rumah Sunat Modern oleh Constantine Rainer Simanjuntak bersama tim Flexbox menggunakan Next.js, TypeScript, dan Tailwind CSS.',
     summary:
       'Situs klinik khitan modern di Banteran, Sumbang yang mengarahkan keluarga dari pemahaman layanan langsung ke konsultasi WhatsApp.',
     overview:
@@ -229,9 +257,13 @@ export const archive: Project[] = [
     title: 'Lensa',
     role: 'Desain & Frontend (Mandiri)',
     image: '/experiments/lensa.webp',
+    imageSize: { width: 960, height: 540 },
     crop: { scale: 1.56, origin: '50% 18%' },
     tags: ['Next.js', 'Tailwind', 'Supabase'],
     alt: 'Antarmuka Lensa dengan navigasi Read, Write, Account dan penataan state error.',
+    seoTitle: 'Lensa — Proyek Web Esai oleh Constantine Rainer Simanjuntak',
+    seoDescription:
+      'Lensa adalah aplikasi web baca dan tulis esai karakter serta karya dari enam sudut pandang, dibangun oleh Rainer (Constanvel) dengan Next.js dan Supabase.',
     summary: 'Platform membaca dan menulis esai tentang karakter serta karya dari enam sudut pandang berbeda.',
     overview:
       'Platform menulis dan membaca esai yang mengarsipkan setiap tulisan pada karakter dan karya asalnya agar pembahasan dapat dilihat dari enam sudut pandang.',
@@ -262,9 +294,13 @@ export const archive: Project[] = [
     title: 'Artvault',
     role: 'UI/UX Designer (Mandiri)',
     image: '/experiments/artvault.webp',
+    imageSize: { width: 960, height: 540 },
     crop: { scale: 1.52, origin: '51% 42%' },
     tags: ['UI/UX', 'Komunitas'],
     alt: 'Halaman Discovery Artvault yang menampilkan karya pilihan, kategori medium seni, dan kurasi terbaru.',
+    seoTitle: 'Artvault — Desain Platform Komunitas Seni oleh Rainer',
+    seoDescription:
+      'Eksplorasi desain UI/UX Artvault oleh Constantine Rainer Simanjuntak: platform komunitas perupa untuk unggah karya, peringkat, lomba, dan komisi.',
     summary: 'Konsep platform komunitas perupa untuk memamerkan karya, membuka komisi, dan mengikuti lomba.',
     overview:
       'Ruang komunitas digital bagi perupa independen untuk menerbitkan karya, membuka slot komisi, mengikuti kompetisi, dan menemukan inspirasi lintas medium.',
@@ -288,10 +324,14 @@ export const archive: Project[] = [
     title: 'Uang Jajan Tracker',
     role: 'Mobile UI Developer (Tim berempat)',
     image: '/experiments/uang-jajan-tracker.webp',
+    imageSize: { width: 960, height: 540 },
     frame: 'phone',
     crop: { scale: 1.5, origin: '50% 45%' },
     tags: ['Mobile UI', 'Tim'],
     alt: 'Layar Tambah Transaksi Uang Jajan Tracker di ponsel dengan pilihan kategori dan nominal.',
+    seoTitle: 'Uang Jajan Tracker — Proyek Mobile UI oleh Rainer Simanjuntak',
+    seoDescription:
+      'Uang Jajan Tracker adalah aplikasi pencatat pemasukan dan pengeluaran harian di ponsel yang dikerjakan Constantine Rainer Simanjuntak bersama tim.',
     summary: 'Aplikasi ponsel ringkas untuk mencatat pemasukan dan pengeluaran harian beserta kategorinya.',
     overview:
       'Aplikasi pencatatan uang saku harian di ponsel yang memudahkan pengguna memantau pemasukan dan pengeluaran tanpa langkah yang rumit.',
@@ -322,9 +362,13 @@ export const archive: Project[] = [
     title: 'AI Text Summarizer',
     role: 'Frontend & AI Integration (Mandiri)',
     image: '/experiments/ai-text-summarizer.webp',
+    imageSize: { width: 960, height: 540 },
     crop: { scale: 1.62, origin: '70% 44%' },
     tags: ['Groq API', 'LLM'],
     alt: 'Antarmuka AI Text Summarizer dengan area teks input, opsi panjang ringkasan, dan tombol Ringkas.',
+    seoTitle: 'AI Text Summarizer — Proyek LLM Groq oleh Rainer Simanjuntak',
+    seoDescription:
+      'AI Text Summarizer oleh Constantine Rainer Simanjuntak (Constanvel): alat peringkas teks panjang berbasis Groq LLM API dengan pilihan panjang ringkasan.',
     summary: 'Alat web cepat untuk mengubah teks panjang menjadi ringkasan singkat, sedang, atau panjang.',
     overview:
       'Aplikasi web ringkas untuk menempelkan artikel atau catatan panjang dan memperoleh intisari sesuai panjang yang diinginkan dalam hitungan detik.',
